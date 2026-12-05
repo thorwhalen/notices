@@ -47,7 +47,9 @@ def test_token_request_uses_the_refresh_token():
     ch.send(sample_notice())
     form = urllib.parse.parse_qs(http.requests[0]["data"])
     assert http.requests[0]["url"] == gc.TOKEN_URL
-    assert form["grant_type"] == ["refresh_token"] and form["refresh_token"] == ["rtoken"]
+    assert form["grant_type"] == ["refresh_token"] and form["refresh_token"] == [
+        "rtoken"
+    ]
     assert http.requests[1]["headers"]["Authorization"] == "Bearer at-1"
 
 
@@ -59,7 +61,10 @@ def test_insert_body_fields_and_no_links_by_default():
     assert req["method"] == "POST" and req["url"].endswith("/calendars/primary/events")
     b = body(req)
     assert b["summary"] == "Contract test"
-    assert b["reminders"] == {"useDefault": False, "overrides": [{"method": "popup", "minutes": 0}]}
+    assert b["reminders"] == {
+        "useDefault": False,
+        "overrides": [{"method": "popup", "minutes": 0}],
+    }
     assert b["extendedProperties"]["private"]["notices_id"] == "contract-1"
     assert "notices:contract-1" in b["description"]
     assert "inbox.invalid" not in b["description"]
@@ -72,7 +77,10 @@ def test_insert_body_fields_and_no_links_by_default():
 def test_links_in_description_is_opt_in():
     ch, http = make(links_in_description=True)
     ch.send(sample_notice(), links=fake_links)
-    assert "https://inbox.invalid/contract-1/done/" in body(http.requests[1])["description"]
+    assert (
+        "https://inbox.invalid/contract-1/done/"
+        in body(http.requests[1])["description"]
+    )
 
 
 def test_start_falls_back_to_due():
@@ -96,7 +104,9 @@ def test_update_patches_the_event():
     ch, http = make()
     r = ch.send(sample_notice())
     ch.update(r, sample_notice(title="new"))
-    assert http.requests[2]["method"] == "PATCH" and http.requests[2]["url"].endswith("/events/ev1")
+    assert http.requests[2]["method"] == "PATCH" and http.requests[2]["url"].endswith(
+        "/events/ev1"
+    )
     assert body(http.requests[2])["summary"] == "new"
 
 
@@ -132,7 +142,9 @@ def test_other_delete_errors_propagate():
     from notices.model import Receipt
 
     with pytest.raises(RuntimeError, match="403"):
-        GoogleCalendarChannel("g", opener=opener).retract(Receipt("n", "g", "sent", handle="ev1"))
+        GoogleCalendarChannel("g", opener=opener).retract(
+            Receipt("n", "g", "sent", handle="ev1")
+        )
 
 
 def test_poll_turns_cancelled_into_dismissed():
@@ -155,7 +167,11 @@ def test_poll_404_is_dismissed():
 
     from notices.model import Receipt
 
-    [ev] = list(GoogleCalendarChannel("g", opener=opener).poll([Receipt("n1", "g", "sent", handle="ev9")]))
+    [ev] = list(
+        GoogleCalendarChannel("g", opener=opener).poll(
+            [Receipt("n1", "g", "sent", handle="ev9")]
+        )
+    )
     assert ev.id == "ev9:gone"
 
 
@@ -180,20 +196,29 @@ def test_auth_url_has_the_offline_consent_parameters():
     url = gc.build_auth_url("cid", "http://127.0.0.1:5555", "st")
     q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
     assert url.startswith(gc.AUTH_URL)
-    assert q["scope"] == [gc.SCOPE] and q["access_type"] == ["offline"] and q["prompt"] == ["consent"]
+    assert (
+        q["scope"] == [gc.SCOPE]
+        and q["access_type"] == ["offline"]
+        and q["prompt"] == ["consent"]
+    )
     assert q["redirect_uri"] == ["http://127.0.0.1:5555"] and q["state"] == ["st"]
 
 
 def test_exchange_code_returns_the_refresh_token():
     http = FakeHttp([(200, {"access_token": "a", "refresh_token": "r-1"})])
-    assert gc.exchange_code("cid", "sec", "the-code", "http://127.0.0.1:1", opener=http) == "r-1"
+    assert (
+        gc.exchange_code("cid", "sec", "the-code", "http://127.0.0.1:1", opener=http)
+        == "r-1"
+    )
     form = urllib.parse.parse_qs(http.requests[0]["data"])
     assert form["code"] == ["the-code"] and form["grant_type"] == ["authorization_code"]
 
 
 def test_exchange_without_refresh_token_fails():
     with pytest.raises(RuntimeError, match="refresh_token"):
-        gc.exchange_code("c", "s", "x", "u", opener=FakeHttp([(200, {"access_token": "a"})]))
+        gc.exchange_code(
+            "c", "s", "x", "u", opener=FakeHttp([(200, {"access_token": "a"})])
+        )
 
 
 def test_authorize_full_flow_on_loopback():
@@ -202,9 +227,13 @@ def test_authorize_full_flow_on_loopback():
     def visit(url):  # play the browser: follow the redirect back to the loopback server
         q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
         target = f"{q['redirect_uri'][0]}/?code=abc&state={q['state'][0]}"
-        threading.Thread(target=lambda: urllib.request.urlopen(target, timeout=5).read()).start()
+        threading.Thread(
+            target=lambda: urllib.request.urlopen(target, timeout=5).read()
+        ).start()
 
-    token = gc.authorize("cid", "sec", open_browser=False, timeout=5, opener=http, on_url=visit)
+    token = gc.authorize(
+        "cid", "sec", open_browser=False, timeout=5, opener=http, on_url=visit
+    )
     assert token == "r-2"
     assert urllib.parse.parse_qs(http.requests[0]["data"])["code"] == ["abc"]
 
@@ -213,7 +242,11 @@ def test_authorize_rejects_a_wrong_state():
     def visit(url):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
         target = f"{q['redirect_uri'][0]}/?code=abc&state=forged"
-        threading.Thread(target=lambda: urllib.request.urlopen(target, timeout=5).read()).start()
+        threading.Thread(
+            target=lambda: urllib.request.urlopen(target, timeout=5).read()
+        ).start()
 
     with pytest.raises(RuntimeError, match="authorization failed"):
-        gc.authorize("cid", "sec", open_browser=False, timeout=5, opener=FakeHttp(), on_url=visit)
+        gc.authorize(
+            "cid", "sec", open_browser=False, timeout=5, opener=FakeHttp(), on_url=visit
+        )

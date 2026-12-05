@@ -33,8 +33,9 @@ ACTION_KINDS = ("done", "snooze", "cancel", "view")
 
 #: Receipt statuses. ``deferred``: held by the facade until its time (the channel cannot
 #: schedule that far, or at all); ``held``: a real send refused under a test run;
-#: ``orphaned``: the channel is no longer configured, so the copy cannot be reached.
-SENT, SCHEDULED, DEFERRED, RETRACTED, FAILED, HELD, ORPHANED = (
+#: ``orphaned``: the channel is no longer configured, so the copy cannot be reached;
+#: ``withdrawing``: a retract failed and is retried (by ``retract`` and ``tick``).
+SENT, SCHEDULED, DEFERRED, RETRACTED, FAILED, HELD, ORPHANED, WITHDRAWING = (
     "sent",
     "scheduled",
     "deferred",
@@ -42,8 +43,9 @@ SENT, SCHEDULED, DEFERRED, RETRACTED, FAILED, HELD, ORPHANED = (
     "failed",
     "held",
     "orphaned",
+    "withdrawing",
 )
-LIVE_STATUSES = frozenset({SENT, SCHEDULED, DEFERRED})
+LIVE_STATUSES = frozenset({SENT, SCHEDULED, DEFERRED, WITHDRAWING})
 
 #: What an :class:`Event` can say: an action kind that comes back, or ``dismissed`` (the copy
 #: disappeared without a verdict, e.g. a deleted reminder or calendar event).
@@ -105,9 +107,17 @@ class Action:
 
     def __post_init__(self):
         if self.kind not in ACTION_KINDS:
-            raise ValueError(f"unknown action kind {self.kind!r}; one of {ACTION_KINDS}")
+            raise ValueError(
+                f"unknown action kind {self.kind!r}; one of {ACTION_KINDS}"
+            )
         if self.kind == "view" and not self.url:
             raise ValueError("a 'view' action needs a url")
+        if self.value is not None and (
+            not self.value or any(c.isspace() for c in self.value)
+        ):
+            raise ValueError(
+                f"an action value is one word, such as '1h' or 'tomorrow', not {self.value!r}"
+            )
         if not self.label:
             object.__setattr__(self, "label", _default_label(self))
 
@@ -119,14 +129,29 @@ def _default_label(action: Action) -> str:
 
 
 #: The actions a reminder gets when the caller names none (``Notice.reminder``).
-DFLT_REMINDER_ACTIONS = (Action("done"), Action("snooze", value="1h"), Action("snooze", value="tomorrow"))
+DFLT_REMINDER_ACTIONS = (
+    Action("done"),
+    Action("snooze", value="1h"),
+    Action("snooze", value="tomorrow"),
+)
 
 
 #: The notice fields a fingerprint covers, and the version of that list.
 FINGERPRINT_VERSION = 1
 FINGERPRINT_FIELDS = (
-    "title", "description", "at", "due", "urgency", "kind", "project",
-    "tags", "url", "actions", "duration_min", "reveal", "native",
+    "title",
+    "description",
+    "at",
+    "due",
+    "urgency",
+    "kind",
+    "project",
+    "tags",
+    "url",
+    "actions",
+    "duration_min",
+    "reveal",
+    "native",
 )
 
 
@@ -185,10 +210,22 @@ class Notice:
         Title, text, link, tags, kind, project, ``view`` actions and ``meta`` are removed;
         the urgency and the Done / Snooze actions stay (their links are opaque tokens).
         """
-        replies = tuple(a for a in self.actions if a.kind != "view")
+        replies = tuple(
+            replace(a, label=_default_label(a))
+            for a in self.actions
+            if a.kind != "view"
+        )
         title = "A reminder is due" if replies else "Something needs your attention"
         return replace(
-            self, title=title, description="", url=None, tags=(), kind=None, project=None, actions=replies, meta={}
+            self,
+            title=title,
+            description="",
+            url=None,
+            tags=(),
+            kind=None,
+            project=None,
+            actions=replies,
+            meta={},
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -218,7 +255,11 @@ class Notice:
         for key in ("at", "due"):
             when = getattr(self, key)
             d[key] = None if when is None else when.astimezone(timezone.utc).isoformat()
-        blob = json.dumps([FINGERPRINT_VERSION, {k: d[k] for k in FINGERPRINT_FIELDS}], sort_keys=True, default=str)
+        blob = json.dumps(
+            [FINGERPRINT_VERSION, {k: d[k] for k in FINGERPRINT_FIELDS}],
+            sort_keys=True,
+            default=str,
+        )
         return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
@@ -227,15 +268,21 @@ class Capabilities:
     """What a channel really does: a subset of :data:`FEATURES`, plus its limits."""
 
     features: frozenset[str] = frozenset()
-    horizon: timedelta | None = None  # how far ahead ``schedule`` reaches; None: no limit
-    min_lead: timedelta = timedelta(0)  # closer than this, ``schedule`` is refused: send now
+    horizon: timedelta | None = (
+        None  # how far ahead ``schedule`` reaches; None: no limit
+    )
+    min_lead: timedelta = timedelta(
+        0
+    )  # closer than this, ``schedule`` is refused: send now
     exposure: str = "private"
     max_actions: int | None = None
 
     def __post_init__(self):
         unknown = set(self.features) - FEATURES
         if unknown:
-            raise ValueError(f"unknown features {sorted(unknown)}; vocabulary: {sorted(FEATURES)}")
+            raise ValueError(
+                f"unknown features {sorted(unknown)}; vocabulary: {sorted(FEATURES)}"
+            )
         if self.exposure not in EXPOSURES:
             raise ValueError(f"exposure must be one of {EXPOSURES}")
         object.__setattr__(self, "features", frozenset(self.features))
@@ -251,7 +298,9 @@ class Capabilities:
     def to_dict(self) -> dict[str, Any]:
         return {
             "features": sorted(self.features),
-            "horizon_s": None if self.horizon is None else int(self.horizon.total_seconds()),
+            "horizon_s": None
+            if self.horizon is None
+            else int(self.horizon.total_seconds()),
             "exposure": self.exposure,
             "max_actions": self.max_actions,
         }

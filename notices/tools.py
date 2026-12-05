@@ -34,7 +34,9 @@ def parse_time(text: str | None, *, now: datetime | None = None) -> datetime | N
     try:
         when = datetime.fromisoformat(text)
     except ValueError as e:
-        raise ValueError(f"cannot read the time {text!r}: use ISO 8601 or a span like 10m, 2h, 1d") from e
+        raise ValueError(
+            f"cannot read the time {text!r}: use ISO 8601 or a span like 10m, 2h, 1d"
+        ) from e
     return when if when.tzinfo else when.astimezone()
 
 
@@ -46,7 +48,9 @@ def _split(text: str | list | None) -> list[str] | None:
     return [p.strip() for p in str(text).split(",") if p.strip()]
 
 
-_NOTIFIER: contextvars.ContextVar[Notifier | None] = contextvars.ContextVar("notices_notifier", default=None)
+_NOTIFIER: contextvars.ContextVar[Notifier | None] = contextvars.ContextVar(
+    "notices_notifier", default=None
+)
 
 
 @contextlib.contextmanager
@@ -109,10 +113,17 @@ def send(
     return {"id": notice.id, "receipts": [r.to_dict() for r in result]}
 
 
-def retract(id: str, *, reason: str = "done", channel: str | None = None) -> dict[str, Any]:
+def retract(
+    id: str, *, reason: str = "done", channel: str | None = None
+) -> dict[str, Any]:
     """Withdraw every live copy of notice ``id`` (``reason``: done, cancel, snoozed)."""
     nf = _nf()
-    return {"id": id, "receipts": [r.to_dict() for r in nf.retract(id, reason=reason, channels=_split(channel))]}
+    return {
+        "id": id,
+        "receipts": [
+            r.to_dict() for r in nf.retract(id, reason=reason, channels=_split(channel))
+        ],
+    }
 
 
 def poll() -> dict[str, Any]:
@@ -142,10 +153,18 @@ def channels() -> dict[str, Any]:
     for name in sorted(set(nf.settings["channels"]) | set(nf.settings["default"])):
         try:
             ch = nf.channel(name)
-            configured[name] = {"plugin": ch.plugin, "capabilities": ch.capabilities.to_dict(), "check": ch.check()}
+            configured[name] = {
+                "plugin": ch.plugin,
+                "capabilities": ch.capabilities.to_dict(),
+                "check": ch.check(),
+            }
         except Exception as e:
             configured[name] = {"error": f"{type(e).__name__}: {e}"}
-    return {"configured": configured, "plugins": sorted(_plugins()), "inbox": nf.inbox is not None}
+    return {
+        "configured": configured,
+        "plugins": sorted(_plugins()),
+        "inbox": nf.inbox is not None,
+    }
 
 
 def route(
@@ -158,7 +177,14 @@ def route(
 ) -> dict[str, Any]:
     """Which channels the rules pick for a notice like this one (sends nothing)."""
     nf = _nf()
-    notice = Notice(id="route-test", title=title, kind=kind, project=project, urgency=urgency, tags=tuple(_split(tags) or ()))
+    notice = Notice(
+        id="route-test",
+        title=title,
+        kind=kind,
+        project=project,
+        urgency=urgency,
+        tags=tuple(_split(tags) or ()),
+    )
     return {"channels": nf.route(notice)}
 
 

@@ -24,7 +24,9 @@ from notices.testing import ChannelContract, FakeRun
 
 AT = datetime(2026, 12, 5, 17, 30, 15, tzinfo=timezone.utc)
 NASTY = 'He said "hi" \\ bye\nsecond line'
-LIVE = pytest.mark.skipif(os.environ.get("NOTICES_LIVE_APPLE") != "1", reason="set NOTICES_LIVE_APPLE=1")
+LIVE = pytest.mark.skipif(
+    os.environ.get("NOTICES_LIVE_APPLE") != "1", reason="set NOTICES_LIVE_APPLE=1"
+)
 
 
 def _receipt(handle="rid-1", nid="n1", channel="x"):
@@ -52,7 +54,10 @@ def test_date_lines_use_local_components():
 def test_osascript_sends_script_on_stdin():
     run = FakeRun(["  out \n"])
     assert osascript("return 1", run=run) == "out"
-    assert run.calls[0]["cmd"] == ["osascript", "-"] and run.calls[0]["input"] == "return 1"
+    assert (
+        run.calls[0]["cmd"] == ["osascript", "-"]
+        and run.calls[0]["input"] == "return 1"
+    )
 
 
 # --- macos ---------------------------------------------------------------------------
@@ -67,11 +72,18 @@ def test_macos_terminal_notifier_command():
     ch = MacosChannel(run=run, which=lambda n: "/x/tn")
     r = ch.send(Notice(id="a", title="T", description="B", url="https://e.com"))
     cmd = run.calls[0]["cmd"]
-    assert cmd[0] == "terminal-notifier" and "-open" in cmd and cmd[cmd.index("-group") + 1] == "a"
+    assert (
+        cmd[0] == "terminal-notifier"
+        and "-open" in cmd
+        and cmd[cmd.index("-group") + 1] == "a"
+    )
     assert not any("url dropped" in n for n in r.notes)
 
 
-def test_macos_osascript_fallback_notes_dropped_url():
+def test_macos_osascript_fallback_notes_dropped_url(monkeypatch):
+    monkeypatch.setattr(
+        "notices.channels.macos.on_macos", lambda: True
+    )  # CI runs on Linux
     run = FakeRun()
     ch = MacosChannel(run=run, which=lambda n: None)
     r = ch.send(Notice(id="a", title='T"q', url="https://e.com"))
@@ -91,14 +103,25 @@ class TestReminders(ChannelContract):
 def test_reminder_send_script_properties():
     run = FakeRun(["rid-9\n"])
     ch = AppleRemindersChannel(run=run, list="mine")
-    n = Notice(id="n1", title=NASTY, description="desc", at=AT, urgency="urgent", url="https://e.com")
+    n = Notice(
+        id="n1",
+        title=NASTY,
+        description="desc",
+        at=AT,
+        urgency="urgent",
+        url="https://e.com",
+    )
     r = ch.send(n)
     s = run.calls[0]["input"]
     assert r.handle == "rid-9"
     assert 'set ln to "mine"' in s and "priority:1" in s
-    assert "set remind me date of r to remindD" in s and "set due date of r to dueD" in s
+    assert (
+        "set remind me date of r to remindD" in s and "set due date of r to dueD" in s
+    )
     assert '\\"hi\\" \\\\ bye" & linefeed' in s
-    assert rem.body_text(n).splitlines()[-1] == "notices:n1" and "https://e.com" in rem.body_text(n)
+    assert rem.body_text(n).splitlines()[
+        -1
+    ] == "notices:n1" and "https://e.com" in rem.body_text(n)
 
 
 def test_reminder_plain_todo_has_no_dates_and_priority_map():
@@ -131,15 +154,23 @@ def test_reminder_poll_done_dismissed_and_open():
     out = "a\ttrue\nb\tfalse\n"
     run = FakeRun([out])
     ch = AppleRemindersChannel(run=run, list="L")
-    events = list(ch.poll([_receipt("a", "na"), _receipt("b", "nb"), _receipt("gone", "ng")]))
+    events = list(
+        ch.poll([_receipt("a", "na"), _receipt("b", "nb"), _receipt("gone", "ng")])
+    )
     got = {e.subject: e for e in events}
     assert set(got) == {"na", "ng"} and len(run.calls) == 1
-    assert got["na"].type == "done" and got["na"].id == "a:completed" and got["na"].source == "apple_reminders:L"
+    assert (
+        got["na"].type == "done"
+        and got["na"].id == "a:completed"
+        and got["na"].source == "apple_reminders:L"
+    )
     assert got["ng"].type == "dismissed"
     assert list(ch.poll([])) == []
 
 
-def test_reminder_check_reports_permission_hint():
+def test_reminder_check_reports_permission_hint(monkeypatch):
+    monkeypatch.setattr("notices.channels.apple_reminders.on_macos", lambda: True)
+
     def boom(cmd, **kw):
         raise RuntimeError("osascript failed (1): not authorized (-1743)")
 
@@ -157,15 +188,28 @@ class TestCalendar(ChannelContract):
 def test_calendar_send_script_properties_and_duration():
     run = FakeRun(["UID-7"])
     ch = AppleCalendarChannel(run=run, calendar="cal")
-    n = Notice(id="n1", title=NASTY, description="d", at=AT, url="https://e.com", duration_min=45)
+    n = Notice(
+        id="n1",
+        title=NASTY,
+        description="d",
+        at=AT,
+        url="https://e.com",
+        duration_min=45,
+    )
     r = ch.send(n)
     s = run.calls[0]["input"]
     assert r.handle == "UID-7"
-    assert 'set cn to "cal"' in s and 'url:"https://e.com"' in s and "trigger interval:0" in s
+    assert (
+        'set cn to "cal"' in s
+        and 'url:"https://e.com"' in s
+        and "trigger interval:0" in s
+    )
     assert 'notices:n1"' in s and '\\"hi\\"' in s
     start, end = cal.times(n)
     assert end - start == timedelta(minutes=45)
-    assert cal.times(Notice(id="x", title="t", at=AT))[1] - AT == timedelta(minutes=cal.DFLT_DURATION_MIN)
+    assert cal.times(Notice(id="x", title="t", at=AT))[1] - AT == timedelta(
+        minutes=cal.DFLT_DURATION_MIN
+    )
 
 
 def test_calendar_start_falls_back_to_due():
@@ -174,7 +218,9 @@ def test_calendar_start_falls_back_to_due():
 
 
 def test_calendar_update_and_retract_by_uid():
-    assert 'whose uid is "U"' in cal.update_script("U", Notice(id="n", title="t", at=AT))
+    assert 'whose uid is "U"' in cal.update_script(
+        "U", Notice(id="n", title="t", at=AT)
+    )
     assert "delete e" in cal.retract_script("U")
 
 
@@ -188,7 +234,11 @@ def test_live_reminders_roundtrip():
     name = _throwaway()
     ch = AppleRemindersChannel(list=name)
     try:
-        r = ch.send(Notice(id="live-1", title="live test", at=datetime.now() + timedelta(days=1)))
+        r = ch.send(
+            Notice(
+                id="live-1", title="live test", at=datetime.now() + timedelta(days=1)
+            )
+        )
         assert r.handle
         assert list(ch.poll([r])) == []
         ch.update(r, Notice(id="live-1", title="live test 2"))
@@ -205,11 +255,22 @@ def test_live_calendar_roundtrip():
     name = _throwaway()
     ch = AppleCalendarChannel(calendar=name)
     try:
-        r = ch.send(Notice(id="live-2", title="live test", at=datetime.now() + timedelta(days=1)))
+        r = ch.send(
+            Notice(
+                id="live-2", title="live test", at=datetime.now() + timedelta(days=1)
+            )
+        )
         assert r.handle
-        ch.update(r, Notice(id="live-2", title="live test 2", at=datetime.now() + timedelta(days=2)))
+        ch.update(
+            r,
+            Notice(
+                id="live-2", title="live test 2", at=datetime.now() + timedelta(days=2)
+            ),
+        )
         ch.retract(r)
-        count = osascript(f'tell application "Calendar" to return count of events of calendar {quote(name)}')
+        count = osascript(
+            f'tell application "Calendar" to return count of events of calendar {quote(name)}'
+        )
         assert count == "0"
     finally:
         osascript(f'tell application "Calendar" to delete calendar {quote(name)}')

@@ -45,7 +45,9 @@ def _keychain(service: str, account: str | None) -> str | None:
     return (out.stdout.strip() or None) if out.returncode == 0 else None
 
 
-def resolve(ref: str | None, *, required: bool = True, what: str = "secret") -> str | None:
+def resolve(
+    ref: str | None, *, required: bool = True, what: str = "secret"
+) -> str | None:
     """The value a reference names; raise :class:`MissingSecret` if required and absent."""
     if ref is None or ref == "":
         value, where = None, "(no reference given)"

@@ -12,6 +12,7 @@ from notices.channels.base import Channel, Unsupported
 from notices.channels.recording import RecordingChannel
 from notices.config import ConfigError, load
 from notices.inbox import NtfyInbox, decode, encode
+from notices.ledger import Ledger
 from notices.model import Action, Capabilities, Receipt
 from notices.testing import ChannelContract, FakeHttp
 
@@ -46,7 +47,9 @@ class Short(RecordingChannel):
     """Schedules, but only an hour ahead."""
 
     capabilities = Capabilities(
-        features=RecordingChannel.capabilities.features, horizon=timedelta(hours=1), exposure="local"
+        features=RecordingChannel.capabilities.features,
+        horizon=timedelta(hours=1),
+        exposure="local",
     )
 
 
@@ -58,7 +61,10 @@ class Boom(RecordingChannel):
 def make(clock=None, **channels):
     channels = channels or {"rec": RecordingChannel("rec")}
     return Notifier(
-        {"default": list(channels)}, ledger={}, channels=channels, clock=clock or Clock()
+        {"default": list(channels)},
+        ledger={},
+        channels=channels,
+        clock=clock or Clock(),
     )
 
 
@@ -210,9 +216,14 @@ def test_inbox_round_trip_through_fake_ntfy():
         ]
     )
     inbox = NtfyInbox("secret-topic", opener=fake)
-    assert "secret-topic/publish?message=notices+done+loop-1" in inbox.link("loop-1", "done")
+    assert "secret-topic/publish?message=notices+done+loop-1" in inbox.link(
+        "loop-1", "done"
+    )
     events, cursor = inbox.poll()
-    assert [(e.type, e.data) for e in events] == [("done", {}), ("snooze", {"value": "1h"})]
+    assert [(e.type, e.data) for e in events] == [
+        ("done", {}),
+        ("snooze", {"value": "1h"}),
+    ]
     assert cursor == "m3" and "since=all" in fake.requests[0]["url"]
 
 
@@ -226,11 +237,19 @@ def test_actions_carry_inbox_links():
         def poll(self, cursor=None):
             return [], cursor
 
-    nf = Notifier({"default": ["rec"]}, ledger={}, channels={"rec": rec}, inbox=Inbox(), clock=Clock())
+    nf = Notifier(
+        {"default": ["rec"]},
+        ledger={},
+        channels={"rec": rec},
+        inbox=Inbox(),
+        clock=Clock(),
+    )
     nf.send(Notice.reminder("a", "x"))
     urls = [url for _, url in rec.outbox[0]["buttons"]]
     assert len(urls) == 3 and urls[0].endswith("/done/None")
-    assert "/a/" not in urls[0]  # the notice id never travels: the link carries an opaque token
+    assert (
+        "/a/" not in urls[0]
+    )  # the notice id never travels: the link carries an opaque token
 
 
 def test_config_rejects_unknown_sections_and_unknown_channels():
@@ -248,7 +267,9 @@ def test_notice_validation_and_round_trip():
         Action("view")
     n = Notice.reminder("a", "x", at=T0, tags=("t",))
     assert Notice.from_dict(n.to_dict()) == n
-    assert Receipt.from_dict(Receipt("a", "c", "sent", notes=("n",)).to_dict()).notes == ("n",)
+    assert Receipt.from_dict(
+        Receipt("a", "c", "sent", notes=("n",)).to_dict()
+    ).notes == ("n",)
 
 
 def test_unsupported_default_operations():
@@ -272,7 +293,12 @@ def test_ids_that_sanitize_alike_never_share_a_ledger_file(tmp_path):
     store["a/b"], store["a_b"] = {"v": 1}, {"v": 2}
     assert store["a/b"] == {"v": 1} and store["a_b"] == {"v": 2} and len(store) == 2
     rec = RecordingChannel("rec")
-    nf = Notifier({"default": ["rec"]}, ledger=JsonFiles(tmp_path / "l"), channels={"rec": rec}, clock=Clock())
+    nf = Notifier(
+        {"default": ["rec"]},
+        ledger=JsonFiles(tmp_path / "l"),
+        channels={"rec": rec},
+        clock=Clock(),
+    )
     nf.send(Notice("owner/repo#12", "x"))
     assert nf.plan(Notice("owner_repo_12", "x"))[0]["op"] == "now"
     assert nf.retract("owner_repo_12") == []
@@ -280,8 +306,13 @@ def test_ids_that_sanitize_alike_never_share_a_ledger_file(tmp_path):
 
 def test_redaction_leaves_nothing_identifying():
     n = Notice.reminder(
-        "owner/_private#12", "Call the lawyer", description="divorce", tags=("legal",), kind="errand",
-        project="family", url="https://example.com/private",
+        "owner/_private#12",
+        "Call the lawyer",
+        description="divorce",
+        tags=("legal",),
+        kind="errand",
+        project="family",
+        url="https://example.com/private",
         actions=(Action("done"), Action("view", url="https://example.com/x")),
     ).redacted()
     blob = str(n.to_dict())
@@ -294,6 +325,7 @@ def test_forged_or_stale_inbox_lines_are_ignored():
     rec = RecordingChannel("rec")
 
     class Inbox:
+        real = False
         lines: list = []
 
         def link(self, ref, kind, value=None):
@@ -302,15 +334,31 @@ def test_forged_or_stale_inbox_lines_are_ignored():
         def poll(self, cursor=None):
             from notices.model import Event
 
-            return [Event(str(i), "test-inbox", k, ref, T0.isoformat()) for i, (k, ref) in enumerate(self.lines)], cursor
+            return [
+                Event(str(i), "test-inbox", k, ref, T0.isoformat())
+                for i, (k, ref) in enumerate(self.lines)
+            ], cursor
 
     inbox = Inbox()
-    nf = Notifier({"default": ["rec"]}, ledger={}, channels={"rec": rec}, inbox=inbox, clock=Clock())
+    nf = Notifier(
+        {"default": ["rec"]},
+        ledger={},
+        channels={"rec": rec},
+        inbox=inbox,
+        clock=Clock(),
+    )
     nf.send(Notice.reminder("a", "x"))
     token = rec.outbox[0]["buttons"][0][1].split("/")[3]
-    inbox.lines = [("done", "a"), ("done", "made-up-token"), ("cancel", token), ("done", token)]
+    inbox.lines = [
+        ("done", "a"),
+        ("done", "made-up-token"),
+        ("cancel", token),
+        ("done", token),
+    ]
     events = nf.poll()
-    assert [(e.type, e.subject) for e in events] == [("done", "a")]  # only the real token, offered action
+    assert [(e.type, e.subject) for e in events] == [
+        ("done", "a")
+    ]  # only the real token, offered action
     assert len(nf.errors) == 3
     nf.retract("a")
     inbox.lines = [("snooze", token)]
@@ -336,12 +384,17 @@ def test_a_held_send_never_overwrites_a_live_real_copy(monkeypatch):
 
     ch, ledger = Real("real"), {}
     monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")
-    nf = Notifier({"default": ["real"]}, ledger=ledger, channels={"real": ch}, clock=Clock())
+    nf = Notifier(
+        {"default": ["real"]}, ledger=ledger, channels={"real": ch}, clock=Clock()
+    )
     nf.send(Notice("a", "x"))
     monkeypatch.delenv("NOTICES_ALLOW_UNDER_TEST")
     (held,) = nf.send(Notice("a", "changed"))
     assert held.status == "held" and nf.ledger.receipts("a")["real"].status == "sent"
-    assert nf.retract("a")[0].status == "held" and nf.ledger.receipts("a")["real"].status == "sent"
+    assert (
+        nf.retract("a")[0].status == "held"
+        and nf.ledger.receipts("a")["real"].status == "sent"
+    )
 
 
 def test_a_failed_deferred_send_is_retried_then_given_up():
@@ -367,13 +420,20 @@ def test_a_failed_deferred_send_is_retried_then_given_up():
     assert sent.status == "sent" and len(ch.sent) == 1
 
 
-def test_a_removed_channel_never_stops_tick_or_poll():
+def test_a_removed_channel_never_stops_tick_or_poll(monkeypatch):
+    monkeypatch.setenv(
+        "NOTICES_ALLOW_UNDER_TEST", "1"
+    )  # orphaning is skipped under a test run
     clock = Clock()
     rec = RecordingChannel("rec")
     nf = make(clock, rec=rec, so=SendOnly("so"))
-    nf.send(Notice("a", "x", at=T0 + timedelta(minutes=5), reveal=True), channels=["so"])
+    nf.send(
+        Notice("a", "x", at=T0 + timedelta(minutes=5), reveal=True), channels=["so"]
+    )
     nf.send(Notice.reminder("b", "y"), channels=["rec"])
-    nf2 = Notifier({"default": ["rec"]}, ledger=nf.ledger, channels={"rec": rec}, clock=clock)
+    nf2 = Notifier(
+        {"default": ["rec"]}, ledger=nf.ledger, channels={"rec": rec}, clock=clock
+    )
     clock.t = T0 + timedelta(hours=1)
     (orphan,) = nf2.tick()
     assert orphan.status == "orphaned"
@@ -393,7 +453,9 @@ def test_fingerprint_ignores_time_zone_spelling_and_meta():
     from zoneinfo import ZoneInfo
 
     utc = Notice("a", "x", at=T0)
-    paris = Notice("a", "x", at=T0.astimezone(ZoneInfo("Europe/Paris")), meta={"trace": 1})
+    paris = Notice(
+        "a", "x", at=T0.astimezone(ZoneInfo("Europe/Paris")), meta={"trace": 1}
+    )
     assert utc.fingerprint() == paris.fingerprint()
 
 
@@ -404,7 +466,9 @@ def test_routes_are_judged_when_the_notice_arrives():
         "routes": [{"match": {}, "channels": ["rec"], "during": "weekend"}],
         "intervals": {"weekend": {"weekdays": ["sat", "sun"], "tz": "UTC"}},
     }
-    nf = Notifier(settings, ledger={}, channels={"rec": rec, "so": so}, clock=Clock())  # T0 is a Saturday
+    nf = Notifier(
+        settings, ledger={}, channels={"rec": rec, "so": so}, clock=Clock()
+    )  # T0 is a Saturday
     monday = datetime(2026, 12, 7, 9, 0, tzinfo=timezone.utc)
     assert nf.route(Notice("a", "x")) == ["rec"]
     assert nf.route(Notice("b", "x", at=monday)) == ["so"]
@@ -413,3 +477,165 @@ def test_routes_are_judged_when_the_notice_arrives():
 def test_empty_default_route_means_unmatched_goes_nowhere():
     assert load({"default": []})["default"] == []
     assert load({})["default"] == ["ntfy"]
+
+
+# --- regressions from the second review ------------------------------------------------
+
+
+def test_a_host_test_run_never_touches_the_default_ledger(monkeypatch):
+    monkeypatch.delenv("NOTICES_HOME")
+    nf = Notifier({"default": ["rec"]}, channels={"rec": RecordingChannel("rec")})
+    assert isinstance(nf.ledger.store, dict)  # in memory, not the person's data folder
+
+
+def test_retract_under_test_holds_a_real_deferred_copy(monkeypatch):
+    class Real(SendOnly):
+        real = True
+
+    monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")
+    nf = make(Clock(), so=Real("so"))
+    nf.send(Notice("a", "x", at=T0 + timedelta(minutes=5), reveal=True))
+    monkeypatch.delenv("NOTICES_ALLOW_UNDER_TEST")
+    assert nf.retract("a")[0].status == "held"
+    assert nf.ledger.receipts("a")["so"].status == "deferred"
+    nf2 = Notifier(
+        {"default": []}, ledger=nf.ledger, clock=Clock()
+    )  # 'so' unknown here
+    nf2.tick()
+    assert (
+        nf.ledger.receipts("a")["so"].status == "deferred"
+    )  # not orphaned under a test run
+
+
+class _Breaks(RecordingChannel):
+    fail_update = fail_retract = False
+
+    def update(self, receipt, notice, *, at=None, links=None):
+        if self.fail_update:
+            raise RuntimeError("update down")
+        return super().update(receipt, notice, at=at, links=links)
+
+    def retract(self, receipt, *, reason="done"):
+        if self.fail_retract:
+            raise RuntimeError("retract down")
+        return super().retract(receipt, reason=reason)
+
+
+def test_a_failed_update_keeps_the_live_copy_reachable():
+    ch = _Breaks("b")
+    nf = make(b=ch)
+    (first,) = nf.send(Notice("a", "x"))
+    ch.fail_update = True
+    (kept,) = nf.send(Notice("a", "changed"))
+    assert (
+        kept.status == "sent"
+        and kept.handle == first.handle
+        and "update down" in kept.error
+    )
+    ch.fail_update = False
+    (updated,) = nf.send(
+        Notice("a", "changed")
+    )  # retried, since the fingerprint is still the old one
+    assert updated.error is None and updated.handle == first.handle
+
+
+def test_a_failed_retract_is_retried_until_it_works():
+    ch = _Breaks("b")
+    nf = make(b=ch)
+    nf.send(Notice("a", "x"))
+    ch.fail_retract = True
+    (r,) = nf.retract("a")
+    assert r.status == "withdrawing" and r.live
+    ch.fail_retract = False
+    (r,) = nf.tick()
+    assert r.status == "retracted"
+
+
+def test_a_resend_keeps_the_channels_it_was_routed_to():
+    rec, so = RecordingChannel("rec"), SendOnly("so")
+    clock = Clock()
+    settings = {
+        "default": ["so"],
+        "routes": [{"match": {}, "channels": ["rec"], "during": "saturday"}],
+        "intervals": {"saturday": {"weekdays": ["sat"], "tz": "UTC"}},
+    }
+    nf = Notifier(settings, ledger={}, channels={"rec": rec, "so": so}, clock=clock)
+    nf.send(Notice("a", "x"))
+    clock.t = datetime(2026, 12, 7, 9, 0, tzinfo=timezone.utc)  # a Monday
+    nf.send(Notice("a", "x"))
+    assert so.sent == []
+
+
+def test_acking_some_events_keeps_the_others_coming():
+    class Inbox:
+        real = False
+
+        def __init__(self):
+            self.lines = []
+
+        def link(self, ref, kind, value=None):
+            return f"https://x/{ref}/{kind}"
+
+        def poll(self, cursor=None):
+            from notices.model import Event
+
+            start = int(cursor or 0)
+            out = [
+                Event(str(i), "t", k, ref, T0.isoformat())
+                for i, (k, ref) in enumerate(self.lines)
+                if i >= start
+            ]
+            return out, str(len(self.lines))
+
+    rec, inbox = RecordingChannel("rec"), Inbox()
+    nf = Notifier(
+        {"default": ["rec"]},
+        ledger={},
+        channels={"rec": rec},
+        inbox=inbox,
+        clock=Clock(),
+    )
+    for nid in "ab":
+        nf.send(Notice.reminder(nid, nid))
+    tokens = [m["buttons"][0][1].split("/")[3] for m in rec.outbox]
+    inbox.lines = [("done", t) for t in tokens]
+    first = nf.poll(commit=False)
+    nf.ack(first[:1])
+    assert [e.subject for e in nf.poll()] == ["b"]
+
+
+def test_redacted_actions_lose_custom_labels():
+    n = Notice(
+        "a", "x", actions=(Action("done", label="Done: called lawyer"),)
+    ).redacted()
+    assert n.actions[0].label == "Done"
+
+
+def test_an_unreadable_time_never_breaks_tick_or_poll():
+    rec = RecordingChannel("rec")
+    nf = make(rec=rec)
+    nf.send(Notice("a", "x"))
+    rec_ = nf.ledger.store["a"]
+    rec_["receipts"]["rec"]["at"] = "not a time"
+    nf.ledger.store["a"] = rec_
+    nf.tick()
+    nf.poll()
+
+
+def test_a_tokenless_record_gets_one_token_kept():
+    ledger = Ledger({"a": {"notice": Notice("a", "x").to_dict(), "receipts": {}}})
+    assert ledger.token("a") == ledger.token("a")
+
+
+def test_the_ledger_lock_is_reentrant(tmp_path):
+    from notices.ledger import JsonFiles
+
+    store = JsonFiles(tmp_path)
+    with store.lock(), store.lock():
+        store["k"] = {"v": 1}
+    assert store["k"] == {"v": 1}
+
+
+def test_an_action_value_is_one_word():
+    with pytest.raises(ValueError):
+        Action("snooze", value="1 hour")

@@ -28,11 +28,15 @@ class AppleCalendarChannel(Channel):
     plugin = "apple_calendar"
     real = True
     capabilities = Capabilities(
-        features=frozenset({"schedule", "update", "retract", "reliable_retract", "due", "lists"}),
+        features=frozenset(
+            {"schedule", "update", "retract", "reliable_retract", "due", "lists"}
+        ),
         exposure="private",
     )
 
-    def __init__(self, name: str | None = None, *, run: Callable = base.run, **settings: Any):
+    def __init__(
+        self, name: str | None = None, *, run: Callable = base.run, **settings: Any
+    ):
         super().__init__(name, **settings)
         self._run = run
 
@@ -47,8 +51,12 @@ class AppleCalendarChannel(Channel):
         handle = self._osa(send_script(notice, at=at, calendar=self.calendar_name))
         return self.receipt(notice, handle=handle, notes=_notes(notice))
 
-    def update(self, receipt: Receipt, notice: Notice, *, at=None, links=no_links) -> Receipt:
-        self._osa(update_script(receipt.handle, notice, at=at, calendar=self.calendar_name))
+    def update(
+        self, receipt: Receipt, notice: Notice, *, at=None, links=no_links
+    ) -> Receipt:
+        self._osa(
+            update_script(receipt.handle, notice, at=at, calendar=self.calendar_name)
+        )
         return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
@@ -113,7 +121,9 @@ def _find_event(handle: str | None, calendar: str) -> list[str]:
     ]
 
 
-def update_script(handle: str | None, notice: Notice, *, at=None, calendar: str = DFLT_CALENDAR) -> str:
+def update_script(
+    handle: str | None, notice: Notice, *, at=None, calendar: str = DFLT_CALENDAR
+) -> str:
     start, end = times(notice, at=at)
     return "\n".join(
         [
@@ -146,5 +156,7 @@ def retract_script(handle: str | None, *, calendar: str = DFLT_CALENDAR) -> str:
 
 def _notes(notice: Notice) -> list[str]:
     if notice.actions:
-        return ["actions dropped: Calendar has no buttons (the event's alarm is the reminder)"]
+        return [
+            "actions dropped: Calendar has no buttons (the event's alarm is the reminder)"
+        ]
     return []

@@ -72,7 +72,13 @@ def sequence_id(notice_id: str) -> str:
 def _action_json(action, url: str) -> dict[str, Any]:
     if action.kind == "view":
         return {"action": "view", "label": action.label, "url": url}
-    return {"action": "http", "label": action.label, "url": url, "method": "GET", "clear": True}
+    return {
+        "action": "http",
+        "label": action.label,
+        "url": url,
+        "method": "GET",
+        "clear": True,
+    }
 
 
 class NtfyChannel(Channel):
@@ -103,7 +109,9 @@ class NtfyChannel(Channel):
             **settings,
         )
         self._opener = opener
-        features = set(BASE_FEATURES) | ({"reliable_retract"} if reliable_retract else set())
+        features = set(BASE_FEATURES) | (
+            {"reliable_retract"} if reliable_retract else set()
+        )
         self.capabilities = Capabilities(
             features=features,
             horizon=SCHEDULE_HORIZON,
@@ -122,7 +130,11 @@ class NtfyChannel(Channel):
         try:
             return resolve(ref, what="ntfy topic")
         except MissingSecret as e:
-            hint = f" Set the environment variable {ref[4:]}." if str(ref).startswith("env:") else ""
+            hint = (
+                f" Set the environment variable {ref[4:]}."
+                if str(ref).startswith("env:")
+                else ""
+            )
             raise MissingSecret(f"{e}.{hint}") from e
 
     def _headers(self, *, json_body: bool = False) -> dict[str, str]:
@@ -132,10 +144,16 @@ class NtfyChannel(Channel):
             headers["Authorization"] = f"Bearer {token}"
         return headers
 
-    def _request(self, method: str, url: str, *, body: Mapping | None = None) -> dict[str, Any]:
+    def _request(
+        self, method: str, url: str, *, body: Mapping | None = None
+    ) -> dict[str, Any]:
         data = None if body is None else json.dumps(body).encode()
         _, raw = http(
-            method, url, data=data, headers=self._headers(json_body=body is not None), opener=self._opener
+            method,
+            url,
+            data=data,
+            headers=self._headers(json_body=body is not None),
+            opener=self._opener,
         )
         try:
             return json.loads(raw) if raw else {}
@@ -162,7 +180,9 @@ class NtfyChannel(Channel):
 
     def _publish(self, notice: Notice, at, links) -> Receipt:
         buttons, notes = self.action_buttons(notice, links, limit=MAX_ACTIONS)
-        raw = self._request("POST", self._server, body=self._payload(notice, buttons, at))
+        raw = self._request(
+            "POST", self._server, body=self._payload(notice, buttons, at)
+        )
         return self.receipt(notice, handle=sequence_id(notice.id), notes=notes, raw=raw)
 
     # --- the operations --------------------------------------------------------------
@@ -170,7 +190,9 @@ class NtfyChannel(Channel):
         """Publish now, or with a ``delay`` timestamp when ``at`` is given."""
         return self._publish(notice, at, links)
 
-    def update(self, receipt: Receipt, notice: Notice, *, at=None, links=no_links) -> Receipt:
+    def update(
+        self, receipt: Receipt, notice: Notice, *, at=None, links=no_links
+    ) -> Receipt:
         """Publish again under the same sequence id, which replaces the message."""
         return self._publish(notice, at, links)
 

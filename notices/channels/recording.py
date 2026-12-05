@@ -29,19 +29,35 @@ class RecordingChannel(Channel):
         handle = f"rec-{next(self._ids)}"
         buttons, notes = self.action_buttons(notice, links)
         self.outbox.append(
-            {"op": "send", "handle": handle, "notice": notice, "at": at, "buttons": buttons}
+            {
+                "op": "send",
+                "handle": handle,
+                "notice": notice,
+                "at": at,
+                "buttons": buttons,
+            }
         )
         return self.receipt(notice, handle=handle, notes=notes)
 
-    def update(self, receipt: Receipt, notice: Notice, *, at=None, links=no_links) -> Receipt:
+    def update(
+        self, receipt: Receipt, notice: Notice, *, at=None, links=no_links
+    ) -> Receipt:
         buttons, notes = self.action_buttons(notice, links)
         self.outbox.append(
-            {"op": "update", "handle": receipt.handle, "notice": notice, "at": at, "buttons": buttons}
+            {
+                "op": "update",
+                "handle": receipt.handle,
+                "notice": notice,
+                "at": at,
+                "buttons": buttons,
+            }
         )
         return self.receipt(notice, handle=receipt.handle, notes=notes)
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
-        self.outbox.append({"op": "retract", "handle": receipt.handle, "reason": reason})
+        self.outbox.append(
+            {"op": "retract", "handle": receipt.handle, "reason": reason}
+        )
         return receipt
 
     def act(self, notice_id: str, kind: str, value: str | None = None) -> Event:

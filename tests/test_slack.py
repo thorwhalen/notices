@@ -13,7 +13,10 @@ from notices.model import Action
 from notices.testing import ChannelContract, FakeHttp, fake_links, sample_notice
 
 OK_POST = (200, {"ok": True, "ts": "1700000000.000100", "channel": "C123"})
-OK_SCHED = (200, {"ok": True, "scheduled_message_id": "Q123", "channel": "C123", "post_at": 1})
+OK_SCHED = (
+    200,
+    {"ok": True, "scheduled_message_id": "Q123", "channel": "C123", "post_at": 1},
+)
 T = datetime(2026, 12, 25, 9, 0, tzinfo=timezone.utc)
 
 
@@ -54,14 +57,21 @@ def test_blocks_have_url_buttons():
     ]
     assert buttons[0]["text"]["text"] == "Done"
     assert len({e["action_id"] for e in buttons}) == 2
-    assert b["metadata"] == {"event_type": "notices_notice", "event_payload": {"notice_id": "contract-1"}}
+    assert b["metadata"] == {
+        "event_type": "notices_notice",
+        "event_payload": {"notice_id": "contract-1"},
+    }
 
 
 def test_view_action_uses_its_own_url_and_extra_actions_are_dropped():
     ch, http = make()
-    actions = (Action("view", url="https://v.example"),) + tuple(Action("snooze", value=f"{i}h") for i in range(6))
+    actions = (Action("view", url="https://v.example"),) + tuple(
+        Action("snooze", value=f"{i}h") for i in range(6)
+    )
     receipt = ch.send(sample_notice(actions=actions), links=fake_links)
-    assert body(http.requests[0])["blocks"][1]["elements"][0]["url"] == "https://v.example"
+    assert (
+        body(http.requests[0])["blocks"][1]["elements"][0]["url"] == "https://v.example"
+    )
     assert len(body(http.requests[0])["blocks"][1]["elements"]) == 5
     assert any("dropped" in n for n in receipt.notes)
 
@@ -94,7 +104,13 @@ def test_update_posted_uses_chat_update():
 
 
 def test_update_scheduled_reschedules_with_a_new_handle():
-    ch, http = make([OK_SCHED, (200, {"ok": True}), (200, {"ok": True, "scheduled_message_id": "Q999"})])
+    ch, http = make(
+        [
+            OK_SCHED,
+            (200, {"ok": True}),
+            (200, {"ok": True, "scheduled_message_id": "Q999"}),
+        ]
+    )
     r = ch.send(sample_notice(), at=T)
     new = ch.update(r, sample_notice(title="new"), at=T + timedelta(hours=1))
     assert [q["url"].rsplit("/", 1)[1] for q in http.requests] == [
@@ -133,7 +149,12 @@ def test_ok_false_raises():
 
 
 def test_user_id_opens_a_dm_once():
-    http = FakeHttp([(200, {"ok": True, "channel": {"id": "D777"}}), (200, {"ok": True, "ts": "1.1", "channel": "D777"})])
+    http = FakeHttp(
+        [
+            (200, {"ok": True, "channel": {"id": "D777"}}),
+            (200, {"ok": True, "ts": "1.1", "channel": "D777"}),
+        ]
+    )
     ch = SlackChannel("slack", to="U42", opener=http)
     ch.send(sample_notice())
     ch.send(sample_notice())

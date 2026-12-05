@@ -35,7 +35,9 @@ class TestNtfyContract(ChannelContract):
 
 def test_priority_mapping():
     ch, fake = _channel()
-    for urgency, expected in zip(("min", "low", "normal", "high", "urgent"), (1, 2, 3, 4, 5)):
+    for urgency, expected in zip(
+        ("min", "low", "normal", "high", "urgent"), (1, 2, 3, 4, 5)
+    ):
         ch.send(sample_notice(urgency=urgency))
         assert _body(fake)["priority"] == expected
 
@@ -71,9 +73,16 @@ def test_actions_become_get_http_actions_with_clear():
 def test_view_action_and_action_limit():
     ch, fake = _channel()
     many = tuple(Action("snooze", value=f"{i}h") for i in range(4))
-    receipt = ch.send(sample_notice(actions=(Action("view", url="https://v.example"),) + many), links=fake_links)
+    receipt = ch.send(
+        sample_notice(actions=(Action("view", url="https://v.example"),) + many),
+        links=fake_links,
+    )
     actions = _body(fake)["actions"]
-    assert len(actions) == 3 and actions[0] == {"action": "view", "label": "Open", "url": "https://v.example"}
+    assert len(actions) == 3 and actions[0] == {
+        "action": "view",
+        "label": "Open",
+        "url": "https://v.example",
+    }
     assert any("dropped" in n for n in receipt.notes)
 
 
@@ -91,9 +100,16 @@ def test_capabilities():
     caps = ch.capabilities
     assert {"schedule", "update", "retract", "actions", "urgency"} <= caps.features
     assert "reliable_retract" not in caps and caps.horizon == SCHEDULE_HORIZON
-    assert caps.horizon < timedelta(days=3) and caps.max_actions == 3 and caps.exposure == "public"
+    assert (
+        caps.horizon < timedelta(days=3)
+        and caps.max_actions == 3
+        and caps.exposure == "public"
+    )
     ch2, _ = _channel(reliable_retract=True, exposure="private")
-    assert "reliable_retract" in ch2.capabilities and ch2.capabilities.exposure == "private"
+    assert (
+        "reliable_retract" in ch2.capabilities
+        and ch2.capabilities.exposure == "private"
+    )
 
 
 def test_update_reuses_the_sequence_id():
@@ -157,12 +173,20 @@ def test_notifier_end_to_end(monkeypatch):
     ch, fake = _channel()
     notifier = Notifier({"default": ["t"]}, ledger={}, channels={"t": ch})
 
-    [receipt] = notifier.send(Notice("e2e-1", "Hidden title", description="hidden text"))
-    assert receipt.status == "sent" and receipt.handle == sequence_id("e2e-1")
-    assert _body(fake)["title"] == "Something needs your attention"  # redacted for the public relay
+    [receipt] = notifier.send(
+        Notice("e2e-1", "Hidden title", description="hidden text")
+    )
+    assert receipt.status == "sent" and receipt.handle != sequence_id(
+        "e2e-1"
+    )  # an alias: id untraceable
+    assert (
+        _body(fake)["title"] == "Something needs your attention"
+    )  # redacted for the public relay
     assert "hidden text" not in fake.requests[0]["data"]
 
-    [updated] = notifier.send(Notice("e2e-1", "Hidden title", description="hidden text", reveal=True))
+    [updated] = notifier.send(
+        Notice("e2e-1", "Hidden title", description="hidden text", reveal=True)
+    )
     assert updated.handle == receipt.handle and len(fake.requests) == 2
     assert _body(fake)["title"] == "Hidden title"
 
@@ -172,5 +196,7 @@ def test_notifier_end_to_end(monkeypatch):
 
 def test_notifier_holds_real_send_under_test_run():
     ch, fake = _channel()
-    [receipt] = Notifier({"default": ["t"]}, ledger={}, channels={"t": ch}).send(Notice("h-1", "x"))
+    [receipt] = Notifier({"default": ["t"]}, ledger={}, channels={"t": ch}).send(
+        Notice("h-1", "x")
+    )
     assert receipt.status == "held" and fake.requests == []
