@@ -221,6 +221,7 @@
 <li class="toctree-l3"><a class="reference internal" href="notices.inbox.html">notices.inbox</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.ledger.html">notices.ledger</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.model.html">notices.model</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notices.openloops.html">notices.openloops</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.rules.html">notices.rules</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.secrets.html">notices.secrets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.testing.html">notices.testing</a></li>
@@ -773,16 +774,19 @@ first copy arrived (so re-sending it unchanged never reaches new channels); else
 <tr class="row-even"><td><p><a class="reference internal" href="notices.model.html#module-notices.model" title="notices.model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">model</span></code></a></p></td>
 <td><p>The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="notices.rules.html#module-notices.rules" title="notices.rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rules</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="notices.openloops.html#module-notices.openloops" title="notices.openloops"><code class="xref py py-obj docutils literal notranslate"><span class="pre">openloops</span></code></a></p></td>
+<td><p>openloops' reminder channel over notices: its <code class="docutils literal notranslate"><span class="pre">deliver</span></code> seam, outbound and inbound.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="notices.rules.html#module-notices.rules" title="notices.rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rules</span></code></a></p></td>
 <td><p>Routing: which channels a notice goes to, decided by an ordered list of rules.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="notices.secrets.html#module-notices.secrets" title="notices.secrets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">secrets</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="notices.secrets.html#module-notices.secrets" title="notices.secrets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">secrets</span></code></a></p></td>
 <td><p>One way to name a secret in configuration: a reference, resolved on use.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="notices.testing.html#module-notices.testing" title="notices.testing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">testing</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="notices.testing.html#module-notices.testing" title="notices.testing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">testing</span></code></a></p></td>
 <td><p>What a channel plugin must pass, and the fakes to test with, shipped with the core.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="notices.tools.html#module-notices.tools" title="notices.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="notices.tools.html#module-notices.tools" title="notices.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
 <td><p>The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.</p></td>
 </tr>
 </tbody>
@@ -897,7 +901,7 @@ first copy arrived (so re-sending it unchanged never reaches new channels); else
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f539c95a"></script>
+</div><script src="../_static/documentation_options.js?v=d58853b1"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

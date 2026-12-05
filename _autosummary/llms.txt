@@ -20,6 +20,7 @@
 - [notices.inbox](notices.inbox.html.md): The reply inbox: how a tap in any channel comes back, with no server of our own.
 - [notices.ledger](notices.ledger.html.md): The projections ledger: which copies of which notice exist where.
 - [notices.model](notices.model.html.md): The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.
+- [notices.openloops](notices.openloops.html.md): openloops’ reminder channel over notices: its &#96;deliver&#96; seam, outbound and inbound.
 - [notices.rules](notices.rules.html.md): Routing: which channels a notice goes to, decided by an ordered list of rules.
 - [notices.secrets](notices.secrets.html.md): One way to name a secret in configuration: a reference, resolved on use.
 - [notices.testing](notices.testing.html.md): What a channel plugin must pass, and the fakes to test with, shipped with the core.

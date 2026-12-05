@@ -48,6 +48,7 @@
    inbox
    ledger
    model
+   openloops
    rules
    secrets
    testing

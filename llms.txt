@@ -22,12 +22,13 @@
 - [notices.inbox](_autosummary/notices.inbox.html.md): The reply inbox: how a tap in any channel comes back, with no server of our own.
 - [notices.ledger](_autosummary/notices.ledger.html.md): The projections ledger: which copies of which notice exist where.
 - [notices.model](_autosummary/notices.model.html.md): The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.
+- [notices.openloops](_autosummary/notices.openloops.html.md): openloops’ reminder channel over notices: its &#96;deliver&#96; seam, outbound and inbound.
 - [notices.rules](_autosummary/notices.rules.html.md): Routing: which channels a notice goes to, decided by an ordered list of rules.
 - [notices.secrets](_autosummary/notices.secrets.html.md): One way to name a secret in configuration: a reference, resolved on use.
 - [notices.testing](_autosummary/notices.testing.html.md): What a channel plugin must pass, and the fakes to test with, shipped with the core.
 - [notices.tools](_autosummary/notices.tools.html.md): The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.
 - [For AI agents](ai-agents.html.md): &#96;notices&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-05 13:47 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-05 15:00 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
 
 ## Optional
 

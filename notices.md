@@ -1,4 +1,4 @@
-> built 2026-12-05 13:47 UTC from 64a0e47 (main) · notices 0.0.1. Details: build_info.json
+> built 2026-12-05 15:00 UTC from cd5aa59 (main) · notices 0.0.2. Details: build_info.json
 
 # index.html.md
 
@@ -1522,17 +1522,18 @@ Send what is due (see [`Notifier.tick()`](_autosummary/notices.html.md#notices.N
 
 ### Modules
 
-| [`base`](_autosummary/notices.base.html.md#module-notices.base)         | The facade: [`Notifier`](_autosummary/notices.html.md#notices.Notifier), the one path every send, update, retract and poll takes.   |
-|-----------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| [`channels`](_autosummary/notices.channels.html.md#module-notices.channels) | The channel registry: built-in plugins by name, plus any installed through entry points.                                          |
-| [`config`](_autosummary/notices.config.html.md#module-notices.config)     | Settings: channels, routes, intervals and the reply inbox, from one TOML file.                                                    |
-| [`inbox`](_autosummary/notices.inbox.html.md#module-notices.inbox)       | The reply inbox: how a tap in any channel comes back, with no server of our own.                                                  |
-| [`ledger`](_autosummary/notices.ledger.html.md#module-notices.ledger)     | The projections ledger: which copies of which notice exist where.                                                                 |
-| [`model`](_autosummary/notices.model.html.md#module-notices.model)       | The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.                                      |
-| [`rules`](_autosummary/notices.rules.html.md#module-notices.rules)       | Routing: which channels a notice goes to, decided by an ordered list of rules.                                                    |
-| [`secrets`](_autosummary/notices.secrets.html.md#module-notices.secrets)   | One way to name a secret in configuration: a reference, resolved on use.                                                          |
-| [`testing`](_autosummary/notices.testing.html.md#module-notices.testing)   | What a channel plugin must pass, and the fakes to test with, shipped with the core.                                               |
-| [`tools`](_autosummary/notices.tools.html.md#module-notices.tools)       | The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.                                                 |
+| [`base`](_autosummary/notices.base.html.md#module-notices.base)           | The facade: [`Notifier`](_autosummary/notices.html.md#notices.Notifier), the one path every send, update, retract and poll takes.   |
+|-------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| [`channels`](_autosummary/notices.channels.html.md#module-notices.channels)   | The channel registry: built-in plugins by name, plus any installed through entry points.                                          |
+| [`config`](_autosummary/notices.config.html.md#module-notices.config)       | Settings: channels, routes, intervals and the reply inbox, from one TOML file.                                                    |
+| [`inbox`](_autosummary/notices.inbox.html.md#module-notices.inbox)         | The reply inbox: how a tap in any channel comes back, with no server of our own.                                                  |
+| [`ledger`](_autosummary/notices.ledger.html.md#module-notices.ledger)       | The projections ledger: which copies of which notice exist where.                                                                 |
+| [`model`](_autosummary/notices.model.html.md#module-notices.model)         | The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.                                      |
+| [`openloops`](_autosummary/notices.openloops.html.md#module-notices.openloops) | openloops' reminder channel over notices: its `deliver` seam, outbound and inbound.                                               |
+| [`rules`](_autosummary/notices.rules.html.md#module-notices.rules)         | Routing: which channels a notice goes to, decided by an ordered list of rules.                                                    |
+| [`secrets`](_autosummary/notices.secrets.html.md#module-notices.secrets)     | One way to name a secret in configuration: a reference, resolved on use.                                                          |
+| [`testing`](_autosummary/notices.testing.html.md#module-notices.testing)     | What a channel plugin must pass, and the fakes to test with, shipped with the core.                                               |
+| [`tools`](_autosummary/notices.tools.html.md#module-notices.tools)         | The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.                                                 |
 
 
 # _autosummary/notices.inbox.html.md
@@ -1971,6 +1972,93 @@ An aware datetime from a datetime or ISO string; naive values are local time.
   [`datetime`](https://docs.python.org/3/library/datetime.html#datetime.datetime) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
+# _autosummary/notices.openloops.html.md
+
+# notices.openloops
+
+openloops’ reminder channel over notices: its `deliver` seam, outbound and inbound.
+
+openloops keeps every loop (the record); notices carries the copies. Name this channel in
+openloops’ settings file (`~/.config/openloops/config.json`):
+
+```default
+{"remind": {"deliver": "notices.openloops:delivery"}}
+```
+
+or with `OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery`. openloops then calls:
+
+- `schedule(loop, at=, title=, text=)` / `now(loop, title=, text=)`: one
+  `Notice.reminder()` with the loop id as notice id, so a re-send (a snooze, a repeat)
+  > updates every copy in place. `redacts = True` tells openloops to hand over the real
+  > title: notices withholds it on public relays unless `loop.reveal`.
+- `cancel(loop)`: `Notifier.retract()`, `reason="done"` for a completed loop.
+- `replies()` / `ack(keys)`: `Notifier.poll()` with `commit=False`, as plain
+  `{key, type, loop, value}` mappings; openloops’ remind tick applies them, then acks.
+  Do not also schedule `notices poll`: a poll consumes events.
+
+Routing uses `kind` = the loop’s place (its GTD list), `project` and `tags` (its
+contexts), so “errands to Apple Reminders” is a `[[routes]]` rule, not code.
+
+```pycon
+>>> from types import SimpleNamespace
+>>> from notices.channels.recording import RecordingChannel
+>>> rec = RecordingChannel("rec")
+>>> d = OpenloopsDelivery(Notifier({"default": ["rec"]}, ledger={}, channels={"rec": rec}))
+>>> loop = SimpleNamespace(id="loop-1", title="Call the bank", list="next", due=None,
+...                        project=None, contexts=(), reveal=False, source=None,
+...                        state="submitted")
+>>> d.now(loop, title="Call the bank", text="Call the bank")
+>>> rec.outbox[-1]["notice"].title
+'Call the bank'
+>>> _ = rec.act("loop-1", "snooze", "1h")
+>>> d.replies()
+[{'key': 'notices/rec:act-2', 'type': 'snooze', 'loop': 'loop-1', 'value': '1h'}]
+>>> d.ack(["notices/rec:act-2"]); d.replies()
+[]
+```
+
+### Functions
+
+| [`delivery`](_autosummary/notices.openloops.html.md#notices.openloops.delivery)()   | The factory openloops' settings name (`notices.openloops:delivery`).   |
+|---------------------------------------------------------------|------------------------------------------------------------------------|
+
+### Classes
+
+| [`OpenloopsDelivery`](_autosummary/notices.openloops.html.md#notices.openloops.OpenloopsDelivery)([notifier])   | openloops' `deliver`: schedule / now / cancel, and replies / ack.   |
+|----------------------------------------------------------------------------------|---------------------------------------------------------------------|
+
+### *class* notices.openloops.OpenloopsDelivery(notifier=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+openloops’ `deliver`: schedule / now / cancel, and replies / ack.
+
+#### ack(keys)
+
+Mark these replies applied; any left out come back on the next poll.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### redacts *= True*
+
+openloops hands over the real title; notices redacts per channel exposure.
+
+#### replies()
+
+What the person did since the last ack, as openloops reads it.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### notices.openloops.delivery()
+
+The factory openloops’ settings name (`notices.openloops:delivery`).
+
+* **Return type:**
+  [`OpenloopsDelivery`](_autosummary/notices.openloops.html.md#notices.openloops.OpenloopsDelivery)
+
+
 # _autosummary/notices.rules.html.md
 
 # notices.rules
@@ -2279,7 +2367,7 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-05 13:47 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/64a0e47ceff3fe6025f37b1f3949f02db405bfa0"><code>64a0e47</code></a> on branch <code>main</code>, for **notices 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 15:00 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/cd5aa590e0e2f075a5653ae945d0bf67a0d3801e"><code>cd5aa59</code></a> on branch <code>main</code>, for **notices 0.0.2** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2288,7 +2376,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/64a0e47ceff3fe6025f37b1f3949f02db405bfa0"><code>64a0e47ceff3fe6025f37b1f3949f02db405bfa0</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/cd5aa590e0e2f075a5653ae945d0bf67a0d3801e"><code>cd5aa590e0e2f075a5653ae945d0bf67a0d3801e</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2299,9 +2387,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/47526820778">47526820778</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/47533564425">47533564425</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>64a0e47ceff3fe6025f37b1f3949f02db405bfa0</code> (in the history of the built commit) |
+| Event commit | <code>cd5aa590e0e2f075a5653ae945d0bf67a0d3801e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2326,13 +2414,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-<code>notices</code> is not on PyPI.
+Latest release: <a href="https://pypi.org/project/notices/0.0.2/">0.0.2</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 64a0e47ceff3fe6025f37b1f3949f02db405bfa0
+git checkout cd5aa590e0e2f075a5653ae945d0bf67a0d3801e
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

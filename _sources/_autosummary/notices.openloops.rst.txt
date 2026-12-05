@@ -1,0 +1,18 @@
+notices.openloops
+=================
+
+.. automodule:: notices.openloops
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      delivery
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      OpenloopsDelivery
+   

@@ -1,0 +1,83 @@
+# notices.openloops
+
+openloops’ reminder channel over notices: its `deliver` seam, outbound and inbound.
+
+openloops keeps every loop (the record); notices carries the copies. Name this channel in
+openloops’ settings file (`~/.config/openloops/config.json`):
+
+```default
+{"remind": {"deliver": "notices.openloops:delivery"}}
+```
+
+or with `OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery`. openloops then calls:
+
+- `schedule(loop, at=, title=, text=)` / `now(loop, title=, text=)`: one
+  `Notice.reminder()` with the loop id as notice id, so a re-send (a snooze, a repeat)
+  > updates every copy in place. `redacts = True` tells openloops to hand over the real
+  > title: notices withholds it on public relays unless `loop.reveal`.
+- `cancel(loop)`: `Notifier.retract()`, `reason="done"` for a completed loop.
+- `replies()` / `ack(keys)`: `Notifier.poll()` with `commit=False`, as plain
+  `{key, type, loop, value}` mappings; openloops’ remind tick applies them, then acks.
+  Do not also schedule `notices poll`: a poll consumes events.
+
+Routing uses `kind` = the loop’s place (its GTD list), `project` and `tags` (its
+contexts), so “errands to Apple Reminders” is a `[[routes]]` rule, not code.
+
+```pycon
+>>> from types import SimpleNamespace
+>>> from notices.channels.recording import RecordingChannel
+>>> rec = RecordingChannel("rec")
+>>> d = OpenloopsDelivery(Notifier({"default": ["rec"]}, ledger={}, channels={"rec": rec}))
+>>> loop = SimpleNamespace(id="loop-1", title="Call the bank", list="next", due=None,
+...                        project=None, contexts=(), reveal=False, source=None,
+...                        state="submitted")
+>>> d.now(loop, title="Call the bank", text="Call the bank")
+>>> rec.outbox[-1]["notice"].title
+'Call the bank'
+>>> _ = rec.act("loop-1", "snooze", "1h")
+>>> d.replies()
+[{'key': 'notices/rec:act-2', 'type': 'snooze', 'loop': 'loop-1', 'value': '1h'}]
+>>> d.ack(["notices/rec:act-2"]); d.replies()
+[]
+```
+
+### Functions
+
+| [`delivery`](#notices.openloops.delivery)()   | The factory openloops' settings name (`notices.openloops:delivery`).   |
+|---------------------------------------------------------------|------------------------------------------------------------------------|
+
+### Classes
+
+| [`OpenloopsDelivery`](#notices.openloops.OpenloopsDelivery)([notifier])   | openloops' `deliver`: schedule / now / cancel, and replies / ack.   |
+|----------------------------------------------------------------------------------|---------------------------------------------------------------------|
+
+### *class* notices.openloops.OpenloopsDelivery(notifier=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+openloops’ `deliver`: schedule / now / cancel, and replies / ack.
+
+#### ack(keys)
+
+Mark these replies applied; any left out come back on the next poll.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### redacts *= True*
+
+openloops hands over the real title; notices redacts per channel exposure.
+
+#### replies()
+
+What the person did since the last ack, as openloops reads it.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+### notices.openloops.delivery()
+
+The factory openloops’ settings name (`notices.openloops:delivery`).
+
+* **Return type:**
+  [`OpenloopsDelivery`](#notices.openloops.OpenloopsDelivery)
