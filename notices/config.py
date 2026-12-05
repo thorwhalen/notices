@@ -30,7 +30,7 @@ with its topic from ``$NTFY_TOPIC``. An example::
     times = ["09:00-18:00"]
     weekdays = ["mon", "tue", "wed", "thu", "fri"]
 
-A host that owns its own settings (openloops, the desk) passes the same structure as a
+A host that owns its own settings (openloops, for example) passes the same structure as a
 mapping (``settings=``) instead of a file.
 """
 

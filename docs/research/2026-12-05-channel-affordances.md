@@ -52,7 +52,7 @@ Sources: the publishing docs [1], the FAQ [2].
 
 **Read back.** Subscribe with `GET /<topic>/json` (a long-lived JSON stream), `/sse`, `/ws`, or poll with `?poll=1&since=<id|time|all>`. Events carry an `event` field (`message`, `message_delete`, `message_clear`, `open`, `keepalive`). There is no per-user "completed" state: anything the user does has to be a button we defined.
 
-**Auth.** A public topic name is a shared secret on ntfy.sh. For real use, self-host (or reserve a topic with an account) and use access tokens or basic auth; the Linux server is a natural host. Rate limits on ntfy.sh: a 60-request burst, then one request per 10 seconds per visitor, with fast IP bans for abuse [2]. Self-hosting removes this.
+**Auth.** A public topic name is a shared secret on ntfy.sh. For real use, self-host (or reserve a topic with an account) and use access tokens or basic auth; a server you control is a natural host. Rate limits on ntfy.sh: a 60-request burst, then one request per 10 seconds per visitor, with fast IP bans for abuse [2]. Self-hosting removes this.
 
 **iOS delivery.** On a self-hosted server, instant iOS delivery relies on forwarding a poll request through ntfy.sh (`upstream-base-url`), because the iOS app cannot hold a connection in the background; the FAQ describes instant delivery as an Android feature [2]. The upstream forwarding is documented elsewhere in the ntfy configuration page **[unverified here]**.
 
@@ -79,7 +79,7 @@ Sources: the publishing docs [1], the FAQ [2].
 - `osascript -e 'display notification ...'` posts a banner attributed to Script Editor; no actions, no click callback, and its sound and subtitle are limited. Good for "send now" only.
 - `UNUserNotificationCenter` is the modern API and supports actionable categories, but it requires an app with a bundle identifier and, in practice, code signing; a bare Python process cannot register one **[unverified: ad-hoc signing may suffice]**.
 - `terminal-notifier` (open source) sends via a small app bundle and supports a click action (open URL, run a command) and grouping; it is archived or lightly maintained **[unverified]**. `alerter` supports action buttons and a reply field, and prints the user's choice to stdout, which makes it the best "actionable from a CLI" tool **[unverified: still works on current macOS; verify before committing]**. The Python library `desktop-notifier` wraps the native centre with buttons and replies and ships its own bundle **[unverified]**.
-- No scheduling, no update-in-place except via notification identifiers within an app bundle, no read-back beyond the action result. Our scheduler must fire at the right time, so this channel only works while the Mac is awake and our process is running.
+- No scheduling, no update-in-place except via notification identifiers within an app bundle, no read-back beyond the action result. The caller's scheduler must fire at the right time, so this channel only works while the Mac is awake and our process is running.
 
 ## 4. Slack
 
@@ -103,7 +103,7 @@ Sources: the publishing docs [1], the FAQ [2].
 
 **Calendar API.** `events.insert`, `patch`, `delete`. `reminders: {useDefault:false, overrides:[{method:"popup"|"email", minutes:N}]}` gives alarms (popups on the phone through the Calendar app). `extendedProperties.private` is a key-value map for our loop id, searchable with `privateExtendedProperty=key=value` on `events.list` **[unverified: confirm the query parameter]**. Recurrence through `recurrence: ["RRULE:..."]`. Events have no "completed" state; model done as deleting the event, changing its title/colour, or a status flag in `extendedProperties`. Google's newer Tasks-in-Calendar integration shows tasks in the Calendar UI but they are Tasks objects.
 
-**Read back.** Two options: (1) `events.list` with `syncToken` (incremental; returns changed and deleted events since the last token; a `410 Gone` means do a full resync), polling from our Mac or server; (2) `events.watch` push notifications to an HTTPS endpoint, which needs a public URL, a verified domain and periodic channel renewal **[unverified details]**. For one person, polling every minute or two is simpler.
+**Read back.** Two options: (1) `events.list` with `syncToken` (incremental; returns changed and deleted events since the last token; a `410 Gone` means do a full resync), polling from a Mac or server; (2) `events.watch` push notifications to an HTTPS endpoint, which needs a public URL, a verified domain and periodic channel renewal **[unverified details]**. For one person, polling every minute or two is simpler.
 
 **Google Tasks API.** Fields: `title`, `notes`, `due`, `status` (`needsAction` or `completed`), `completed`, `updated`, `parent`, links [11]. **`due` is date-only: the time portion is discarded on write and cannot be read** [11]; there is no alarm API, so Tasks cannot fire a time-of-day reminder itself. The docs page I fetched mentions no push or webhook; the list method's `updatedMin` and `showCompleted`/`showDeleted`/`showHidden` parameters are the polling route **[unverified: confirm on the `tasks.list` reference]**. There is no metadata field; stash the loop id in `notes` or in an own mapping. A Tasks app on the phone shows the task by date only.
 
@@ -130,7 +130,7 @@ Sources: the publishing docs [1], the FAQ [2].
 
 ## What needs a public endpoint
 
-- ntfy: the `http` action's target, unless it targets our own ntfy topic (then none; our Linux server is public anyway).
+- ntfy: the `http` action's target, unless it targets our own ntfy topic (then none; a self-hosted server is reachable anyway).
 - Slack: none with Socket Mode.
 - Google: only `events.watch`.
 - Apple Reminders, Apple Calendar, macOS notifications: none.
@@ -139,15 +139,15 @@ Sources: the publishing docs [1], the FAQ [2].
 
 | Channel | v1 route | What two-way means concretely | Biggest gotcha |
 |---|---|---|---|
-| ntfy | Raw HTTP (httpx) against a self-hosted server on the Linux box; subscribe stream in a worker | Loop to message by sequence id (the loop id itself); ack and snooze buttons post to a reply topic that we subscribe to; a user cannot edit the message | Update, clear and delete are recent; confirm server and iOS app versions, and fold the cached history by sequence id |
+| ntfy | Raw HTTP (httpx) against a self-hosted server; subscribe stream in a worker | Loop to message by sequence id (the loop id itself); ack and snooze buttons post to a reply topic that we subscribe to; a user cannot edit the message | Update, clear and delete are recent; confirm server and iOS app versions, and fold the cached history by sequence id |
 | Apple Reminders | pyobjc EventKit on the Mac | Loop to reminder with `url` stash; diff on store-changed plus a periodic full poll; completion, due changes and title edits flow back | TCC prompt must be granted to the actual host process; no server path; nothing for the Linux box |
-| macOS notifications | `alerter` or `desktop-notifier` as send-only (actions optional) | None; fire at the right time from our scheduler | Needs the Mac awake and a signed app for real actions; keep optional |
+| macOS notifications | `alerter` or `desktop-notifier` as send-only (actions optional) | None; fire at the right time from the scheduler | Needs the Mac awake and a signed app for real actions; keep optional |
 | Slack | `slack_sdk` with Socket Mode; post at fire time with `metadata` | Loop to message `ts`; button and reaction events back; edit by `chat.update` | `chat.scheduleMessage` plus `metadata` does not post; do not use the reminders API |
 | Google Calendar | `google-api-python-client` with `syncToken` polling | Loop to event via `extendedProperties.private`; times, title and deletion sync back; no completion | Keep the OAuth consent screen In production or the token dies in 7 days |
 | Google Tasks | Same client | Loop to task by mapping; completion and due (date) sync back | Date-only due, no alarm; so it needs a pairing with ntfy or Calendar for time |
-| Apple Calendar | `caldav` library from Linux, or EventKit on the Mac | Loop to event by UID; poll with sync-collection | Reminders are not reachable over CalDAV; mapping must live on our side |
+| Apple Calendar | `caldav` library from Linux, or EventKit on the Mac | Loop to event by UID; poll with sync-collection | Reminders are not reachable over CalDAV; the mapping must live with the caller |
 
-Cross-cutting design notes: keep the loop id in every channel item where a field allows it (ntfy sequence id, Reminders `url`, Slack metadata, Google extended properties) and always in our own mapping table too, because several channels drop or hide custom fields. Schedule on our side (a tick) and treat channel-side scheduling (ntfy delay, Slack `post_at`) as an optimisation for the Mac sleeping, bounded by 3 days and 120 days respectively. Do the reads by diff, since none of these channels gives a trustworthy change log except Google's sync token.
+Cross-cutting design notes: keep the loop id in every channel item where a field allows it (ntfy sequence id, Reminders `url`, Slack metadata, Google extended properties) and always in the caller's own mapping table too, because several channels drop or hide custom fields. Schedule on our side (a tick) and treat channel-side scheduling (ntfy delay, Slack `post_at`) as an optimisation for the Mac sleeping, bounded by 3 days and 120 days respectively. Do the reads by diff, since none of these channels gives a trustworthy change log except Google's sync token.
 
 ## REFERENCES
 
