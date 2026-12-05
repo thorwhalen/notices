@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "notices"
-version = "0.0.3"
+version = "0.0.4"
 description = "One small interface for notifications and reminders over many channels (ntfy, Apple Reminders and Calendar, macOS, Slack, Google Calendar): send, schedule, update, retract, and read back what the person did. Zero dependencies in the core; channels are plugins."
 readme = "README.md"
 requires-python = ">=3.11"
