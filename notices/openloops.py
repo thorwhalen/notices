@@ -16,6 +16,12 @@ or with ``OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery``. openloops then 
   ``{key, type, loop, value}`` mappings; openloops' remind tick applies them, then acks.
   Do not also schedule ``notices poll``: a poll consumes events.
 
+**Switching over.** A loop armed by openloops' previous channel has an ntfy copy whose
+sequence id is in ``loop.armed["sequence_id"]`` and no record here. The first time such a
+loop is sent again or cancelled, that copy is withdrawn once on the ``legacy_channel`` (by
+default the first configured ``ntfy`` channel), so the person does not get two pushes and
+a closed loop clears its old one. ntfy.sh may still deliver a copy it was holding.
+
 Routing uses ``kind`` = the loop's place (its GTD list), ``project`` and ``tags`` (its
 contexts), so "errands to Apple Reminders" is a ``[[routes]]`` rule, not code.
 
@@ -42,8 +48,9 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime
 from typing import Any
 
-from notices.base import Notifier
-from notices.model import FAILED, Event, Notice
+from notices.base import Notifier, UnknownChannel
+from notices.channels.base import is_real_send_allowed
+from notices.model import FAILED, SENT, Event, Notice, Receipt
 
 __all__ = ["OpenloopsDelivery", "delivery"]
 
@@ -66,9 +73,52 @@ class OpenloopsDelivery:
     #: openloops hands over the real title; notices redacts per channel exposure.
     redacts = True
 
-    def __init__(self, notifier: Notifier | None = None):
+    def __init__(
+        self, notifier: Notifier | None = None, *, legacy_channel: str | None = None
+    ):
         self._nf = notifier
+        self._legacy_channel = legacy_channel
         self._polled: dict[str, Event] = {}
+
+    def _legacy_name(self) -> str | None:
+        if self._legacy_channel:
+            return self._legacy_channel
+        channels = self.nf.settings["channels"]
+        return next(
+            (n for n, c in channels.items() if (c or {}).get("plugin", n) == "ntfy"),
+            None,
+        )
+
+    def _withdraw_legacy(self, loop: Any) -> None:
+        """Withdraw, once, the copy openloops' previous channel left for this loop."""
+        armed = getattr(loop, "armed", None)
+        sid = armed.get("sequence_id") if isinstance(armed, Mapping) else None
+        if not sid or self.nf.ledger.receipts(loop.id):
+            return
+        name = self._legacy_name()
+        if name is None:
+            return
+        with self.nf.ledger.lock():
+            state = self.nf.ledger.state()
+            done = list(state.get("legacy_withdrawn", []))
+            if sid in done:
+                return
+            try:
+                channel = self.nf.channel(name)
+            except UnknownChannel:
+                return
+            if channel.real and not is_real_send_allowed():
+                return
+            try:
+                channel.retract(
+                    Receipt(loop.id, name, SENT, handle=sid), reason="replaced"
+                )
+            except Exception as e:  # best effort: the new copy goes out regardless
+                self.nf.errors.append(
+                    f"legacy copy of {loop.id}: {type(e).__name__}: {e}"
+                )
+            state["legacy_withdrawn"] = (done + [sid])[-5000:]
+            self.nf.ledger.save_state(state)
 
     @property
     def nf(self) -> Notifier:
@@ -93,17 +143,20 @@ class OpenloopsDelivery:
         )
 
     def schedule(self, loop: Any, *, at: datetime, title: str, text: str) -> None:
+        self._withdraw_legacy(loop)
         _failed(
             loop.id, self.nf.send(self._notice(loop, at=at, title=title, text=text))
         )
 
     def now(self, loop: Any, *, title: str, text: str) -> None:
+        self._withdraw_legacy(loop)
         _failed(
             loop.id, self.nf.send(self._notice(loop, at=None, title=title, text=text))
         )
 
     def cancel(self, loop: Any) -> None:
         reason = "done" if getattr(loop, "state", "") == "completed" else "cancel"
+        self._withdraw_legacy(loop)
         self.nf.retract(loop.id, reason=reason)
 
     def replies(self) -> list[dict[str, Any]]:
