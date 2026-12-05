@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-05T13:29:17Z",
+  "built_at": "2026-12-05T13:47:43Z",
   "package": {
     "name": "notices",
     "version": "0.0.1",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "e8038c2cc69bafb6bafc666a49baf801444d6b7d",
-    "short_commit": "e8038c2",
+    "commit": "64a0e47ceff3fe6025f37b1f3949f02db405bfa0",
+    "short_commit": "64a0e47",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/notices",
-    "commit_url": "https://github.com/thorwhalen/notices/commit/e8038c2cc69bafb6bafc666a49baf801444d6b7d",
+    "commit_url": "https://github.com/thorwhalen/notices/commit/64a0e47ceff3fe6025f37b1f3949f02db405bfa0",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/notices",
-    "sha": "e8038c2cc69bafb6bafc666a49baf801444d6b7d",
+    "sha": "64a0e47ceff3fe6025f37b1f3949f02db405bfa0",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47525150315",
-    "run_url": "https://github.com/thorwhalen/notices/actions/runs/47525150315",
+    "run_id": "47526820778",
+    "run_url": "https://github.com/thorwhalen/notices/actions/runs/47526820778",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -64,7 +64,7 @@
     "relation": "unknown",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/notices && cd notices\ngit checkout e8038c2cc69bafb6bafc666a49baf801444d6b7d\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/notices && cd notices\ngit checkout 64a0e47ceff3fe6025f37b1f3949f02db405bfa0\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

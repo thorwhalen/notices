@@ -1,4 +1,4 @@
-> built 2026-12-05 13:29 UTC from e8038c2 (main) · notices 0.0.1. Details: build_info.json
+> built 2026-12-05 13:47 UTC from 64a0e47 (main) · notices 0.0.1. Details: build_info.json
 
 # index.html.md
 
@@ -1162,7 +1162,7 @@ times = ["09:00-18:00"]
 weekdays = ["mon", "tue", "wed", "thu", "fri"]
 ```
 
-A host that owns its own settings (openloops, the desk) passes the same structure as a
+A host that owns its own settings (openloops, for example) passes the same structure as a
 mapping (`settings=`) instead of a file.
 
 ### Functions
@@ -2279,7 +2279,7 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-05 13:29 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/e8038c2cc69bafb6bafc666a49baf801444d6b7d"><code>e8038c2</code></a> on branch <code>main</code>, for **notices 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 13:47 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/64a0e47ceff3fe6025f37b1f3949f02db405bfa0"><code>64a0e47</code></a> on branch <code>main</code>, for **notices 0.0.1** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2288,7 +2288,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/e8038c2cc69bafb6bafc666a49baf801444d6b7d"><code>e8038c2cc69bafb6bafc666a49baf801444d6b7d</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/64a0e47ceff3fe6025f37b1f3949f02db405bfa0"><code>64a0e47ceff3fe6025f37b1f3949f02db405bfa0</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2299,9 +2299,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/47525150315">47525150315</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/47526820778">47526820778</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>e8038c2cc69bafb6bafc666a49baf801444d6b7d</code> (in the history of the built commit) |
+| Event commit | <code>64a0e47ceff3fe6025f37b1f3949f02db405bfa0</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2332,7 +2332,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout e8038c2cc69bafb6bafc666a49baf801444d6b7d
+git checkout 64a0e47ceff3fe6025f37b1f3949f02db405bfa0
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
