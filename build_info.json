@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-05T15:09:31Z",
+  "built_at": "2026-12-05T15:28:58Z",
   "package": {
     "name": "notices",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "display_name": "notices",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "b9ff68db66e1b72a7959f0aaa2a4144d2eeb0c4f",
-    "short_commit": "b9ff68d",
+    "commit": "e07727390e7f69d474236cab4ef5802a7280fc1d",
+    "short_commit": "e077273",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/notices",
-    "commit_url": "https://github.com/thorwhalen/notices/commit/b9ff68db66e1b72a7959f0aaa2a4144d2eeb0c4f",
+    "commit_url": "https://github.com/thorwhalen/notices/commit/e07727390e7f69d474236cab4ef5802a7280fc1d",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/notices",
-    "sha": "b9ff68db66e1b72a7959f0aaa2a4144d2eeb0c4f",
+    "sha": "e07727390e7f69d474236cab4ef5802a7280fc1d",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47534441234",
-    "run_url": "https://github.com/thorwhalen/notices/actions/runs/47534441234",
+    "run_id": "47536344632",
+    "run_url": "https://github.com/thorwhalen/notices/actions/runs/47536344632",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.3",
+    "latest": "0.0.4",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/notices && cd notices\ngit checkout b9ff68db66e1b72a7959f0aaa2a4144d2eeb0c4f\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/notices && cd notices\ngit checkout e07727390e7f69d474236cab4ef5802a7280fc1d\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

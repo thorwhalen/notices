@@ -20,6 +20,12 @@ or with `OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery`. openloops then ca
   `{key, type, loop, value}` mappings; openloops’ remind tick applies them, then acks.
   Do not also schedule `notices poll`: a poll consumes events.
 
+**Switching over.** A loop armed by openloops’ previous channel has an ntfy copy whose
+sequence id is in `loop.armed["sequence_id"]` and no record here. The first time such a
+loop is sent again or cancelled, that copy is withdrawn once on the `legacy_channel` (by
+default the first configured `ntfy` channel), so the person does not get two pushes and
+a closed loop clears its old one. ntfy.sh may still deliver a copy it was holding.
+
 Routing uses `kind` = the loop’s place (its GTD list), `project` and `tags` (its
 contexts), so “errands to Apple Reminders” is a `[[routes]]` rule, not code.
 
@@ -48,10 +54,10 @@ contexts), so “errands to Apple Reminders” is a `[[routes]]` rule, not code.
 
 ### Classes
 
-| [`OpenloopsDelivery`](#notices.openloops.OpenloopsDelivery)([notifier])   | openloops' `deliver`: schedule / now / cancel, and replies / ack.   |
-|----------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| [`OpenloopsDelivery`](#notices.openloops.OpenloopsDelivery)([notifier, legacy_channel])   | openloops' `deliver`: schedule / now / cancel, and replies / ack.   |
+|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
 
-### *class* notices.openloops.OpenloopsDelivery(notifier=None)
+### *class* notices.openloops.OpenloopsDelivery(notifier=None, , legacy_channel=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

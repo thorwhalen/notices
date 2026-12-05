@@ -291,6 +291,11 @@ title: notices withholds it on public relays unless <code class="docutils litera
 <code class="docutils literal notranslate"><span class="pre">{key,</span> <span class="pre">type,</span> <span class="pre">loop,</span> <span class="pre">value}</span></code> mappings; openloops’ remind tick applies them, then acks.
 Do not also schedule <code class="docutils literal notranslate"><span class="pre">notices</span> <span class="pre">poll</span></code>: a poll consumes events.</p></li>
 </ul>
+<p><strong>Switching over.</strong> A loop armed by openloops’ previous channel has an ntfy copy whose
+sequence id is in <code class="docutils literal notranslate"><span class="pre">loop.armed[&quot;sequence_id&quot;]</span></code> and no record here. The first time such a
+loop is sent again or cancelled, that copy is withdrawn once on the <code class="docutils literal notranslate"><span class="pre">legacy_channel</span></code> (by
+default the first configured <code class="docutils literal notranslate"><span class="pre">ntfy</span></code> channel), so the person does not get two pushes and
+a closed loop clears its old one. ntfy.sh may still deliver a copy it was holding.</p>
 <p>Routing uses <code class="docutils literal notranslate"><span class="pre">kind</span></code> = the loop’s place (its GTD list), <code class="docutils literal notranslate"><span class="pre">project</span></code> and <code class="docutils literal notranslate"><span class="pre">tags</span></code> (its
 contexts), so “errands to Apple Reminders” is a <code class="docutils literal notranslate"><span class="pre">[[routes]]</span></code> rule, not code.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
@@ -324,7 +329,7 @@ contexts), so “errands to Apple Reminders” is a <code class="docutils litera
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.openloops.OpenloopsDelivery" title="notices.openloops.OpenloopsDelivery"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OpenloopsDelivery</span></code></a>([notifier])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.openloops.OpenloopsDelivery" title="notices.openloops.OpenloopsDelivery"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OpenloopsDelivery</span></code></a>([notifier, legacy_channel])</p></td>
 <td><p>openloops' <code class="docutils literal notranslate"><span class="pre">deliver</span></code>: schedule / now / cancel, and replies / ack.</p></td>
 </tr>
 </tbody>
@@ -332,7 +337,7 @@ contexts), so “errands to Apple Reminders” is a <code class="docutils litera
 </div>
 <dl class="py class">
 <dt class="sig sig-object py" id="notices.openloops.OpenloopsDelivery">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.openloops.</span></span><span class="sig-name descname"><span class="pre">OpenloopsDelivery</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notifier</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/openloops.html#OpenloopsDelivery"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.openloops.OpenloopsDelivery" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.openloops.</span></span><span class="sig-name descname"><span class="pre">OpenloopsDelivery</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notifier</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">legacy_channel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/openloops.html#OpenloopsDelivery"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.openloops.OpenloopsDelivery" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>openloops’ <code class="docutils literal notranslate"><span class="pre">deliver</span></code>: schedule / now / cancel, and replies / ack.</p>
 <dl class="field-list simple">
@@ -450,7 +455,7 @@ contexts), so “errands to Apple Reminders” is a <code class="docutils litera
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=7cc827d7"></script>
+</div><script src="../_static/documentation_options.js?v=94eb6667"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
