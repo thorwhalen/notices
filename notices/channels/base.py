@@ -82,7 +82,9 @@ class Channel:
         return {"ok": True, "detail": "no setup needed"}
 
     # --- helpers for plugins -------------------------------------------------------
-    def receipt(self, notice: Notice, *, handle: str | None = None, notes=(), raw=None) -> Receipt:
+    def receipt(
+        self, notice: Notice, *, handle: str | None = None, notes=(), raw=None
+    ) -> Receipt:
         return Receipt(
             notice_id=notice.id,
             channel=self.name,
@@ -92,7 +94,9 @@ class Channel:
             raw=dict(raw or {}),
         )
 
-    def action_buttons(self, notice: Notice, links: LinkMaker, *, limit: int | None = None):
+    def action_buttons(
+        self, notice: Notice, links: LinkMaker, *, limit: int | None = None
+    ):
         """``[(action, url)]`` for the notice's actions, and the notes on what was dropped.
 
         A ``view`` action uses its own url; the others need a reply link. Actions beyond
@@ -100,13 +104,21 @@ class Channel:
         """
         buttons, notes = [], []
         for action in notice.actions:
-            url = action.url if action.kind == "view" else links(notice.id, action.kind, action.value)
+            url = (
+                action.url
+                if action.kind == "view"
+                else links(notice.id, action.kind, action.value)
+            )
             if url is None:
-                notes.append(f"action {action.label!r} dropped: no reply inbox configured")
+                notes.append(
+                    f"action {action.label!r} dropped: no reply inbox configured"
+                )
                 continue
             buttons.append((action, url))
         if limit is not None and len(buttons) > limit:
-            notes.append(f"{len(buttons) - limit} action(s) dropped: {self.plugin} shows at most {limit}")
+            notes.append(
+                f"{len(buttons) - limit} action(s) dropped: {self.plugin} shows at most {limit}"
+            )
             buttons = buttons[:limit]
         return buttons, notes
 
@@ -125,7 +137,9 @@ def is_real_send_allowed() -> bool:
 
     if os.environ.get("NOTICES_ALLOW_UNDER_TEST") == "1":
         return True
-    return not (os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("NOTICES_UNDER_TEST"))
+    return not (
+        os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("NOTICES_UNDER_TEST")
+    )
 
 
 def http(
@@ -144,14 +158,18 @@ def http(
     import urllib.error
     import urllib.request
 
-    request = urllib.request.Request(url, data=data, method=method, headers=dict(headers or {}))
+    request = urllib.request.Request(
+        url, data=data, method=method, headers=dict(headers or {})
+    )
     open_ = opener or urllib.request.urlopen
     try:
         with open_(request, timeout=timeout) as resp:
             return resp.status, resp.read()
     except urllib.error.HTTPError as e:
         body = e.read().decode(errors="replace")[:300]
-        raise HttpError(f"{method} {url.split('?')[0]} -> HTTP {e.code}: {body}", status=e.code) from e
+        raise HttpError(
+            f"{method} {url.split('?')[0]} -> HTTP {e.code}: {body}", status=e.code
+        ) from e
 
 
 def run(cmd: list[str], *, input: str | None = None, timeout: float = 30) -> str:
@@ -159,9 +177,13 @@ def run(cmd: list[str], *, input: str | None = None, timeout: float = 30) -> str
     import subprocess
 
     try:
-        out = subprocess.run(cmd, input=input, capture_output=True, text=True, timeout=timeout)
+        out = subprocess.run(
+            cmd, input=input, capture_output=True, text=True, timeout=timeout
+        )
     except subprocess.TimeoutExpired as e:
         raise RuntimeError(f"{cmd[0]} timed out after {timeout}s") from e
     if out.returncode != 0:
-        raise RuntimeError(f"{cmd[0]} failed ({out.returncode}): {out.stderr.strip()[:300]}")
+        raise RuntimeError(
+            f"{cmd[0]} failed ({out.returncode}): {out.stderr.strip()[:300]}"
+        )
     return out.stdout

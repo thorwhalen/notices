@@ -35,7 +35,9 @@ DFLT_SERVER = "https://ntfy.sh"
 
 def encode(kind: str, ref: str, value: str | None = None) -> str:
     if any(c.isspace() for c in ref) or (value and any(c.isspace() for c in value)):
-        raise ValueError(f"a reply ref or value cannot contain whitespace: {ref!r} {value!r}")
+        raise ValueError(
+            f"a reply ref or value cannot contain whitespace: {ref!r} {value!r}"
+        )
     return " ".join(p for p in (MARK, kind, ref, value) if p)
 
 
@@ -52,7 +54,14 @@ class NtfyInbox:
 
     real = True  # reads a real service: the facade does not poll it under a test run
 
-    def __init__(self, topic: str, *, server: str = DFLT_SERVER, token: str | None = None, opener: Callable | None = None):
+    def __init__(
+        self,
+        topic: str,
+        *,
+        server: str = DFLT_SERVER,
+        token: str | None = None,
+        opener: Callable | None = None,
+    ):
         self._topic_ref, self.server, self._token_ref = topic, server.rstrip("/"), token
         self._opener = opener
 
@@ -65,12 +74,16 @@ class NtfyInbox:
         return {"Authorization": f"Bearer {token}"} if token else {}
 
     def link(self, ref: str, kind: str, value: str | None = None) -> str:
-        query = urllib.parse.urlencode({"message": encode(kind, ref, value), "title": MARK})
+        query = urllib.parse.urlencode(
+            {"message": encode(kind, ref, value), "title": MARK}
+        )
         return f"{self.server}/{self.topic}/publish?{query}"
 
     def poll(self, cursor: str | None = None) -> tuple[list[Event], str | None]:
         since = cursor or "all"
-        url = f"{self.server}/{self.topic}/json?poll=1&since={urllib.parse.quote(since)}"
+        url = (
+            f"{self.server}/{self.topic}/json?poll=1&since={urllib.parse.quote(since)}"
+        )
         _, body = http("GET", url, headers=self._headers(), opener=self._opener)
         events, last = [], cursor
         for line in body.decode().splitlines():

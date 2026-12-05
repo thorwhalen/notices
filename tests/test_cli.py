@@ -27,7 +27,9 @@ def home(tmp_path, monkeypatch):
 
 
 def test_send_status_retract_round_trip(home, capsys):
-    code, out, _ = run(capsys, "send", "Buy milk", "--id", "milk", "--reminder", "--kind", "errand")
+    code, out, _ = run(
+        capsys, "send", "Buy milk", "--id", "milk", "--reminder", "--kind", "errand"
+    )
     assert code in (0, None)
     (receipt,) = json.loads(out)["receipts"]
     assert receipt["status"] == "sent" and receipt["channel"] == "rec"
@@ -48,6 +50,10 @@ def test_dry_run_and_route_send_nothing(home, capsys):
 
 def test_expected_errors_are_one_line_and_exit_1(home, capsys):
     code, out, err = run(capsys, "send", "x", "--channel", "nope")
-    assert code == 1 and err.startswith("notices: no channel 'nope'") and "Traceback" not in err
+    assert (
+        code == 1
+        and err.startswith("notices: no channel 'nope'")
+        and "Traceback" not in err
+    )
     code, _, err = run(capsys, "send", "x", "--at", "next blue moon")
     assert code == 1 and "cannot read the time" in err

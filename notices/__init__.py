@@ -23,7 +23,13 @@ from __future__ import annotations
 from functools import lru_cache
 
 from notices.base import Notifier, UnknownChannel
-from notices.channels import Channel, Unsupported, make_channel, plugins, register_channel
+from notices.channels import (
+    Channel,
+    Unsupported,
+    make_channel,
+    plugins,
+    register_channel,
+)
 from notices.model import (
     ACTION_KINDS,
     EVENT_TYPES,

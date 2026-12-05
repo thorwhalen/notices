@@ -51,8 +51,14 @@ def _escape(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def _encode_handle(channel: str, ts: str | None = None, scheduled_id: str | None = None) -> str:
-    return f"{channel}:{SCHEDULED_TAG}:{scheduled_id}" if scheduled_id else f"{channel}:{ts}"
+def _encode_handle(
+    channel: str, ts: str | None = None, scheduled_id: str | None = None
+) -> str:
+    return (
+        f"{channel}:{SCHEDULED_TAG}:{scheduled_id}"
+        if scheduled_id
+        else f"{channel}:{ts}"
+    )
 
 
 def _decode_handle(handle: str) -> tuple[str, str, bool]:
@@ -75,7 +81,9 @@ class SlackChannel(Channel):
     plugin = "slack"
     real = True
     capabilities = Capabilities(
-        features=frozenset({"schedule", "update", "retract", "reliable_retract", "actions", "urgency"}),
+        features=frozenset(
+            {"schedule", "update", "retract", "reliable_retract", "actions", "urgency"}
+        ),
         horizon=HORIZON,
         exposure="private",
         max_actions=MAX_ACTIONS,
@@ -87,7 +95,9 @@ class SlackChannel(Channel):
 
     # --- transport ---------------------------------------------------------------------
     def _token(self) -> str:
-        return secrets.resolve(self.settings.get("token", DFLT_TOKEN_REF), what="Slack bot token")
+        return secrets.resolve(
+            self.settings.get("token", DFLT_TOKEN_REF), what="Slack bot token"
+        )
 
     def _call(self, method: str, **payload: Any) -> dict[str, Any]:
         _, body = http(
@@ -102,7 +112,9 @@ class SlackChannel(Channel):
         )
         result = json.loads(body or b"{}")
         if not result.get("ok"):
-            raise RuntimeError(f"slack {method}: {result.get('error', 'unknown error')}")
+            raise RuntimeError(
+                f"slack {method}: {result.get('error', 'unknown error')}"
+            )
         return result
 
     def _target(self) -> str:
@@ -111,12 +123,16 @@ class SlackChannel(Channel):
             raise ValueError("slack: set `to` (a channel id, or your member id U...)")
         if to.startswith("U") or to.startswith("W"):
             if to not in self._dm_cache:
-                self._dm_cache[to] = self._call("conversations.open", users=to)["channel"]["id"]
+                self._dm_cache[to] = self._call("conversations.open", users=to)[
+                    "channel"
+                ]["id"]
             return self._dm_cache[to]
         return to
 
     # --- rendering ---------------------------------------------------------------------
-    def _render(self, notice: Notice, links: LinkMaker) -> tuple[str, list[dict], list[str]]:
+    def _render(
+        self, notice: Notice, links: LinkMaker
+    ) -> tuple[str, list[dict], list[str]]:
         """``(fallback_text, blocks, notes)`` for a notice."""
         prefix = URGENCY_PREFIX.get(notice.urgency, "")
         lines = [f"{prefix}*{_escape(notice.title)}*"]
@@ -126,7 +142,9 @@ class SlackChannel(Channel):
             lines.append(f"Due {notice.due.strftime('%a %d %b %H:%M')}")
         if notice.url:
             lines.append(f"<{notice.url}|Open>")
-        blocks: list[dict] = [{"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(lines)}}]
+        blocks: list[dict] = [
+            {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(lines)}}
+        ]
         buttons, notes = self.action_buttons(notice, links, limit=MAX_ACTIONS)
         if buttons:
             blocks.append(
@@ -135,7 +153,10 @@ class SlackChannel(Channel):
                     "elements": [
                         {
                             "type": "button",
-                            "text": {"type": "plain_text", "text": action.label[:BUTTON_LABEL_MAX]},
+                            "text": {
+                                "type": "plain_text",
+                                "text": action.label[:BUTTON_LABEL_MAX],
+                            },
                             "url": url,
                             "action_id": f"notices_{action.kind}_{i}",
                         }
@@ -164,24 +185,46 @@ class SlackChannel(Channel):
                 channel=channel,
                 text=text,
                 blocks=blocks,
-                metadata={"event_type": METADATA_EVENT_TYPE, "event_payload": {"notice_id": notice.id}},
+                metadata={
+                    "event_type": METADATA_EVENT_TYPE,
+                    "event_payload": {"notice_id": notice.id},
+                },
             )
             handle = _encode_handle(got.get("channel", channel), ts=got["ts"])
-        return self.receipt(notice, handle=handle, notes=notes, raw={**got, "title": notice.title})
+        return self.receipt(
+            notice, handle=handle, notes=notes, raw={**got, "title": notice.title}
+        )
 
-    def update(self, receipt: Receipt, notice: Notice, *, at=None, links: LinkMaker = no_links) -> Receipt:
+    def update(
+        self, receipt: Receipt, notice: Notice, *, at=None, links: LinkMaker = no_links
+    ) -> Receipt:
         channel, ident, scheduled = _decode_handle(receipt.handle or "")
         if scheduled:
-            self._call("chat.deleteScheduledMessage", channel=channel, scheduled_message_id=ident)
+            self._call(
+                "chat.deleteScheduledMessage",
+                channel=channel,
+                scheduled_message_id=ident,
+            )
             return self.send(notice, at=at, links=links)
         text, blocks, notes = self._render(notice, links)
-        got = self._call("chat.update", channel=channel, ts=ident, text=text, blocks=blocks)
-        return self.receipt(notice, handle=receipt.handle, notes=notes, raw={**got, "title": notice.title})
+        got = self._call(
+            "chat.update", channel=channel, ts=ident, text=text, blocks=blocks
+        )
+        return self.receipt(
+            notice,
+            handle=receipt.handle,
+            notes=notes,
+            raw={**got, "title": notice.title},
+        )
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
         channel, ident, scheduled = _decode_handle(receipt.handle or "")
         if scheduled:
-            self._call("chat.deleteScheduledMessage", channel=channel, scheduled_message_id=ident)
+            self._call(
+                "chat.deleteScheduledMessage",
+                channel=channel,
+                scheduled_message_id=ident,
+            )
         elif reason == "done":
             title = self._title_of(receipt)
             text = f"{DONE_MARK} Done: ~{_escape(title)}~"

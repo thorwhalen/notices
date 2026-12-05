@@ -23,18 +23,22 @@ import json
 import os
 import secrets
 import tempfile
+import threading
+import time
 import warnings
 from collections.abc import MutableMapping
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-from notices.model import LIVE_STATUSES, Notice, Receipt
+from notices.model import LIVE_STATUSES, Notice, Receipt, aware
 
 #: How many returned event keys are kept for de-duplication.
 MAX_SEEN = 5000
 #: A safe file stem keeps this many readable characters before the hash.
 _STEM_CHARS = 48
+#: How long ``lock()`` waits for another process before raising ``TimeoutError``.
+DFLT_LOCK_TIMEOUT = 120.0
 
 
 def data_dir() -> Path:
@@ -51,11 +55,15 @@ class JsonFiles(MutableMapping):
     folder-wide exclusive lock for read-modify-write sequences across processes.
     """
 
-    def __init__(self, rootdir: str | Path):
+    def __init__(self, rootdir: str | Path, *, lock_timeout: float = DFLT_LOCK_TIMEOUT):
         self.rootdir = Path(rootdir).expanduser()
+        self.lock_timeout = lock_timeout
+        self._held = threading.local()
 
     def _path(self, key: str) -> Path:
-        safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in key)[:_STEM_CHARS]
+        safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in key)[
+            :_STEM_CHARS
+        ]
         digest = hashlib.sha256(key.encode()).hexdigest()[:12]
         return self.rootdir / f"{safe}-{digest}.json"
 
@@ -64,7 +72,10 @@ class JsonFiles(MutableMapping):
         try:
             return json.loads(path.read_text())
         except (OSError, ValueError) as e:
-            warnings.warn(f"notices: skipping unreadable ledger file {path.name}: {e}", stacklevel=3)
+            warnings.warn(
+                f"notices: skipping unreadable ledger file {path.name}: {e}",
+                stacklevel=3,
+            )
             return None
 
     def __getitem__(self, key: str) -> dict:
@@ -108,7 +119,19 @@ class JsonFiles(MutableMapping):
 
     @contextlib.contextmanager
     def lock(self):
-        """An exclusive lock on the folder (``fcntl.flock``; a no-op where unavailable)."""
+        """An exclusive lock on the folder (``fcntl.flock``; a no-op where unavailable).
+
+        Re-entrant within a thread, so a host may hold it around several calls. Waits at
+        most ``lock_timeout`` seconds for another process, then raises ``TimeoutError``.
+        """
+        depth = getattr(self._held, "depth", 0)
+        if depth:
+            self._held.depth = depth + 1
+            try:
+                yield
+            finally:
+                self._held.depth -= 1
+            return
         self.rootdir.mkdir(parents=True, exist_ok=True)
         try:
             import fcntl
@@ -116,10 +139,22 @@ class JsonFiles(MutableMapping):
             yield
             return
         with open(self.rootdir / ".lock", "w") as f:
-            fcntl.flock(f, fcntl.LOCK_EX)
+            deadline = time.monotonic() + self.lock_timeout
+            while True:
+                try:
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() > deadline:
+                        raise TimeoutError(
+                            f"notices: another process has held {self.rootdir} for {self.lock_timeout:.0f} s"
+                        ) from None
+                    time.sleep(0.05)
+            self._held.depth = 1
             try:
                 yield
             finally:
+                self._held.depth = 0
                 fcntl.flock(f, fcntl.LOCK_UN)
 
 
@@ -130,7 +165,12 @@ def json_files(rootdir: str | Path | None = None) -> JsonFiles:
 class Ledger:
     """Notices, their receipts and reply tokens over a mapping, plus the facade's state."""
 
-    def __init__(self, store: MutableMapping[str, Any] | None = None, *, state: MutableMapping[str, Any] | None = None):
+    def __init__(
+        self,
+        store: MutableMapping[str, Any] | None = None,
+        *,
+        state: MutableMapping[str, Any] | None = None,
+    ):
         self.store = {} if store is None else store
         self.state_store = {} if state is None else state
 
@@ -149,16 +189,34 @@ class Ledger:
         return Notice.from_dict(rec["notice"]) if rec else None
 
     def receipts(self, notice_id: str) -> dict[str, Receipt]:
-        return {ch: Receipt.from_dict(r) for ch, r in self._rec(notice_id).get("receipts", {}).items()}
+        return {
+            ch: Receipt.from_dict(r)
+            for ch, r in self._rec(notice_id).get("receipts", {}).items()
+        }
 
     def token(self, notice_id: str) -> str:
-        """The notice's reply token, made on first use (kept with the notice's record)."""
-        return self._rec(notice_id).get("token") or secrets.token_urlsafe(9)
+        """The notice's reply token: the stored one, or a new one (saved if a record exists)."""
+        rec = self._rec(notice_id)
+        if rec.get("token"):
+            return rec["token"]
+        token = secrets.token_urlsafe(9)
+        if rec:
+            self.store[notice_id] = {**rec, "token": token}
+        return token
 
-    def record(self, notice: Notice, receipts: Mapping[str, Receipt], *, token: str | None = None) -> None:
+    def record(
+        self,
+        notice: Notice,
+        receipts: Mapping[str, Receipt],
+        *,
+        token: str | None = None,
+    ) -> None:
         """Store the notice and merge ``receipts`` over the ones already held."""
         rec = dict(self._rec(notice.id))
-        merged = {**rec.get("receipts", {}), **{ch: r.to_dict() for ch, r in receipts.items()}}
+        merged = {
+            **rec.get("receipts", {}),
+            **{ch: r.to_dict() for ch, r in receipts.items()},
+        }
         self.store[notice.id] = {
             "notice": notice.to_dict(),
             "receipts": merged,
@@ -182,7 +240,7 @@ class Ledger:
             receipts = self.receipts(notice_id).values()
             if any(r.status in LIVE_STATUSES for r in receipts):
                 continue
-            times = [datetime.fromisoformat(r.at) for r in receipts if r.at]
+            times = [t for t in (when(r.at) for r in receipts) if t is not None]
             if times and max(times) < before:
                 with contextlib.suppress(KeyError):
                     del self.store[notice_id]
@@ -197,9 +255,20 @@ class Ledger:
             return {"seen": [], "cursors": {}}
 
     def save_state(self, state: Mapping[str, Any]) -> None:
+        """Save ``state``; its ``seen`` keys are added to the ones already stored."""
         state = dict(state)
-        state["seen"] = list(state.get("seen", []))[-MAX_SEEN:]
+        stored = self.state().get("seen", [])
+        added = [k for k in state.get("seen", []) if k not in set(stored)]
+        state["seen"] = (list(stored) + added)[-MAX_SEEN:]
         self.state_store["state"] = state
+
+
+def when(text: str | None) -> datetime | None:
+    """An aware datetime from a stored time, or None if missing or unreadable."""
+    try:
+        return aware(text) if text else None
+    except (TypeError, ValueError):
+        return None
 
 
 #: How long a copy stays worth reading back or keeping in the ledger (default).

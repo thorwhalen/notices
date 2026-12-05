@@ -42,7 +42,9 @@ def no_network():
     real_connect = socket.socket.connect
 
     def no_subprocess(*args, **kwargs):
-        raise RuntimeError(f"a test tried to start a process: {args[0] if args else kwargs}")
+        raise RuntimeError(
+            f"a test tried to start a process: {args[0] if args else kwargs}"
+        )
 
     def guarded(self, address):
         host = address[0] if isinstance(address, tuple) else address
@@ -50,9 +52,11 @@ def no_network():
             return real_connect(self, address)
         raise RuntimeError(f"a test tried to reach the network: {address!r}")
 
-    with mock.patch.object(socket.socket, "connect", guarded), mock.patch.object(
-        subprocess, "run", no_subprocess
-    ), mock.patch.object(subprocess, "Popen", no_subprocess):
+    with (
+        mock.patch.object(socket.socket, "connect", guarded),
+        mock.patch.object(subprocess, "run", no_subprocess),
+        mock.patch.object(subprocess, "Popen", no_subprocess),
+    ):
         yield
 
 
@@ -91,7 +95,9 @@ class FakeHttp:
                 "data": data.decode() if isinstance(data, bytes) else data,
             }
         )
-        status, body = self.responses[min(len(self.requests) - 1, len(self.responses) - 1)]
+        status, body = self.responses[
+            min(len(self.requests) - 1, len(self.responses) - 1)
+        ]
         if not isinstance(body, bytes):
             body = (body if isinstance(body, str) else json.dumps(body)).encode()
         return _Resp(status, body)
@@ -149,18 +155,27 @@ class ChannelContract:
         with no_network():
             receipt = channel.send(sample_notice(), links=fake_links)
             for feature, call in (
-                ("update", lambda: channel.update(receipt, sample_notice(title="changed"), links=fake_links)),
+                (
+                    "update",
+                    lambda: channel.update(
+                        receipt, sample_notice(title="changed"), links=fake_links
+                    ),
+                ),
                 ("retract", lambda: channel.retract(receipt, reason="done")),
             ):
                 if feature in channel.capabilities:
-                    assert isinstance(call(), Receipt), f"{feature} must return a Receipt"
+                    assert isinstance(call(), Receipt), (
+                        f"{feature} must return a Receipt"
+                    )
                 else:
                     try:
                         call()
                     except Unsupported:
                         pass
                     else:
-                        raise AssertionError(f"{feature} works but is not declared in capabilities")
+                        raise AssertionError(
+                            f"{feature} works but is not declared in capabilities"
+                        )
 
     def test_dropped_actions_are_noted(self):
         channel = self._channel()
@@ -168,7 +183,9 @@ class ChannelContract:
             return
         with no_network():
             receipt = channel.send(sample_notice(), links=lambda *a: None)
-        assert any("dropped" in n for n in receipt.notes), "actions without links must be noted"
+        assert any("dropped" in n for n in receipt.notes), (
+            "actions without links must be noted"
+        )
 
     def test_check_never_raises(self):
         with no_network():

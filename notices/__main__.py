@@ -33,7 +33,11 @@ def main(argv=None):
 
     # cw returns the exit status rather than exiting, so raise it (else errors exit 0).
     raise SystemExit(
-        cw.dispatch([_cli_func(f) for f in _dispatch_funcs], argv, egress=lambda result, **kwargs: None)
+        cw.dispatch(
+            [_cli_func(f) for f in _dispatch_funcs],
+            argv,
+            egress=lambda result, **kwargs: None,
+        )
     )
 
 

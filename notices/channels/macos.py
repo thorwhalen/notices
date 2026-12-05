@@ -46,15 +46,27 @@ class MacosChannel(Channel):
             notes.append("actions dropped: macos banners have no buttons")
         backend = self._backend()
         if backend == TERMINAL_NOTIFIER:
-            cmd = [TERMINAL_NOTIFIER, "-title", notice.title, "-message", _body(notice), "-group", notice.id]
+            cmd = [
+                TERMINAL_NOTIFIER,
+                "-title",
+                notice.title,
+                "-message",
+                _body(notice),
+                "-group",
+                notice.id,
+            ]
             if notice.url:
                 cmd += ["-open", notice.url]
             self._run(cmd)
         else:
             if notice.url:
-                notes.append("url dropped: osascript banners cannot open a link (install terminal-notifier)")
+                notes.append(
+                    "url dropped: osascript banners cannot open a link (install terminal-notifier)"
+                )
             self._run(["osascript", "-"], input=_display_script(notice))
-        return self.receipt(notice, handle=notice.id, notes=notes, raw={"backend": backend})
+        return self.receipt(
+            notice, handle=notice.id, notes=notes, raw={"backend": backend}
+        )
 
     def check(self) -> dict[str, Any]:
         if not on_macos():
@@ -67,4 +79,6 @@ def _body(notice: Notice) -> str:
 
 
 def _display_script(notice: Notice) -> str:
-    return f"display notification {quote(_body(notice))} with title {quote(notice.title)}"
+    return (
+        f"display notification {quote(_body(notice))} with title {quote(notice.title)}"
+    )

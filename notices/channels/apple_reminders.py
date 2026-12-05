@@ -15,7 +15,14 @@ from __future__ import annotations
 from typing import Any, Callable, Iterable
 
 from notices.channels import base
-from notices.channels._osascript import FIELD_SEP, date_lines, hint_for, on_macos, osascript, quote
+from notices.channels._osascript import (
+    FIELD_SEP,
+    date_lines,
+    hint_for,
+    on_macos,
+    osascript,
+    quote,
+)
 from notices.channels.base import Channel, no_links
 from notices.model import Capabilities, Event, Notice, Receipt, now_utc
 
@@ -36,12 +43,23 @@ class AppleRemindersChannel(Channel):
     real = True
     capabilities = Capabilities(
         features=frozenset(
-            {"schedule", "update", "retract", "reliable_retract", "due", "urgency", "lists", "readback"}
+            {
+                "schedule",
+                "update",
+                "retract",
+                "reliable_retract",
+                "due",
+                "urgency",
+                "lists",
+                "readback",
+            }
         ),
         exposure="private",
     )
 
-    def __init__(self, name: str | None = None, *, run: Callable = base.run, **settings: Any):
+    def __init__(
+        self, name: str | None = None, *, run: Callable = base.run, **settings: Any
+    ):
         super().__init__(name, **settings)
         self._run = run
 
@@ -57,7 +75,9 @@ class AppleRemindersChannel(Channel):
         handle = self._osa(send_script(notice, at=at, list_name=self._list_for(notice)))
         return self.receipt(notice, handle=handle, notes=_notes(notice))
 
-    def update(self, receipt: Receipt, notice: Notice, *, at=None, links=no_links) -> Receipt:
+    def update(
+        self, receipt: Receipt, notice: Notice, *, at=None, links=no_links
+    ) -> Receipt:
         self._osa(update_script(receipt.handle, notice, at=at))
         return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
 
@@ -70,7 +90,9 @@ class AppleRemindersChannel(Channel):
         if not receipts:
             return []
         out = self._osa(poll_script(self.list_name))
-        return events_from_poll(out, receipts, source=f"apple_reminders:{self.list_name}")
+        return events_from_poll(
+            out, receipts, source=f"apple_reminders:{self.list_name}"
+        )
 
     def check(self) -> dict[str, Any]:
         if not on_macos():
@@ -111,7 +133,10 @@ def _date_setters(notice: Notice, at) -> tuple[list[str], list[str]]:
     pre, sets = [], []
     remind = at or notice.at
     due = notice.due or remind
-    for var, prop, when in (("remindD", "remind me date", remind), ("dueD", "due date", due)):
+    for var, prop, when in (
+        ("remindD", "remind me date", remind),
+        ("dueD", "due date", due),
+    ):
         if when is not None:
             pre.append(date_lines(var, when))
             sets.append(f"set {prop} of r to {var}")
@@ -188,7 +213,9 @@ def poll_script(list_name: str) -> str:
     )
 
 
-def events_from_poll(output: str, receipts: Iterable[Receipt], *, source: str) -> list[Event]:
+def events_from_poll(
+    output: str, receipts: Iterable[Receipt], *, source: str
+) -> list[Event]:
     """Events for receipts whose reminder is completed (``done``) or gone (``dismissed``)."""
     state: dict[str, bool] = {}
     for line in output.splitlines():
@@ -220,7 +247,9 @@ def _notes(notice: Notice) -> list[str]:
     others = [a for a in notice.actions if a.kind not in ("done", "snooze", "view")]
     notes = []
     if snoozes:
-        notes.append("snooze actions dropped: Reminders has no buttons (use the app's own snooze)")
+        notes.append(
+            "snooze actions dropped: Reminders has no buttons (use the app's own snooze)"
+        )
     if others:
         notes.append(f"{len(others)} action(s) dropped: Reminders has no buttons")
     return notes

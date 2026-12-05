@@ -63,9 +63,13 @@ def load(source: str | Path | Mapping[str, Any] | None = None) -> dict[str, Any]
         raw = dict(source)
     unknown = set(raw) - set(SECTIONS)
     if unknown:
-        raise ConfigError(f"unknown settings sections {sorted(unknown)}; known: {SECTIONS}")
+        raise ConfigError(
+            f"unknown settings sections {sorted(unknown)}; known: {SECTIONS}"
+        )
     return {
-        "default": list(raw.get("default", DFLT_DEFAULT_ROUTE)),  # [] means: unmatched goes nowhere
+        "default": list(
+            raw.get("default", DFLT_DEFAULT_ROUTE)
+        ),  # [] means: unmatched goes nowhere
         "channels": dict(raw.get("channels") or {}),
         "routes": list(raw.get("routes") or []),
         "intervals": dict(raw.get("intervals") or {}),

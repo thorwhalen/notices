@@ -13,11 +13,15 @@ makes every copy say what the notice says:
 The honesty rules live here, not in plugins, so no entry point can skip them:
 
 - **Nothing real happens under a test run** (see :func:`~notices.channels.base.is_real_send_allowed`):
-  a real channel's send returns ``held`` and the ledger is not changed over a live copy;
-  ``tick`` skips real channels; ``poll`` does not read a real inbox or channel.
+  a real channel's send or retract returns ``held`` and changes no live copy in the ledger;
+  ``tick`` neither sends, orphans nor prunes; ``poll`` reads no real inbox or channel; and
+  unless ``$NOTICES_HOME`` or ``ledger=`` says where, the ledger is kept in memory, so a
+  host's test suite can never touch the person's real one.
 - **Public relays get a redacted copy** unless ``reveal`` (:meth:`Notice.redacted`).
 - **A dropped feature is noted on the receipt**, never silent.
-- **A channel failure is a ``failed`` receipt**, never an exception; in ``tick`` and ``poll``
+- **A channel failure is a ``failed`` receipt**, never an exception, and never loses a live
+  copy: a failed update or replace keeps the old copy's receipt (with the error), and a
+  failed retract leaves it ``withdrawing``, retried by ``retract`` and ``tick``. In ``tick`` and ``poll``
   a failing notice or channel is reported in :attr:`Notifier.errors` and the others go on.
   Configuration errors (an unknown channel the rules name) raise before anything is sent.
 - **Each receipt is recorded as soon as its channel returns**, under a ledger lock, so a
@@ -32,6 +36,7 @@ Snooze) and the caller, which owns the obligation, decides, then calls ``retract
 
 from __future__ import annotations
 
+import os
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any, Callable, Iterable, Mapping, MutableMapping
@@ -40,7 +45,14 @@ from notices import config as _config
 from notices.channels import Channel, Unsupported, make_channel
 from notices.channels.base import is_real_send_allowed
 from notices.inbox import NtfyInbox
-from notices.ledger import DFLT_KEEP, JsonFiles, Ledger, data_dir, json_files
+from notices.ledger import (
+    DFLT_KEEP,
+    JsonFiles,
+    Ledger,
+    data_dir,
+    json_files,
+    when as _when,
+)
 from notices.model import (
     DEFERRED,
     FAILED,
@@ -50,6 +62,7 @@ from notices.model import (
     RETRACTED,
     SCHEDULED,
     SENT,
+    WITHDRAWING,
     Event,
     Notice,
     Receipt,
@@ -57,8 +70,8 @@ from notices.model import (
 )
 from notices.rules import route as _route
 
-#: Tries at sending a deferred copy before it is marked failed (``tick`` runs each minute).
-MAX_ATTEMPTS = 10
+#: How long after its time ``tick`` keeps retrying a deferred copy before marking it failed.
+DFLT_GIVE_UP = timedelta(hours=24)
 
 
 class UnknownChannel(LookupError):
@@ -85,14 +98,18 @@ class Notifier:
         channels: Mapping[str, Channel] | None = None,
         clock: Callable[[], datetime] = now_utc,
         keep: timedelta = DFLT_KEEP,
+        give_up: timedelta = DFLT_GIVE_UP,
     ):
         self.settings = _config.load(settings)
         if isinstance(ledger, Ledger):
             self.ledger = ledger
-        elif ledger is None:
-            self.ledger = Ledger(json_files(), state=JsonFiles(data_dir() / "state"))
-        else:
+        elif ledger is not None:
             self.ledger = Ledger(ledger)
+        elif is_real_send_allowed() or os.environ.get("NOTICES_HOME"):
+            self.ledger = Ledger(json_files(), state=JsonFiles(data_dir() / "state"))
+        else:  # a test run that did not say where: never the person's real ledger
+            self.ledger = Ledger({})
+        self.give_up = give_up
         self.inbox = inbox if inbox is not None else self._default_inbox()
         self._channels: dict[str, Channel] = dict(channels or {})
         self.clock = clock
@@ -105,7 +122,9 @@ class Notifier:
         cfg = self.settings["inbox"]
         if not cfg.get("topic"):
             return None
-        return NtfyInbox(cfg["topic"], **{k: v for k, v in cfg.items() if k in ("server", "token")})
+        return NtfyInbox(
+            cfg["topic"], **{k: v for k, v in cfg.items() if k in ("server", "token")}
+        )
 
     def channel(self, name: str) -> Channel:
         """The channel called ``name``, made from its settings on first use."""
@@ -114,21 +133,36 @@ class Notifier:
             try:
                 self._channels[name] = make_channel(name, cfg)
             except LookupError as e:
-                raise UnknownChannel(f"no channel {name!r}: not in [channels] and not a plugin name. {e}") from e
+                raise UnknownChannel(
+                    f"no channel {name!r}: not in [channels] and not a plugin name. {e}"
+                ) from e
         return self._channels[name]
 
     def route(self, notice: Notice) -> list[str]:
-        """The channels the rules pick, judged at the time the notice is meant to arrive."""
+        """The channels the rules pick, judged at the time the notice is meant to arrive.
+
+        That is ``notice.at`` when it is ahead; for a notice already sent, the time its
+        first copy arrived (so re-sending it unchanged never reaches new channels); else now.
+        """
         s, now = self.settings, self.clock()
-        when = notice.at if notice.at and notice.at > now else now
-        return _route(notice, s["routes"], default=s["default"], intervals=s["intervals"], now=when)
+        if notice.at and notice.at > now:
+            at = notice.at
+        else:
+            sent = [_when(r.at) for r in self.ledger.receipts(notice.id).values()]
+            sent = [t for t in sent if t is not None]
+            at = min(sent) if sent else now
+        return _route(
+            notice, s["routes"], default=s["default"], intervals=s["intervals"], now=at
+        )
 
     def _mode(self, channel: Channel, at: datetime | None, now: datetime) -> str:
         """``now``, ``schedule`` or ``defer``."""
         caps = channel.capabilities
         if at is None or at - now <= caps.min_lead:
             return "now"
-        if channel.settings.get("schedule", "native") == "native" and caps.can_schedule(at, now):
+        if channel.settings.get("schedule", "native") == "native" and caps.can_schedule(
+            at, now
+        ):
             return "schedule"
         return "defer"
 
@@ -140,20 +174,37 @@ class Notifier:
 
         return links
 
-    def _prepare(self, channel: Channel, notice: Notice) -> tuple[Notice, list[str]]:
-        """The notice as this channel will get it, and the notes on what it loses."""
+    def _prepare(
+        self, channel: Channel, notice: Notice, token: str | None = None
+    ) -> tuple[Notice, list[str]]:
+        """The notice as this channel will get it, and the notes on what it loses.
+
+        On a public relay the copy is redacted (unless ``reveal``) and, given the reply
+        ``token``, carries an alias id derived from it, so the relay cannot trace it to the
+        notice id, and a copy stays the same message when ``reveal`` changes.
+        """
         caps, notes = channel.capabilities, []
+        if caps.exposure == "public" and token:
+            notice = replace(
+                notice, id=f"r{token}"
+            )  # the same alias whether redacted or not
         if caps.exposure == "public" and not notice.reveal:
             notice = notice.redacted()
-            notes.append("title and text withheld: public relay (send with reveal=True to show them)")
+            notes.append(
+                "title and text withheld: public relay (send with reveal=True to show them)"
+            )
         if notice.actions and "actions" not in caps:
-            notes.append(f"{len(notice.actions)} action(s) dropped: {channel.plugin} has no buttons")
+            notes.append(
+                f"{len(notice.actions)} action(s) dropped: {channel.plugin} has no buttons"
+            )
         if notice.due and "due" not in caps:
             notes.append(f"due date not shown natively by {channel.plugin}")
         return notice, notes
 
     # --- planning ----------------------------------------------------------------------
-    def plan(self, notice: Notice, *, channels: Iterable[str] | None = None) -> list[dict[str, Any]]:
+    def plan(
+        self, notice: Notice, *, channels: Iterable[str] | None = None
+    ) -> list[dict[str, Any]]:
         """What :meth:`send` would do, channel by channel, without doing it."""
         now = self.clock()
         names = list(channels) if channels is not None else self.route(notice)
@@ -169,28 +220,57 @@ class Notifier:
             try:
                 channel = self.channel(name)
             except UnknownChannel:
-                steps.append({"channel": name, "op": "orphan", "mode": None, "why": "channel no longer configured"})
+                steps.append(
+                    {
+                        "channel": name,
+                        "op": "orphan",
+                        "mode": None,
+                        "why": "channel no longer configured",
+                    }
+                )
                 continue
             mode = self._mode(channel, notice.at, now)
             fp = self._prepare(channel, notice)[0].fingerprint()
-            if prev is not None and prev.live and prev.fingerprint == fp:
+            if (
+                prev is not None
+                and prev.live
+                and prev.status != WITHDRAWING
+                and prev.fingerprint == fp
+            ):
                 op, why = "keep", "this copy already says this"
             elif prev is not None and prev.live:
-                can_update = "update" in channel.capabilities and prev.status != DEFERRED and mode != "defer"
+                can_update = (
+                    "update" in channel.capabilities
+                    and prev.status != DEFERRED
+                    and mode != "defer"
+                )
                 op = "update" if can_update else "replace"
-                why = "changed; the channel can edit in place" if can_update else "changed"
+                why = (
+                    "changed; the channel can edit in place"
+                    if can_update
+                    else "changed"
+                )
             else:
-                op, why = mode, {
-                    "now": "deliver now",
-                    "schedule": f"the channel holds it until {notice.at}",
-                    "defer": f"held here until {notice.at} (the channel cannot schedule that far)",
-                }[mode]
-            steps.append({"channel": name, "op": op, "mode": mode, "why": why, "fingerprint": fp})
+                op, why = (
+                    mode,
+                    {
+                        "now": "deliver now",
+                        "schedule": f"the channel holds it until {notice.at}",
+                        "defer": f"held here until {notice.at} (the channel cannot schedule that far)",
+                    }[mode],
+                )
+            steps.append(
+                {"channel": name, "op": op, "mode": mode, "why": why, "fingerprint": fp}
+            )
         return steps
 
     # --- the operations ----------------------------------------------------------------
     def send(
-        self, notice: Notice, *, channels: Iterable[str] | None = None, dry_run: bool = False
+        self,
+        notice: Notice,
+        *,
+        channels: Iterable[str] | None = None,
+        dry_run: bool = False,
     ) -> list[Receipt] | list[dict[str, Any]]:
         """Make every routed (and every already-live) copy of ``notice`` say what it says."""
         with self.ledger.lock():
@@ -199,31 +279,64 @@ class Notifier:
                 return steps
             existing = self.ledger.receipts(notice.id)
             token = self.ledger.token(notice.id)
-            out = []
+            out, kept = [], False
             for step in steps:
                 name, prev = step["channel"], existing.get(step["channel"])
                 if step["op"] == "keep":
                     out.append(prev)
+                    kept = True
                     continue
                 if step["op"] == "orphan":
-                    got = replace(prev, status=ORPHANED, notes=("channel no longer configured",))
+                    got = replace(
+                        prev, status=ORPHANED, notes=("channel no longer configured",)
+                    )
                 else:
                     got = self._execute(self.channel(name), notice, step, prev, token)
                 out.append(got)
                 if not (got.status == HELD and prev is not None and prev.live):
-                    self.ledger.record(notice, {name: got}, token=token)  # at once, not at the end
+                    self.ledger.record(
+                        notice, {name: got}, token=token
+                    )  # at once, not at the end
+            if (
+                kept and is_real_send_allowed()
+            ):  # the stored notice follows invisible changes too
+                self.ledger.record(notice, {}, token=token)
             return out
 
-    def _execute(self, channel: Channel, notice: Notice, step: Mapping, prev: Receipt | None, token: str) -> Receipt:
+    def _execute(
+        self,
+        channel: Channel,
+        notice: Notice,
+        step: Mapping,
+        prev: Receipt | None,
+        token: str,
+    ) -> Receipt:
         mode, op = step["mode"], step["op"]
         at_iso = notice.at.isoformat() if notice.at else self.clock().isoformat()
-        sendable, notes = self._prepare(channel, notice)
-        base = Receipt(notice.id, channel.name, SENT, at=at_iso, fingerprint=sendable.fingerprint())
+        sendable, notes = self._prepare(channel, notice, token)
+        base = Receipt(
+            notice.id, channel.name, SENT, at=at_iso, fingerprint=sendable.fingerprint()
+        )
         if channel.real and not is_real_send_allowed():
             return replace(base, status=HELD, notes=("not sent: test run",))
+        live_prev = prev is not None and prev.live and prev.status != DEFERRED
+
+        def kept(
+            error: str,
+        ) -> Receipt:  # a failure never loses the copy that is out there
+            return replace(
+                prev,
+                error=error,
+                attempts=prev.attempts + 1,
+                notes=tuple(notes) + (error,),
+            )
+
+        if op == "replace" and live_prev:
+            gone = self._try_retract(channel, prev, reason="replaced")
+            if gone.status == WITHDRAWING:
+                return kept(f"not replaced: {gone.error}")
+            notes += gone.notes
         if mode == "defer":
-            if op == "replace" and prev is not None and prev.status != DEFERRED:
-                notes += self._try_retract(channel, prev, reason="replaced").notes
             return replace(base, status=DEFERRED, notes=tuple(notes))
         at = notice.at if mode == "schedule" else None
         links = self._links(token)
@@ -231,11 +344,12 @@ class Notifier:
             if op == "update":
                 got = channel.update(prev, sendable, at=at, links=links)
             else:
-                if op == "replace" and prev is not None and prev.status != DEFERRED:
-                    notes += self._try_retract(channel, prev, reason="replaced").notes
                 got = channel.send(sendable, at=at, links=links)
         except Exception as e:  # a channel failure is a receipt, never a crash
-            return replace(base, status=FAILED, error=f"{type(e).__name__}: {e}", notes=tuple(notes))
+            error = f"{type(e).__name__}: {e}"
+            if op == "update" and live_prev:
+                return kept(f"update failed: {error}")
+            return replace(base, status=FAILED, error=error, notes=tuple(notes))
         return replace(
             got,
             notice_id=notice.id,
@@ -249,6 +363,7 @@ class Notifier:
         )
 
     def _try_retract(self, channel: Channel, prev: Receipt, *, reason: str) -> Receipt:
+        """Withdraw one copy: ``retracted``, or ``withdrawing`` with the error if it failed."""
         notes = []
         if prev.status == SCHEDULED and "reliable_retract" not in channel.capabilities:
             notes.append(f"{channel.plugin} may still deliver the copy it was holding")
@@ -261,10 +376,25 @@ class Notifier:
             notes.append(f"{channel.plugin} cannot withdraw a copy; the old one stays")
             got = prev
         except Exception as e:
-            return replace(prev, status=FAILED, error=f"retract: {type(e).__name__}: {e}", notes=tuple(notes))
-        return replace(got, status=RETRACTED, notes=tuple(notes) + tuple(got.notes))
+            error = f"retract: {type(e).__name__}: {e}"
+            return replace(
+                prev,
+                status=WITHDRAWING,
+                error=error,
+                attempts=prev.attempts + 1,
+                notes=tuple(notes),
+            )
+        return replace(
+            got, status=RETRACTED, error=None, notes=tuple(notes) + tuple(got.notes)
+        )
 
-    def retract(self, notice_id: str, *, reason: str = "done", channels: Iterable[str] | None = None) -> list[Receipt]:
+    def retract(
+        self,
+        notice_id: str,
+        *,
+        reason: str = "done",
+        channels: Iterable[str] | None = None,
+    ) -> list[Receipt]:
         """Withdraw every live copy of a notice (or only those on ``channels``)."""
         with self.ledger.lock():
             notice = self.ledger.notice(notice_id)
@@ -275,21 +405,28 @@ class Notifier:
             for name, prev in self.ledger.receipts(notice_id).items():
                 if not prev.live or (only is not None and name not in only):
                     continue
-                if prev.status == DEFERRED:
-                    got = replace(prev, status=RETRACTED, notes=("withdrawn before it was sent",))
-                else:
-                    try:
-                        channel = self.channel(name)
-                    except UnknownChannel:
-                        got = replace(prev, status=ORPHANED, notes=("channel no longer configured",))
-                    else:
-                        if channel.real and not is_real_send_allowed():
-                            out.append(replace(prev, status=HELD, notes=("not withdrawn: test run",)))
-                            continue
-                        got = self._try_retract(channel, prev, reason=reason)
+                got = self._withdraw(name, prev, reason=reason)
                 out.append(got)
-                self.ledger.record(notice, {name: got})
+                if got.status != HELD:
+                    self.ledger.record(notice, {name: got})
             return out
+
+    def _withdraw(self, name: str, prev: Receipt, *, reason: str) -> Receipt:
+        try:
+            channel = self.channel(name)
+        except UnknownChannel:
+            channel = None
+        if not is_real_send_allowed() and (channel is None or channel.real):
+            return replace(prev, status=HELD, notes=("not withdrawn: test run",))
+        if prev.status == DEFERRED:
+            return replace(
+                prev, status=RETRACTED, notes=("withdrawn before it was sent",)
+            )
+        if channel is None:
+            return replace(
+                prev, status=ORPHANED, notes=("channel no longer configured",)
+            )
+        return self._try_retract(channel, prev, reason=reason)
 
     def tick(self) -> list[Receipt]:
         """Send what was deferred and is now due; retry failed tries; prune old records.
@@ -304,34 +441,53 @@ class Notifier:
                     out += self._tick_one(notice_id, now)
                 except Exception as e:  # one bad record never stops the others
                     self.errors.append(f"tick {notice_id}: {type(e).__name__}: {e}")
-            self.ledger.prune(before=now - self.keep)
+            if is_real_send_allowed():
+                self.ledger.prune(before=now - self.keep)
         return out
 
     def _tick_one(self, notice_id: str, now: datetime) -> list[Receipt]:
         notice, out = self.ledger.notice(notice_id), []
+        token = self.ledger.token(notice_id)
         for name, prev in self.ledger.receipts(notice_id).items():
-            if prev.status != DEFERRED:
+            if prev.status == WITHDRAWING:
+                got = self._withdraw(name, prev, reason="done")
+            elif prev.status == DEFERRED:
+                got = self._send_deferred(name, prev, notice, now, token)
+            else:
                 continue
-            try:
-                channel = self.channel(name)
-            except UnknownChannel:
-                got = replace(prev, status=ORPHANED, notes=("channel no longer configured",))
-                self.ledger.record(notice, {name: got})
-                out.append(got)
+            if got is None or got.status == HELD:
                 continue
-            if channel.real and not is_real_send_allowed():
-                continue
-            mode = self._mode(channel, notice.at, now)
-            if mode == "defer":
-                continue
-            got = self._execute(channel, notice, {"op": mode, "mode": mode}, None, self.ledger.token(notice_id))
-            if got.status == FAILED:
-                attempts = prev.attempts + 1
-                status = FAILED if attempts >= MAX_ATTEMPTS else DEFERRED
-                got = replace(prev, status=status, attempts=attempts, error=got.error)
-            self.ledger.record(notice, {name: got})
+            self.ledger.record(notice, {name: got}, token=token)
             out.append(got)
         return out
+
+    def _send_deferred(
+        self, name: str, prev: Receipt, notice: Notice, now: datetime, token: str
+    ) -> Receipt | None:
+        real_ok = is_real_send_allowed()
+        try:
+            channel = self.channel(name)
+        except UnknownChannel:
+            return (
+                replace(prev, status=ORPHANED, notes=("channel no longer configured",))
+                if real_ok
+                else None
+            )
+        if channel.real and not real_ok:
+            return None
+        mode = self._mode(channel, notice.at, now)
+        if mode == "defer":
+            return None
+        got = self._execute(channel, notice, {"op": mode, "mode": mode}, None, token)
+        if got.status == FAILED:
+            late = notice.at is not None and now - notice.at > self.give_up
+            got = replace(
+                prev,
+                status=FAILED if late else DEFERRED,
+                attempts=prev.attempts + 1,
+                error=got.error,
+            )
+        return got
 
     def poll(self, *, commit: bool = True) -> list[Event]:
         """New events from the reply inbox and from channels that can be read back.
@@ -343,32 +499,51 @@ class Notifier:
         """
         self.errors = []
         real_ok = is_real_send_allowed()
-        state = self.ledger.state()
-        seen, events = set(state.get("seen", [])), []
-        cursor = state.get("cursors", {}).get("inbox")
-        if self.inbox is not None and (real_ok or not getattr(self.inbox, "real", False)):
-            try:
-                got, cursor = self.inbox.poll(cursor)
-                events += self._verified(got)
-            except Exception as e:
-                self.errors.append(f"inbox: {type(e).__name__}: {e}")
-        events += self._read_back(real_ok)
-        new = [e for e in events if e.key not in seen]
-        self._pending = {"cursor": cursor, "keys": [e.key for e in new]}
-        if commit:
-            self.ack()
-        return new
+        with self.ledger.lock():
+            state = self.ledger.state()
+            seen = set(state.get("seen", []))
+            cursor = state.get("cursors", {}).get("inbox")
+            from_inbox: list[Event] = []
+            if self.inbox is not None and (
+                real_ok or not getattr(self.inbox, "real", True)
+            ):
+                try:
+                    got, cursor = self.inbox.poll(cursor)
+                    from_inbox = self._verified(got)
+                except Exception as e:
+                    self.errors.append(f"inbox: {type(e).__name__}: {e}")
+            events = [
+                e for e in from_inbox + self._read_back(real_ok) if e.key not in seen
+            ]
+            self._pending = {
+                "cursor": cursor,
+                "keys": [e.key for e in events],
+                "inbox_keys": {e.key for e in from_inbox if e.key not in seen},
+            }
+            if commit:
+                self.ack()
+        return events
 
     def ack(self, events: Iterable[Event] | None = None) -> None:
-        """Mark the last ``poll(commit=False)`` (or these events) as handled."""
-        state = self.ledger.state()
+        """Mark the last ``poll(commit=False)`` (or only these of its events) as handled.
+
+        The inbox cursor moves on only once every inbox event of that poll is acknowledged,
+        so an event left out is returned by the next poll.
+        """
         pending = self._pending or {}
-        keys = [e.key for e in events] if events is not None else pending.get("keys", [])
-        state["seen"] = list(state.get("seen", [])) + list(keys)
-        if "cursor" in pending:
-            state.setdefault("cursors", {})["inbox"] = pending["cursor"]
-        self.ledger.save_state(state)
-        self._pending = None
+        keys = (
+            [e.key for e in events]
+            if events is not None
+            else list(pending.get("keys", []))
+        )
+        with self.ledger.lock():
+            state = self.ledger.state()
+            state["seen"] = list(state.get("seen", [])) + keys
+            if "cursor" in pending and set(pending.get("inbox_keys", ())) <= set(keys):
+                state.setdefault("cursors", {})["inbox"] = pending["cursor"]
+            self.ledger.save_state(state)
+        if events is None or set(pending.get("keys", ())) <= set(keys):
+            self._pending = None
 
     def _verified(self, events: Iterable[Event]) -> list[Event]:
         out = []
@@ -376,9 +551,13 @@ class Notifier:
             notice_id = self.ledger.by_token(e.subject)
             notice = self.ledger.notice(notice_id) if notice_id else None
             offered = {a.kind for a in notice.actions} if notice else set()
-            live = notice_id and any(r.live for r in self.ledger.receipts(notice_id).values())
+            live = notice_id and any(
+                r.live for r in self.ledger.receipts(notice_id).values()
+            )
             if notice is None or e.type not in offered or not live:
-                self.errors.append(f"inbox: ignored an unverified line ({e.type}) from {e.source}")
+                self.errors.append(
+                    f"inbox: ignored an unverified line ({e.type}) from {e.source}"
+                )
                 continue
             out.append(replace(e, subject=notice_id))
         return out
@@ -388,17 +567,34 @@ class Notifier:
         live_by_channel: dict[str, list[Receipt]] = {}
         for notice_id in self.ledger.ids():
             for name, r in self.ledger.receipts(notice_id).items():
-                recent = r.at is None or datetime.fromisoformat(r.at) >= horizon
-                if r.status in LIVE_STATUSES and r.status != DEFERRED and recent:
+                at = _when(r.at)
+                if r.status in (SENT, SCHEDULED) and (at is None or at >= horizon):
                     live_by_channel.setdefault(name, []).append(r)
         events = []
         for name, receipts in live_by_channel.items():
             try:
                 channel = self.channel(name)
-                if "readback" not in channel.capabilities or (channel.real and not real_ok):
+            except UnknownChannel:
+                if (
+                    real_ok
+                ):  # mark them once, so the error is not reported on every poll
+                    for r in receipts:
+                        gone = replace(
+                            r, status=ORPHANED, notes=("channel no longer configured",)
+                        )
+                        self.ledger.record(
+                            self.ledger.notice(r.notice_id), {name: gone}
+                        )
+                continue
+            try:
+                if "readback" not in channel.capabilities or (
+                    channel.real and not real_ok
+                ):
                     continue
                 events += list(channel.poll(receipts))
-            except Exception as e:  # one channel's failure never hides the others' events
+            except (
+                Exception
+            ) as e:  # one channel's failure never hides the others' events
                 self.errors.append(f"read back {name}: {type(e).__name__}: {e}")
         return events
 
@@ -409,5 +605,7 @@ class Notifier:
             raise LookupError(f"no notice {notice_id!r} in the ledger")
         return {
             "notice": notice.to_dict(),
-            "receipts": {n: r.to_dict() for n, r in self.ledger.receipts(notice_id).items()},
+            "receipts": {
+                n: r.to_dict() for n, r in self.ledger.receipts(notice_id).items()
+            },
         }

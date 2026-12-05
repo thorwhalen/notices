@@ -52,7 +52,10 @@ TOKEN_SKEW_S = 60  # refresh this long before the token really expires
 AUTH_TIMEOUT_S = 300
 GONE_STATUSES = (404, 410)
 GONE_SUFFIX = ":gone"
-REMINDERS = {"useDefault": False, "overrides": [{"method": "popup", "minutes": POPUP_MINUTES_BEFORE}]}
+REMINDERS = {
+    "useDefault": False,
+    "overrides": [{"method": "popup", "minutes": POPUP_MINUTES_BEFORE}],
+}
 
 
 def _is_gone(error: Exception) -> bool:
@@ -65,7 +68,17 @@ class GoogleCalendarChannel(Channel):
     plugin = "google_calendar"
     real = True
     capabilities = Capabilities(
-        features=frozenset({"schedule", "update", "retract", "reliable_retract", "due", "lists", "readback"}),
+        features=frozenset(
+            {
+                "schedule",
+                "update",
+                "retract",
+                "reliable_retract",
+                "due",
+                "lists",
+                "readback",
+            }
+        ),
         horizon=None,
         exposure="private",
     )
@@ -87,9 +100,15 @@ class GoogleCalendarChannel(Channel):
             return self._access[0]
         form = urllib.parse.urlencode(
             {
-                "client_id": self._secret("client_id", "GOOGLE_CLIENT_ID", "Google client id"),
-                "client_secret": self._secret("client_secret", "GOOGLE_CLIENT_SECRET", "Google client secret"),
-                "refresh_token": self._secret("refresh_token", "GOOGLE_REFRESH_TOKEN", "Google refresh token"),
+                "client_id": self._secret(
+                    "client_id", "GOOGLE_CLIENT_ID", "Google client id"
+                ),
+                "client_secret": self._secret(
+                    "client_secret", "GOOGLE_CLIENT_SECRET", "Google client secret"
+                ),
+                "refresh_token": self._secret(
+                    "refresh_token", "GOOGLE_REFRESH_TOKEN", "Google refresh token"
+                ),
                 "grant_type": "refresh_token",
             }
         ).encode()
@@ -101,13 +120,20 @@ class GoogleCalendarChannel(Channel):
             opener=self.settings.get("opener"),
         )
         got = json.loads(body)
-        self._access = (got["access_token"], self._now() + int(got.get("expires_in", 3600)) - TOKEN_SKEW_S)
+        self._access = (
+            got["access_token"],
+            self._now() + int(got.get("expires_in", 3600)) - TOKEN_SKEW_S,
+        )
         return self._access[0]
 
     def _events_url(self, event_id: str | None = None) -> str:
         cal = urllib.parse.quote(self.settings.get("calendar", DFLT_CALENDAR), safe="")
         url = f"{API}{cal}/events"
-        return url if event_id is None else f"{url}/{urllib.parse.quote(event_id, safe='')}"
+        return (
+            url
+            if event_id is None
+            else f"{url}/{urllib.parse.quote(event_id, safe='')}"
+        )
 
     def _call(self, method: str, url: str, body: dict | None = None) -> dict[str, Any]:
         _, raw = http(
@@ -123,7 +149,9 @@ class GoogleCalendarChannel(Channel):
         return json.loads(raw) if raw.strip() else {}
 
     # --- rendering ---------------------------------------------------------------------
-    def _body(self, notice: Notice, at: datetime | None, links: LinkMaker) -> tuple[dict, list[str]]:
+    def _body(
+        self, notice: Notice, at: datetime | None, links: LinkMaker
+    ) -> tuple[dict, list[str]]:
         start = at or notice.at or notice.due or now_utc()
         end = start + timedelta(minutes=notice.duration_min or DFLT_DURATION_MIN)
         notes: list[str] = []
@@ -132,7 +160,9 @@ class GoogleCalendarChannel(Channel):
             buttons, notes = self.action_buttons(notice, links)
             parts += [f"{action.label}: {url}" for action, url in buttons]
         elif notice.actions:
-            notes.append("actions not shown: google_calendar keeps links out of the event")
+            notes.append(
+                "actions not shown: google_calendar keeps links out of the event"
+            )
         parts.append(f"notices:{notice.id}")
         body: dict[str, Any] = {
             "summary": notice.title,
@@ -152,7 +182,9 @@ class GoogleCalendarChannel(Channel):
         got = self._call("POST", self._events_url(), body)
         return self.receipt(notice, handle=got["id"], notes=notes, raw=got)
 
-    def update(self, receipt: Receipt, notice: Notice, *, at=None, links: LinkMaker = no_links) -> Receipt:
+    def update(
+        self, receipt: Receipt, notice: Notice, *, at=None, links: LinkMaker = no_links
+    ) -> Receipt:
         body, notes = self._body(notice, at, links)
         got = self._call("PATCH", self._events_url(receipt.handle), body)
         return self.receipt(notice, handle=receipt.handle, notes=notes, raw=got)
@@ -192,10 +224,16 @@ class GoogleCalendarChannel(Channel):
             ("client_secret", "GOOGLE_CLIENT_SECRET"),
             ("refresh_token", "GOOGLE_REFRESH_TOKEN"),
         ):
-            if secrets.resolve(self.settings.get(key, f"env:{env}"), required=False) is None:
+            if (
+                secrets.resolve(self.settings.get(key, f"env:{env}"), required=False)
+                is None
+            ):
                 missing.append(key)
         if missing:
-            return {"ok": False, "detail": f"missing: {', '.join(missing)} (run notices.channels.google_calendar.authorize)"}
+            return {
+                "ok": False,
+                "detail": f"missing: {', '.join(missing)} (run notices.channels.google_calendar.authorize)",
+            }
         return {"ok": True, "detail": "credentials found (not tested against Google)"}
 
 
@@ -217,7 +255,12 @@ def build_auth_url(client_id: str, redirect_uri: str, state: str) -> str:
 
 
 def exchange_code(
-    client_id: str, client_secret: str, code: str, redirect_uri: str, *, opener: Callable | None = None
+    client_id: str,
+    client_secret: str,
+    code: str,
+    redirect_uri: str,
+    *,
+    opener: Callable | None = None,
 ) -> str:
     """Trade the authorization code for tokens; return the refresh token."""
     form = urllib.parse.urlencode(
@@ -230,11 +273,17 @@ def exchange_code(
         }
     ).encode()
     _, body = http(
-        "POST", TOKEN_URL, data=form, headers={"Content-Type": "application/x-www-form-urlencoded"}, opener=opener
+        "POST",
+        TOKEN_URL,
+        data=form,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        opener=opener,
     )
     refresh = json.loads(body).get("refresh_token")
     if not refresh:
-        raise RuntimeError("google returned no refresh_token (revoke the app's access and retry)")
+        raise RuntimeError(
+            "google returned no refresh_token (revoke the app's access and retry)"
+        )
     return refresh
 
 
@@ -244,7 +293,14 @@ def _loopback_server(port: int) -> tuple[HTTPServer, dict[str, str]]:
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):  # noqa: N802
-            got.update({k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()})
+            got.update(
+                {
+                    k: v[0]
+                    for k, v in urllib.parse.parse_qs(
+                        urllib.parse.urlparse(self.path).query
+                    ).items()
+                }
+            )
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.end_headers()
@@ -286,5 +342,9 @@ def authorize(
     finally:
         server.server_close()
     if got.get("state") != state or "code" not in got:
-        raise RuntimeError(f"authorization failed: {got.get('error', 'no code received (timed out?)')}")
-    return exchange_code(client_id, client_secret, got["code"], redirect_uri, opener=opener)
+        raise RuntimeError(
+            f"authorization failed: {got.get('error', 'no code received (timed out?)')}"
+        )
+    return exchange_code(
+        client_id, client_secret, got["code"], redirect_uri, opener=opener
+    )
