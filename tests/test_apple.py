@@ -80,7 +80,10 @@ def test_macos_terminal_notifier_command():
     assert not any("url dropped" in n for n in r.notes)
 
 
-def test_macos_osascript_fallback_notes_dropped_url():
+def test_macos_osascript_fallback_notes_dropped_url(monkeypatch):
+    monkeypatch.setattr(
+        "notices.channels.macos.on_macos", lambda: True
+    )  # CI runs on Linux
     run = FakeRun()
     ch = MacosChannel(run=run, which=lambda n: None)
     r = ch.send(Notice(id="a", title='T"q', url="https://e.com"))
@@ -165,7 +168,9 @@ def test_reminder_poll_done_dismissed_and_open():
     assert list(ch.poll([])) == []
 
 
-def test_reminder_check_reports_permission_hint():
+def test_reminder_check_reports_permission_hint(monkeypatch):
+    monkeypatch.setattr("notices.channels.apple_reminders.on_macos", lambda: True)
+
     def boom(cmd, **kw):
         raise RuntimeError("osascript failed (1): not authorized (-1743)")
 
