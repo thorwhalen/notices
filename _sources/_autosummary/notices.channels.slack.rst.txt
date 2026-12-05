@@ -1,0 +1,18 @@
+notices.channels.slack
+======================
+
+.. automodule:: notices.channels.slack
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      URGENCY_PREFIX
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      SlackChannel
+   

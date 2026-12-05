@@ -1,0 +1,558 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<link rel="alternate" type="text/markdown" href="notices.base.html.md">
+<link rel="describedby" href="../llms.txt" type="text/markdown">
+<link rel="alternate" type="text/markdown" href="notices.base.html.md">
+<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="notices.channels" href="notices.channels.html"><link rel="prev" title="notices" href="notices.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>notices.base - notices</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d75fae25" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f0f0f0;
+  --color-code-foreground: black;
+  --color-brand-primary: #933239;
+  --color-brand-content: #933239;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #ff9495;
+  --color-brand-content: #ff9495;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #ff9495;
+  --color-brand-content: #ff9495;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">notices</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  
+  <span class="sidebar-brand-text">notices</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <ul class="current">
+<li class="toctree-l1 current has-children"><a class="reference internal" href="../api.html">API reference</a><input aria-label="Toggle navigation of API reference" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2 current has-children"><a class="reference internal" href="notices.html">notices</a><input aria-label="Toggle navigation of notices" checked="" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l3 current current-page"><a class="current reference internal" href="#">notices.base</a></li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="notices.channels.html">notices.channels</a><input aria-label="Toggle navigation of notices.channels" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="notices.channels.apple_calendar.html">notices.channels.apple_calendar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="notices.channels.apple_reminders.html">notices.channels.apple_reminders</a></li>
+<li class="toctree-l4"><a class="reference internal" href="notices.channels.base.html">notices.channels.base</a></li>
+<li class="toctree-l4"><a class="reference internal" href="notices.channels.google_calendar.html">notices.channels.google_calendar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="notices.channels.macos.html">notices.channels.macos</a></li>
+<li class="toctree-l4"><a class="reference internal" href="notices.channels.ntfy.html">notices.channels.ntfy</a></li>
+<li class="toctree-l4"><a class="reference internal" href="notices.channels.recording.html">notices.channels.recording</a></li>
+<li class="toctree-l4"><a class="reference internal" href="notices.channels.slack.html">notices.channels.slack</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="notices.config.html">notices.config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notices.inbox.html">notices.inbox</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notices.ledger.html">notices.ledger</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notices.model.html">notices.model</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notices.rules.html">notices.rules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notices.secrets.html">notices.secrets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notices.testing.html">notices.testing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notices.tools.html">notices.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../ai-agents.html">For AI agents</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../_sources/_autosummary/notices.base.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="module-notices.base">
+<span id="notices-base"></span><h1>notices.base<a class="headerlink" href="#module-notices.base" title="Link to this heading">¶</a></h1>
+<p>The facade: <a class="reference internal" href="#notices.base.Notifier" title="notices.base.Notifier"><code class="xref py py-class docutils literal notranslate"><span class="pre">Notifier</span></code></a>, the one path every send, update, retract and poll takes.</p>
+<p>A caller hands it a <a class="reference internal" href="notices.model.html#notices.model.Notice" title="notices.model.Notice"><code class="xref py py-class docutils literal notranslate"><span class="pre">Notice</span></code></a>; it routes the notice to channels,
+compares with what the ledger says each channel already holds, and does the least that
+makes every copy say what the notice says:</p>
+<ul class="simple">
+<li><p>nothing, when a live copy already carries this exact content (idempotent re-send);</p></li>
+<li><p>an update in place, when the channel can and the copy is live;</p></li>
+<li><p>a retract then a fresh send, when it cannot;</p></li>
+<li><p>a scheduled send, when <code class="docutils literal notranslate"><span class="pre">at</span></code> is in the future and the channel can hold it that long;</p></li>
+<li><p>a deferral otherwise: the ledger keeps it and <a class="reference internal" href="#notices.base.Notifier.tick" title="notices.base.Notifier.tick"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Notifier.tick()</span></code></a> sends it on time.</p></li>
+</ul>
+<p>The honesty rules live here, not in plugins, so no entry point can skip them:</p>
+<ul class="simple">
+<li><p><strong>Nothing real happens under a test run</strong> (see <a class="reference internal" href="notices.channels.base.html#notices.channels.base.is_real_send_allowed" title="notices.channels.base.is_real_send_allowed"><code class="xref py py-func docutils literal notranslate"><span class="pre">is_real_send_allowed()</span></code></a>):
+a real channel’s send or retract returns <code class="docutils literal notranslate"><span class="pre">held</span></code> and changes no live copy in the ledger;
+<code class="docutils literal notranslate"><span class="pre">tick</span></code> neither sends, orphans nor prunes; <code class="docutils literal notranslate"><span class="pre">poll</span></code> reads no real inbox or channel; and
+unless <code class="docutils literal notranslate"><span class="pre">$NOTICES_HOME</span></code> or <code class="docutils literal notranslate"><span class="pre">ledger=</span></code> says where, the ledger is kept in memory, so a
+host’s test suite can never touch the person’s real one.</p></li>
+<li><p><strong>Public relays get a redacted copy</strong> unless <code class="docutils literal notranslate"><span class="pre">reveal</span></code> (<code class="xref py py-meth docutils literal notranslate"><span class="pre">Notice.redacted()</span></code>).</p></li>
+<li><p><strong>A dropped feature is noted on the receipt</strong>, never silent.</p></li>
+<li><p>**A channel failure is a <code class="docutils literal notranslate"><span class="pre">failed</span></code> receipt**, never an exception, and never loses a live
+copy: a failed update or replace keeps the old copy’s receipt (with the error), and a
+failed retract leaves it <code class="docutils literal notranslate"><span class="pre">withdrawing</span></code>, retried by <code class="docutils literal notranslate"><span class="pre">retract</span></code> and <code class="docutils literal notranslate"><span class="pre">tick</span></code>. In <code class="docutils literal notranslate"><span class="pre">tick</span></code> and <code class="docutils literal notranslate"><span class="pre">poll</span></code>
+a failing notice or channel is reported in <code class="xref py py-attr docutils literal notranslate"><span class="pre">Notifier.errors</span></code> and the others go on.
+Configuration errors (an unknown channel the rules name) raise before anything is sent.</p></li>
+<li><p><strong>Each receipt is recorded as soon as its channel returns</strong>, under a ledger lock, so a
+crash midway leaves no copy the ledger does not know about.</p></li>
+<li><p><strong>Reply links are opaque tokens</strong> checked on the way back: an inbox line is accepted only
+if its token belongs to a notice with a live copy that offered that action.</p></li>
+</ul>
+<p>The facade never decides what an event means. <code class="docutils literal notranslate"><span class="pre">poll</span></code> returns what people did (Done,
+Snooze) and the caller, which owns the obligation, decides, then calls <code class="docutils literal notranslate"><span class="pre">retract</span></code> or
+<code class="docutils literal notranslate"><span class="pre">send</span></code> again. <code class="docutils literal notranslate"><span class="pre">poll(commit=False)</span></code> + <a class="reference internal" href="#notices.base.Notifier.ack" title="notices.base.Notifier.ack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Notifier.ack()</span></code></a> gives at-least-once delivery.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.base.DFLT_GIVE_UP" title="notices.base.DFLT_GIVE_UP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_GIVE_UP</span></code></a></p></td>
+<td><p>How long after its time <code class="docutils literal notranslate"><span class="pre">tick</span></code> keeps retrying a deferred copy before marking it failed.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.base.Notifier" title="notices.base.Notifier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Notifier</span></code></a>([settings, ledger, inbox, ...])</p></td>
+<td><p>Sends notices to channels and keeps the ledger of copies.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Exceptions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.base.UnknownChannel" title="notices.base.UnknownChannel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UnknownChannel</span></code></a></p></td>
+<td><p>A channel name that no setting and no plugin defines.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.base.DFLT_GIVE_UP">
+<span class="sig-prename descclassname"><span class="pre">notices.base.</span></span><span class="sig-name descname"><span class="pre">DFLT_GIVE_UP</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">datetime.timedelta(days=1)</span></span><a class="headerlink" href="#notices.base.DFLT_GIVE_UP" title="Link to this definition">¶</a></dt>
+<dd><p>How long after its time <code class="docutils literal notranslate"><span class="pre">tick</span></code> keeps retrying a deferred copy before marking it failed.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="notices.base.Notifier">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.base.</span></span><span class="sig-name descname"><span class="pre">Notifier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ledger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inbox</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">now_utc&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=30)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">give_up</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=1)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.Notifier" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Sends notices to channels and keeps the ledger of copies.</p>
+<p>Every argument is a seam with a working default: <code class="docutils literal notranslate"><span class="pre">settings</span></code> (a path or mapping, see
+<a class="reference internal" href="notices.config.html#module-notices.config" title="notices.config"><code class="xref py py-mod docutils literal notranslate"><span class="pre">notices.config</span></code></a>), <code class="docutils literal notranslate"><span class="pre">ledger</span></code> (a <a class="reference internal" href="notices.ledger.html#notices.ledger.Ledger" title="notices.ledger.Ledger"><code class="xref py py-class docutils literal notranslate"><span class="pre">Ledger</span></code></a>, or a
+<code class="docutils literal notranslate"><span class="pre">MutableMapping</span></code> for the notice records; JSON files under the data folder by default),
+<code class="docutils literal notranslate"><span class="pre">inbox</span></code> (an object with <code class="docutils literal notranslate"><span class="pre">link</span></code>/<code class="docutils literal notranslate"><span class="pre">poll</span></code>; an ntfy topic when <code class="docutils literal notranslate"><span class="pre">[inbox]</span></code> is set, else
+none), <code class="docutils literal notranslate"><span class="pre">channels</span></code> (ready instances by name, which win over settings), <code class="docutils literal notranslate"><span class="pre">clock</span></code> and
+<code class="docutils literal notranslate"><span class="pre">keep</span></code> (how long a finished notice stays in the ledger, and how long a copy is read back).</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.base.Notifier.ack">
+<span class="sig-name descname"><span class="pre">ack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">events</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.ack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.Notifier.ack" title="Link to this definition">¶</a></dt>
+<dd><p>Mark the last <code class="docutils literal notranslate"><span class="pre">poll(commit=False)</span></code> (or only these of its events) as handled.</p>
+<p>The inbox cursor moves on only once every inbox event of that poll is acknowledged,
+so an event left out is returned by the next poll.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.base.Notifier.channel">
+<span class="sig-name descname"><span class="pre">channel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.channel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.Notifier.channel" title="Link to this definition">¶</a></dt>
+<dd><p>The channel called <code class="docutils literal notranslate"><span class="pre">name</span></code>, made from its settings on first use.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="notices.channels.base.html#notices.channels.base.Channel" title="notices.channels.base.Channel"><code class="xref py py-class docutils literal notranslate"><span class="pre">Channel</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.base.Notifier.plan">
+<span class="sig-name descname"><span class="pre">plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.Notifier.plan" title="Link to this definition">¶</a></dt>
+<dd><p>What <a class="reference internal" href="#notices.base.Notifier.send" title="notices.base.Notifier.send"><code class="xref py py-meth docutils literal notranslate"><span class="pre">send()</span></code></a> would do, channel by channel, without doing it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.base.Notifier.poll">
+<span class="sig-name descname"><span class="pre">poll</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">commit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.poll"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.Notifier.poll" title="Link to this definition">¶</a></dt>
+<dd><p>New events from the reply inbox and from channels that can be read back.</p>
+<p>Inbox lines are checked against the ledger (token, offered action, live copy) and
+their <code class="docutils literal notranslate"><span class="pre">subject</span></code> becomes the notice id. With <code class="docutils literal notranslate"><span class="pre">commit=False</span></code> nothing is marked as
+returned until <a class="reference internal" href="#notices.base.Notifier.ack" title="notices.base.Notifier.ack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ack()</span></code></a>, so a caller that crashes before applying an event sees
+it again. Under a test run, real inboxes and channels are not read.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="notices.model.html#notices.model.Event" title="notices.model.Event"><code class="xref py py-class docutils literal notranslate"><span class="pre">Event</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.base.Notifier.retract">
+<span class="sig-name descname"><span class="pre">retract</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice_id</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">reason</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'done'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.retract"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.Notifier.retract" title="Link to this definition">¶</a></dt>
+<dd><p>Withdraw every live copy of a notice (or only those on <code class="docutils literal notranslate"><span class="pre">channels</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="notices.model.html#notices.model.Receipt" title="notices.model.Receipt"><code class="xref py py-class docutils literal notranslate"><span class="pre">Receipt</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.base.Notifier.route">
+<span class="sig-name descname"><span class="pre">route</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.route"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.Notifier.route" title="Link to this definition">¶</a></dt>
+<dd><p>The channels the rules pick, judged at the time the notice is meant to arrive.</p>
+<p>That is <code class="docutils literal notranslate"><span class="pre">notice.at</span></code> when it is ahead; for a notice already sent, the time its
+first copy arrived (so re-sending it unchanged never reaches new channels); else now.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.base.Notifier.send">
+<span class="sig-name descname"><span class="pre">send</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.send"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.Notifier.send" title="Link to this definition">¶</a></dt>
+<dd><p>Make every routed (and every already-live) copy of <code class="docutils literal notranslate"><span class="pre">notice</span></code> say what it says.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="notices.model.html#notices.model.Receipt" title="notices.model.Receipt"><code class="xref py py-class docutils literal notranslate"><span class="pre">Receipt</span></code></a>] | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.base.Notifier.status">
+<span class="sig-name descname"><span class="pre">status</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.status"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.Notifier.status" title="Link to this definition">¶</a></dt>
+<dd><p>The notice and its copies, as JSON-ready data; <code class="docutils literal notranslate"><span class="pre">LookupError</span></code> if unknown.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.base.Notifier.tick">
+<span class="sig-name descname"><span class="pre">tick</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.tick"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.Notifier.tick" title="Link to this definition">¶</a></dt>
+<dd><p>Send what was deferred and is now due; retry failed tries; prune old records.</p>
+<p>A notice or channel that fails is reported in <code class="xref py py-attr docutils literal notranslate"><span class="pre">errors</span></code>; the others go on.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="notices.model.html#notices.model.Receipt" title="notices.model.Receipt"><code class="xref py py-class docutils literal notranslate"><span class="pre">Receipt</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="notices.base.UnknownChannel">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.base.</span></span><span class="sig-name descname"><span class="pre">UnknownChannel</span></span><a class="reference internal" href="../_modules/notices/base.html#UnknownChannel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.base.UnknownChannel" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#LookupError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">LookupError</span></code></a></p>
+<p>A channel name that no setting and no plugin defines.</p>
+</dd></dl>
+
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="notices.channels.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">notices.channels</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="notices.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">notices</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            Made with 
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">notices.base</a><ul>
+<li><a class="reference internal" href="#notices.base.DFLT_GIVE_UP"><code class="docutils literal notranslate"><span class="pre">DFLT_GIVE_UP</span></code></a></li>
+<li><a class="reference internal" href="#notices.base.Notifier"><code class="docutils literal notranslate"><span class="pre">Notifier</span></code></a><ul>
+<li><a class="reference internal" href="#notices.base.Notifier.ack"><code class="docutils literal notranslate"><span class="pre">Notifier.ack()</span></code></a></li>
+<li><a class="reference internal" href="#notices.base.Notifier.channel"><code class="docutils literal notranslate"><span class="pre">Notifier.channel()</span></code></a></li>
+<li><a class="reference internal" href="#notices.base.Notifier.plan"><code class="docutils literal notranslate"><span class="pre">Notifier.plan()</span></code></a></li>
+<li><a class="reference internal" href="#notices.base.Notifier.poll"><code class="docutils literal notranslate"><span class="pre">Notifier.poll()</span></code></a></li>
+<li><a class="reference internal" href="#notices.base.Notifier.retract"><code class="docutils literal notranslate"><span class="pre">Notifier.retract()</span></code></a></li>
+<li><a class="reference internal" href="#notices.base.Notifier.route"><code class="docutils literal notranslate"><span class="pre">Notifier.route()</span></code></a></li>
+<li><a class="reference internal" href="#notices.base.Notifier.send"><code class="docutils literal notranslate"><span class="pre">Notifier.send()</span></code></a></li>
+<li><a class="reference internal" href="#notices.base.Notifier.status"><code class="docutils literal notranslate"><span class="pre">Notifier.status()</span></code></a></li>
+<li><a class="reference internal" href="#notices.base.Notifier.tick"><code class="docutils literal notranslate"><span class="pre">Notifier.tick()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#notices.base.UnknownChannel"><code class="docutils literal notranslate"><span class="pre">UnknownChannel</span></code></a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=f539c95a"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

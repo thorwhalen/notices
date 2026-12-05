@@ -1,0 +1,12 @@
+notices.channels.recording
+==========================
+
+.. automodule:: notices.channels.recording
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      RecordingChannel
+   

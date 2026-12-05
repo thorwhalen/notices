@@ -1,0 +1,30 @@
+notices.channels.apple\_reminders
+=================================
+
+.. automodule:: notices.channels.apple_reminders
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      URGENCY_MAP
+      COMPLETING_REASONS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      body_text
+      events_from_poll
+      poll_script
+      retract_script
+      send_script
+      update_script
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      AppleRemindersChannel
+   

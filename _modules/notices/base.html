@@ -1,0 +1,1300 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+<link rel="alternate" type="text/markdown" href="base.html.md">
+<link rel="describedby" href="../../llms.txt" type="text/markdown"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>notices.base - notices</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d75fae25" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f0f0f0;
+  --color-code-foreground: black;
+  --color-brand-primary: #933239;
+  --color-brand-content: #933239;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #ff9495;
+  --color-brand-content: #ff9495;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #ff9495;
+  --color-brand-content: #ff9495;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">notices</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">notices</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../api.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../_autosummary/notices.html">notices</a><input aria-label="Toggle navigation of notices" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/notices.base.html">notices.base</a></li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../_autosummary/notices.channels.html">notices.channels</a><input aria-label="Toggle navigation of notices.channels" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/notices.channels.apple_calendar.html">notices.channels.apple_calendar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/notices.channels.apple_reminders.html">notices.channels.apple_reminders</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/notices.channels.base.html">notices.channels.base</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/notices.channels.google_calendar.html">notices.channels.google_calendar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/notices.channels.macos.html">notices.channels.macos</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/notices.channels.ntfy.html">notices.channels.ntfy</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/notices.channels.recording.html">notices.channels.recording</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/notices.channels.slack.html">notices.channels.slack</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/notices.config.html">notices.config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/notices.inbox.html">notices.inbox</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/notices.ledger.html">notices.ledger</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/notices.model.html">notices.model</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/notices.rules.html">notices.rules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/notices.secrets.html">notices.secrets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/notices.testing.html">notices.testing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/notices.tools.html">notices.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../ai-agents.html">For AI agents</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for notices.base</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""The facade: :class:`Notifier`, the one path every send, update, retract and poll takes.</span>
+
+<span class="sd">A caller hands it a :class:`~notices.model.Notice`; it routes the notice to channels,</span>
+<span class="sd">compares with what the ledger says each channel already holds, and does the least that</span>
+<span class="sd">makes every copy say what the notice says:</span>
+
+<span class="sd">- nothing, when a live copy already carries this exact content (idempotent re-send);</span>
+<span class="sd">- an update in place, when the channel can and the copy is live;</span>
+<span class="sd">- a retract then a fresh send, when it cannot;</span>
+<span class="sd">- a scheduled send, when ``at`` is in the future and the channel can hold it that long;</span>
+<span class="sd">- a deferral otherwise: the ledger keeps it and :meth:`Notifier.tick` sends it on time.</span>
+
+<span class="sd">The honesty rules live here, not in plugins, so no entry point can skip them:</span>
+
+<span class="sd">- **Nothing real happens under a test run** (see :func:`~notices.channels.base.is_real_send_allowed`):</span>
+<span class="sd">  a real channel's send or retract returns ``held`` and changes no live copy in the ledger;</span>
+<span class="sd">  ``tick`` neither sends, orphans nor prunes; ``poll`` reads no real inbox or channel; and</span>
+<span class="sd">  unless ``$NOTICES_HOME`` or ``ledger=`` says where, the ledger is kept in memory, so a</span>
+<span class="sd">  host's test suite can never touch the person's real one.</span>
+<span class="sd">- **Public relays get a redacted copy** unless ``reveal`` (:meth:`Notice.redacted`).</span>
+<span class="sd">- **A dropped feature is noted on the receipt**, never silent.</span>
+<span class="sd">- **A channel failure is a ``failed`` receipt**, never an exception, and never loses a live</span>
+<span class="sd">  copy: a failed update or replace keeps the old copy's receipt (with the error), and a</span>
+<span class="sd">  failed retract leaves it ``withdrawing``, retried by ``retract`` and ``tick``. In ``tick`` and ``poll``</span>
+<span class="sd">  a failing notice or channel is reported in :attr:`Notifier.errors` and the others go on.</span>
+<span class="sd">  Configuration errors (an unknown channel the rules name) raise before anything is sent.</span>
+<span class="sd">- **Each receipt is recorded as soon as its channel returns**, under a ledger lock, so a</span>
+<span class="sd">  crash midway leaves no copy the ledger does not know about.</span>
+<span class="sd">- **Reply links are opaque tokens** checked on the way back: an inbox line is accepted only</span>
+<span class="sd">  if its token belongs to a notice with a live copy that offered that action.</span>
+
+<span class="sd">The facade never decides what an event means. ``poll`` returns what people did (Done,</span>
+<span class="sd">Snooze) and the caller, which owns the obligation, decides, then calls ``retract`` or</span>
+<span class="sd">``send`` again. ``poll(commit=False)`` + :meth:`Notifier.ack` gives at-least-once delivery.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">MutableMapping</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span> <span class="k">as</span> <span class="n">_config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels</span><span class="w"> </span><span class="kn">import</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">Unsupported</span><span class="p">,</span> <span class="n">make_channel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_real_send_allowed</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.inbox</span><span class="w"> </span><span class="kn">import</span> <span class="n">NtfyInbox</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.ledger</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DFLT_KEEP</span><span class="p">,</span>
+    <span class="n">JsonFiles</span><span class="p">,</span>
+    <span class="n">Ledger</span><span class="p">,</span>
+    <span class="n">data_dir</span><span class="p">,</span>
+    <span class="n">json_files</span><span class="p">,</span>
+    <span class="n">when</span> <span class="k">as</span> <span class="n">_when</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DEFERRED</span><span class="p">,</span>
+    <span class="n">FAILED</span><span class="p">,</span>
+    <span class="n">HELD</span><span class="p">,</span>
+    <span class="n">LIVE_STATUSES</span><span class="p">,</span>
+    <span class="n">ORPHANED</span><span class="p">,</span>
+    <span class="n">RETRACTED</span><span class="p">,</span>
+    <span class="n">SCHEDULED</span><span class="p">,</span>
+    <span class="n">SENT</span><span class="p">,</span>
+    <span class="n">WITHDRAWING</span><span class="p">,</span>
+    <span class="n">Event</span><span class="p">,</span>
+    <span class="n">Notice</span><span class="p">,</span>
+    <span class="n">Receipt</span><span class="p">,</span>
+    <span class="n">now_utc</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.rules</span><span class="w"> </span><span class="kn">import</span> <span class="n">route</span> <span class="k">as</span> <span class="n">_route</span>
+
+<span class="c1">#: How long after its time ``tick`` keeps retrying a deferred copy before marking it failed.</span>
+<span class="n">DFLT_GIVE_UP</span> <span class="o">=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="UnknownChannel">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.UnknownChannel">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">UnknownChannel</span><span class="p">(</span><span class="ne">LookupError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A channel name that no setting and no plugin defines."""</span></div>
+
+
+
+<div class="viewcode-block" id="Notifier">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Notifier</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Sends notices to channels and keeps the ledger of copies.</span>
+
+<span class="sd">    Every argument is a seam with a working default: ``settings`` (a path or mapping, see</span>
+<span class="sd">    :mod:`notices.config`), ``ledger`` (a :class:`~notices.ledger.Ledger`, or a</span>
+<span class="sd">    ``MutableMapping`` for the notice records; JSON files under the data folder by default),</span>
+<span class="sd">    ``inbox`` (an object with ``link``/``poll``; an ntfy topic when ``[inbox]`` is set, else</span>
+<span class="sd">    none), ``channels`` (ready instances by name, which win over settings), ``clock`` and</span>
+<span class="sd">    ``keep`` (how long a finished notice stays in the ledger, and how long a copy is read back).</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">settings</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">ledger</span><span class="p">:</span> <span class="n">Ledger</span> <span class="o">|</span> <span class="n">MutableMapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">inbox</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">channels</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Channel</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="n">now_utc</span><span class="p">,</span>
+        <span class="n">keep</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">=</span> <span class="n">DFLT_KEEP</span><span class="p">,</span>
+        <span class="n">give_up</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">=</span> <span class="n">DFLT_GIVE_UP</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">settings</span> <span class="o">=</span> <span class="n">_config</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ledger</span><span class="p">,</span> <span class="n">Ledger</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span> <span class="o">=</span> <span class="n">ledger</span>
+        <span class="k">elif</span> <span class="n">ledger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span> <span class="o">=</span> <span class="n">Ledger</span><span class="p">(</span><span class="n">ledger</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">is_real_send_allowed</span><span class="p">()</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NOTICES_HOME"</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span> <span class="o">=</span> <span class="n">Ledger</span><span class="p">(</span><span class="n">json_files</span><span class="p">(),</span> <span class="n">state</span><span class="o">=</span><span class="n">JsonFiles</span><span class="p">(</span><span class="n">data_dir</span><span class="p">()</span> <span class="o">/</span> <span class="s2">"state"</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>  <span class="c1"># a test run that did not say where: never the person's real ledger</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span> <span class="o">=</span> <span class="n">Ledger</span><span class="p">({})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">give_up</span> <span class="o">=</span> <span class="n">give_up</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">inbox</span> <span class="o">=</span> <span class="n">inbox</span> <span class="k">if</span> <span class="n">inbox</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_inbox</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_channels</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Channel</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">channels</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">clock</span> <span class="o">=</span> <span class="n">clock</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">keep</span> <span class="o">=</span> <span class="n">keep</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># what the last tick / poll could not do</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="c1"># --- configuration ---------------------------------------------------------------</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_default_inbox</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"inbox"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"topic"</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">NtfyInbox</span><span class="p">(</span>
+            <span class="n">cfg</span><span class="p">[</span><span class="s2">"topic"</span><span class="p">],</span> <span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">cfg</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"server"</span><span class="p">,</span> <span class="s2">"token"</span><span class="p">)}</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="Notifier.channel">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.channel">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">channel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Channel</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The channel called ``name``, made from its settings on first use."""</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_channels</span><span class="p">:</span>
+            <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"channels"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_channels</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">make_channel</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">cfg</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">LookupError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">UnknownChannel</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"no channel </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: not in [channels] and not a plugin name. </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_channels</span><span class="p">[</span><span class="n">name</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="Notifier.route">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.route">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""The channels the rules pick, judged at the time the notice is meant to arrive.</span>
+
+<span class="sd">        That is ``notice.at`` when it is ahead; for a notice already sent, the time its</span>
+<span class="sd">        first copy arrived (so re-sending it unchanged never reaches new channels); else now.</span>
+<span class="sd">        """</span>
+        <span class="n">s</span><span class="p">,</span> <span class="n">now</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="ow">and</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="o">&gt;</span> <span class="n">now</span><span class="p">:</span>
+            <span class="n">at</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">sent</span> <span class="o">=</span> <span class="p">[</span><span class="n">_when</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">at</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
+            <span class="n">sent</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">sent</span> <span class="k">if</span> <span class="n">t</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+            <span class="n">at</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">sent</span><span class="p">)</span> <span class="k">if</span> <span class="n">sent</span> <span class="k">else</span> <span class="n">now</span>
+        <span class="k">return</span> <span class="n">_route</span><span class="p">(</span>
+            <span class="n">notice</span><span class="p">,</span> <span class="n">s</span><span class="p">[</span><span class="s2">"routes"</span><span class="p">],</span> <span class="n">default</span><span class="o">=</span><span class="n">s</span><span class="p">[</span><span class="s2">"default"</span><span class="p">],</span> <span class="n">intervals</span><span class="o">=</span><span class="n">s</span><span class="p">[</span><span class="s2">"intervals"</span><span class="p">],</span> <span class="n">now</span><span class="o">=</span><span class="n">at</span>
+        <span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_mode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">at</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">now</span><span class="p">:</span> <span class="n">datetime</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""``now``, ``schedule`` or ``defer``."""</span>
+        <span class="n">caps</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span>
+        <span class="k">if</span> <span class="n">at</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">at</span> <span class="o">-</span> <span class="n">now</span> <span class="o">&lt;=</span> <span class="n">caps</span><span class="o">.</span><span class="n">min_lead</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"now"</span>
+        <span class="k">if</span> <span class="n">channel</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"schedule"</span><span class="p">,</span> <span class="s2">"native"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"native"</span> <span class="ow">and</span> <span class="n">caps</span><span class="o">.</span><span class="n">can_schedule</span><span class="p">(</span>
+            <span class="n">at</span><span class="p">,</span> <span class="n">now</span>
+        <span class="p">):</span>
+            <span class="k">return</span> <span class="s2">"schedule"</span>
+        <span class="k">return</span> <span class="s2">"defer"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_links</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The ``links`` callable handed to channels: reply links carrying the token."""</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">links</span><span class="p">(</span><span class="n">notice_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">inbox</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">inbox</span><span class="o">.</span><span class="n">link</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">links</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_prepare</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Notice</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""The notice as this channel will get it, and the notes on what it loses.</span>
+
+<span class="sd">        On a public relay the copy is redacted (unless ``reveal``) and, given the reply</span>
+<span class="sd">        ``token``, carries an alias id derived from it, so the relay cannot trace it to the</span>
+<span class="sd">        notice id, and a copy stays the same message when ``reveal`` changes.</span>
+<span class="sd">        """</span>
+        <span class="n">caps</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="p">,</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">caps</span><span class="o">.</span><span class="n">exposure</span> <span class="o">==</span> <span class="s2">"public"</span> <span class="ow">and</span> <span class="n">token</span><span class="p">:</span>
+            <span class="n">notice</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span>
+                <span class="n">notice</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="sa">f</span><span class="s2">"r</span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>  <span class="c1"># the same alias whether redacted or not</span>
+        <span class="k">if</span> <span class="n">caps</span><span class="o">.</span><span class="n">exposure</span> <span class="o">==</span> <span class="s2">"public"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">notice</span><span class="o">.</span><span class="n">reveal</span><span class="p">:</span>
+            <span class="n">notice</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">redacted</span><span class="p">()</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"title and text withheld: public relay (send with reveal=True to show them)"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">actions</span> <span class="ow">and</span> <span class="s2">"actions"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">caps</span><span class="p">:</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">actions</span><span class="p">)</span><span class="si">}</span><span class="s2"> action(s) dropped: </span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2"> has no buttons"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">due</span> <span class="ow">and</span> <span class="s2">"due"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">caps</span><span class="p">:</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"due date not shown natively by </span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">notice</span><span class="p">,</span> <span class="n">notes</span>
+
+    <span class="c1"># --- planning ----------------------------------------------------------------------</span>
+<div class="viewcode-block" id="Notifier.plan">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.plan">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">channels</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""What :meth:`send` would do, channel by channel, without doing it."""</span>
+        <span class="n">now</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">channels</span><span class="p">)</span> <span class="k">if</span> <span class="n">channels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>  <span class="c1"># a routed name must exist: fail before anything is sent</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="n">existing</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">ch</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">existing</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>  <span class="c1"># a change must reach every live copy</span>
+            <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">live</span> <span class="ow">and</span> <span class="n">ch</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+                <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
+        <span class="n">steps</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+            <span class="n">prev</span> <span class="o">=</span> <span class="n">existing</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">channel</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">UnknownChannel</span><span class="p">:</span>
+                <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="p">{</span>
+                        <span class="s2">"channel"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+                        <span class="s2">"op"</span><span class="p">:</span> <span class="s2">"orphan"</span><span class="p">,</span>
+                        <span class="s2">"mode"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                        <span class="s2">"why"</span><span class="p">:</span> <span class="s2">"channel no longer configured"</span><span class="p">,</span>
+                    <span class="p">}</span>
+                <span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="n">mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="p">,</span> <span class="n">now</span><span class="p">)</span>
+            <span class="n">fp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">live</span>
+                <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">WITHDRAWING</span>
+                <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">fingerprint</span> <span class="o">==</span> <span class="n">fp</span>
+            <span class="p">):</span>
+                <span class="n">op</span><span class="p">,</span> <span class="n">why</span> <span class="o">=</span> <span class="s2">"keep"</span><span class="p">,</span> <span class="s2">"this copy already says this"</span>
+            <span class="k">elif</span> <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">live</span><span class="p">:</span>
+                <span class="n">can_update</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="s2">"update"</span> <span class="ow">in</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span>
+                    <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">DEFERRED</span>
+                    <span class="ow">and</span> <span class="n">mode</span> <span class="o">!=</span> <span class="s2">"defer"</span>
+                <span class="p">)</span>
+                <span class="n">op</span> <span class="o">=</span> <span class="s2">"update"</span> <span class="k">if</span> <span class="n">can_update</span> <span class="k">else</span> <span class="s2">"replace"</span>
+                <span class="n">why</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="s2">"changed; the channel can edit in place"</span>
+                    <span class="k">if</span> <span class="n">can_update</span>
+                    <span class="k">else</span> <span class="s2">"changed"</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">op</span><span class="p">,</span> <span class="n">why</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">mode</span><span class="p">,</span>
+                    <span class="p">{</span>
+                        <span class="s2">"now"</span><span class="p">:</span> <span class="s2">"deliver now"</span><span class="p">,</span>
+                        <span class="s2">"schedule"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"the channel holds it until </span><span class="si">{</span><span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                        <span class="s2">"defer"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"held here until </span><span class="si">{</span><span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="si">}</span><span class="s2"> (the channel cannot schedule that far)"</span><span class="p">,</span>
+                    <span class="p">}[</span><span class="n">mode</span><span class="p">],</span>
+                <span class="p">)</span>
+            <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">{</span><span class="s2">"channel"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"op"</span><span class="p">:</span> <span class="n">op</span><span class="p">,</span> <span class="s2">"mode"</span><span class="p">:</span> <span class="n">mode</span><span class="p">,</span> <span class="s2">"why"</span><span class="p">:</span> <span class="n">why</span><span class="p">,</span> <span class="s2">"fingerprint"</span><span class="p">:</span> <span class="n">fp</span><span class="p">}</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">steps</span></div>
+
+
+    <span class="c1"># --- the operations ----------------------------------------------------------------</span>
+<div class="viewcode-block" id="Notifier.send">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.send">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">send</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">channels</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">dry_run</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">]</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Make every routed (and every already-live) copy of ``notice`` say what it says."""</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">lock</span><span class="p">():</span>
+            <span class="n">steps</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="n">channels</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">steps</span>
+            <span class="n">existing</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+            <span class="n">token</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">token</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+            <span class="n">out</span><span class="p">,</span> <span class="n">kept</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">False</span>
+            <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">:</span>
+                <span class="n">name</span><span class="p">,</span> <span class="n">prev</span> <span class="o">=</span> <span class="n">step</span><span class="p">[</span><span class="s2">"channel"</span><span class="p">],</span> <span class="n">existing</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">step</span><span class="p">[</span><span class="s2">"channel"</span><span class="p">])</span>
+                <span class="k">if</span> <span class="n">step</span><span class="p">[</span><span class="s2">"op"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"keep"</span><span class="p">:</span>
+                    <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">prev</span><span class="p">)</span>
+                    <span class="n">kept</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="n">step</span><span class="p">[</span><span class="s2">"op"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"orphan"</span><span class="p">:</span>
+                    <span class="n">got</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span>
+                        <span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">ORPHANED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"channel no longer configured"</span><span class="p">,)</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_execute</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">notice</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
+                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">got</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">got</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">HELD</span> <span class="ow">and</span> <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">live</span><span class="p">):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">record</span><span class="p">(</span>
+                        <span class="n">notice</span><span class="p">,</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">got</span><span class="p">},</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span>
+                    <span class="p">)</span>  <span class="c1"># at once, not at the end</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">kept</span> <span class="ow">and</span> <span class="n">is_real_send_allowed</span><span class="p">()</span>
+            <span class="p">):</span>  <span class="c1"># the stored notice follows invisible changes too</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="p">{},</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">out</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_execute</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span>
+        <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span>
+        <span class="n">step</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">,</span>
+        <span class="n">prev</span><span class="p">:</span> <span class="n">Receipt</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
+        <span class="n">mode</span><span class="p">,</span> <span class="n">op</span> <span class="o">=</span> <span class="n">step</span><span class="p">[</span><span class="s2">"mode"</span><span class="p">],</span> <span class="n">step</span><span class="p">[</span><span class="s2">"op"</span><span class="p">]</span>
+        <span class="n">at_iso</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span> <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span>
+        <span class="n">sendable</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
+        <span class="n">base</span> <span class="o">=</span> <span class="n">Receipt</span><span class="p">(</span>
+            <span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">SENT</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at_iso</span><span class="p">,</span> <span class="n">fingerprint</span><span class="o">=</span><span class="n">sendable</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_real_send_allowed</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">HELD</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"not sent: test run"</span><span class="p">,))</span>
+        <span class="n">live_prev</span> <span class="o">=</span> <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">live</span> <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">DEFERRED</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">kept</span><span class="p">(</span>
+            <span class="n">error</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>  <span class="c1"># a failure never loses the copy that is out there</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+                <span class="n">prev</span><span class="p">,</span>
+                <span class="n">error</span><span class="o">=</span><span class="n">error</span><span class="p">,</span>
+                <span class="n">attempts</span><span class="o">=</span><span class="n">prev</span><span class="o">.</span><span class="n">attempts</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">error</span><span class="p">,),</span>
+            <span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"replace"</span> <span class="ow">and</span> <span class="n">live_prev</span><span class="p">:</span>
+            <span class="n">gone</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_try_retract</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"replaced"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">gone</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">kept</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not replaced: </span><span class="si">{</span><span class="n">gone</span><span class="o">.</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">notes</span> <span class="o">+=</span> <span class="n">gone</span><span class="o">.</span><span class="n">notes</span>
+        <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"defer"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">DEFERRED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">))</span>
+        <span class="n">at</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"schedule"</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">links</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_links</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"update"</span><span class="p">:</span>
+                <span class="n">got</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">sendable</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="n">links</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">got</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">sendable</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="n">links</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># a channel failure is a receipt, never a crash</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"update"</span> <span class="ow">and</span> <span class="n">live_prev</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">kept</span><span class="p">(</span><span class="sa">f</span><span class="s2">"update failed: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">FAILED</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="n">error</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+            <span class="n">got</span><span class="p">,</span>
+            <span class="n">notice_id</span><span class="o">=</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+            <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+            <span class="n">status</span><span class="o">=</span><span class="n">SCHEDULED</span> <span class="k">if</span> <span class="n">at</span> <span class="k">else</span> <span class="n">SENT</span><span class="p">,</span>
+            <span class="n">at</span><span class="o">=</span><span class="n">at_iso</span><span class="p">,</span>
+            <span class="n">fingerprint</span><span class="o">=</span><span class="n">base</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">,</span>
+            <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">got</span><span class="o">.</span><span class="n">notes</span><span class="p">),</span>
+            <span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">attempts</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_try_retract</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">prev</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Withdraw one copy: ``retracted``, or ``withdrawing`` with the error if it failed."""</span>
+        <span class="n">notes</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">SCHEDULED</span> <span class="ow">and</span> <span class="s2">"reliable_retract"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="p">:</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2"> may still deliver the copy it was holding"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">"retract"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="p">:</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2"> cannot withdraw a copy; the old one stays"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">))</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">got</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">retract</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">Unsupported</span><span class="p">:</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2"> cannot withdraw a copy; the old one stays"</span><span class="p">)</span>
+            <span class="n">got</span> <span class="o">=</span> <span class="n">prev</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"retract: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+                <span class="n">prev</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">WITHDRAWING</span><span class="p">,</span>
+                <span class="n">error</span><span class="o">=</span><span class="n">error</span><span class="p">,</span>
+                <span class="n">attempts</span><span class="o">=</span><span class="n">prev</span><span class="o">.</span><span class="n">attempts</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+            <span class="n">got</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">got</span><span class="o">.</span><span class="n">notes</span><span class="p">)</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="Notifier.retract">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.retract">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">retract</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">notice_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"done"</span><span class="p">,</span>
+        <span class="n">channels</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Withdraw every live copy of a notice (or only those on ``channels``)."""</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">lock</span><span class="p">():</span>
+            <span class="n">notice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">notice</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="p">[]</span>
+            <span class="n">only</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">channels</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">set</span><span class="p">(</span><span class="n">channels</span><span class="p">)</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">prev</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">prev</span><span class="o">.</span><span class="n">live</span> <span class="ow">or</span> <span class="p">(</span><span class="n">only</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">only</span><span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_withdraw</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">)</span>
+                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">got</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">got</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">HELD</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">got</span><span class="p">})</span>
+            <span class="k">return</span> <span class="n">out</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_withdraw</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">prev</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">channel</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">UnknownChannel</span><span class="p">:</span>
+            <span class="n">channel</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">is_real_send_allowed</span><span class="p">()</span> <span class="ow">and</span> <span class="p">(</span><span class="n">channel</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">channel</span><span class="o">.</span><span class="n">real</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">HELD</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"not withdrawn: test run"</span><span class="p">,))</span>
+        <span class="k">if</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">DEFERRED</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+                <span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"withdrawn before it was sent"</span><span class="p">,)</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">channel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+                <span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">ORPHANED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"channel no longer configured"</span><span class="p">,)</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_try_retract</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Notifier.tick">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.tick">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tick</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Send what was deferred and is now due; retry failed tries; prune old records.</span>
+
+<span class="sd">        A notice or channel that fails is reported in :attr:`errors`; the others go on.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">errors</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">now</span><span class="p">,</span> <span class="n">out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">(),</span> <span class="p">[]</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">lock</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">notice_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">ids</span><span class="p">():</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">out</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tick_one</span><span class="p">(</span><span class="n">notice_id</span><span class="p">,</span> <span class="n">now</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># one bad record never stops the others</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"tick </span><span class="si">{</span><span class="n">notice_id</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">is_real_send_allowed</span><span class="p">():</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">prune</span><span class="p">(</span><span class="n">before</span><span class="o">=</span><span class="n">now</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">keep</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_tick_one</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">now</span><span class="p">:</span> <span class="n">datetime</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">]:</span>
+        <span class="n">notice</span><span class="p">,</span> <span class="n">out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="n">notice_id</span><span class="p">),</span> <span class="p">[]</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">token</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">prev</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span><span class="p">:</span>
+                <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_withdraw</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"done"</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">DEFERRED</span><span class="p">:</span>
+                <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_send_deferred</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="n">now</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="n">got</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">got</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">HELD</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">got</span><span class="p">},</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span>
+            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">got</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_send_deferred</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">prev</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">now</span><span class="p">:</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">real_ok</span> <span class="o">=</span> <span class="n">is_real_send_allowed</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">channel</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">UnknownChannel</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">(</span>
+                <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">ORPHANED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"channel no longer configured"</span><span class="p">,))</span>
+                <span class="k">if</span> <span class="n">real_ok</span>
+                <span class="k">else</span> <span class="kc">None</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">real_ok</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="p">,</span> <span class="n">now</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"defer"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_execute</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="p">{</span><span class="s2">"op"</span><span class="p">:</span> <span class="n">mode</span><span class="p">,</span> <span class="s2">"mode"</span><span class="p">:</span> <span class="n">mode</span><span class="p">},</span> <span class="kc">None</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">got</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">FAILED</span><span class="p">:</span>
+            <span class="n">late</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">now</span> <span class="o">-</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">give_up</span>
+            <span class="n">got</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span>
+                <span class="n">prev</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">FAILED</span> <span class="k">if</span> <span class="n">late</span> <span class="k">else</span> <span class="n">DEFERRED</span><span class="p">,</span>
+                <span class="n">attempts</span><span class="o">=</span><span class="n">prev</span><span class="o">.</span><span class="n">attempts</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="n">error</span><span class="o">=</span><span class="n">got</span><span class="o">.</span><span class="n">error</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">got</span>
+
+<div class="viewcode-block" id="Notifier.poll">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.poll">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">poll</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">commit</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Event</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""New events from the reply inbox and from channels that can be read back.</span>
+
+<span class="sd">        Inbox lines are checked against the ledger (token, offered action, live copy) and</span>
+<span class="sd">        their ``subject`` becomes the notice id. With ``commit=False`` nothing is marked as</span>
+<span class="sd">        returned until :meth:`ack`, so a caller that crashes before applying an event sees</span>
+<span class="sd">        it again. Under a test run, real inboxes and channels are not read.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">errors</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">real_ok</span> <span class="o">=</span> <span class="n">is_real_send_allowed</span><span class="p">()</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">lock</span><span class="p">():</span>
+            <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
+            <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"seen"</span><span class="p">,</span> <span class="p">[]))</span>
+            <span class="n">cursor</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cursors"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"inbox"</span><span class="p">)</span>
+            <span class="n">from_inbox</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Event</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">inbox</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
+                <span class="n">real_ok</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">inbox</span><span class="p">,</span> <span class="s2">"real"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+            <span class="p">):</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">got</span><span class="p">,</span> <span class="n">cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">inbox</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="n">cursor</span><span class="p">)</span>
+                    <span class="n">from_inbox</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_verified</span><span class="p">(</span><span class="n">got</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"inbox: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">events</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">e</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">from_inbox</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_back</span><span class="p">(</span><span class="n">real_ok</span><span class="p">)</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span>
+            <span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"cursor"</span><span class="p">:</span> <span class="n">cursor</span><span class="p">,</span>
+                <span class="s2">"keys"</span><span class="p">:</span> <span class="p">[</span><span class="n">e</span><span class="o">.</span><span class="n">key</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">events</span><span class="p">],</span>
+                <span class="s2">"inbox_keys"</span><span class="p">:</span> <span class="p">{</span><span class="n">e</span><span class="o">.</span><span class="n">key</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">from_inbox</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">},</span>
+            <span class="p">}</span>
+            <span class="k">if</span> <span class="n">commit</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">ack</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">events</span></div>
+
+
+<div class="viewcode-block" id="Notifier.ack">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.ack">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">ack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">events</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Event</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Mark the last ``poll(commit=False)`` (or only these of its events) as handled.</span>
+
+<span class="sd">        The inbox cursor moves on only once every inbox event of that poll is acknowledged,</span>
+<span class="sd">        so an event left out is returned by the next poll.</span>
+<span class="sd">        """</span>
+        <span class="n">pending</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">keys</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">[</span><span class="n">e</span><span class="o">.</span><span class="n">key</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">events</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">events</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">pending</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"keys"</span><span class="p">,</span> <span class="p">[]))</span>
+        <span class="p">)</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">lock</span><span class="p">():</span>
+            <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
+            <span class="n">state</span><span class="p">[</span><span class="s2">"seen"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"seen"</span><span class="p">,</span> <span class="p">[]))</span> <span class="o">+</span> <span class="n">keys</span>
+            <span class="k">if</span> <span class="s2">"cursor"</span> <span class="ow">in</span> <span class="n">pending</span> <span class="ow">and</span> <span class="nb">set</span><span class="p">(</span><span class="n">pending</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"inbox_keys"</span><span class="p">,</span> <span class="p">()))</span> <span class="o">&lt;=</span> <span class="nb">set</span><span class="p">(</span><span class="n">keys</span><span class="p">):</span>
+                <span class="n">state</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"cursors"</span><span class="p">,</span> <span class="p">{})[</span><span class="s2">"inbox"</span><span class="p">]</span> <span class="o">=</span> <span class="n">pending</span><span class="p">[</span><span class="s2">"cursor"</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">save_state</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">events</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">(</span><span class="n">pending</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"keys"</span><span class="p">,</span> <span class="p">()))</span> <span class="o">&lt;=</span> <span class="nb">set</span><span class="p">(</span><span class="n">keys</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_verified</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">events</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Event</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Event</span><span class="p">]:</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+            <span class="n">notice_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">by_token</span><span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
+            <span class="n">notice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span> <span class="k">if</span> <span class="n">notice_id</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="n">offered</span> <span class="o">=</span> <span class="p">{</span><span class="n">a</span><span class="o">.</span><span class="n">kind</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">notice</span><span class="o">.</span><span class="n">actions</span><span class="p">}</span> <span class="k">if</span> <span class="n">notice</span> <span class="k">else</span> <span class="nb">set</span><span class="p">()</span>
+            <span class="n">live</span> <span class="o">=</span> <span class="n">notice_id</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="n">r</span><span class="o">.</span><span class="n">live</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">notice</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">e</span><span class="o">.</span><span class="n">type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">offered</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">live</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"inbox: ignored an unverified line (</span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s2">) from </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">source</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">replace</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="n">notice_id</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read_back</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">real_ok</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Event</span><span class="p">]:</span>
+        <span class="n">horizon</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">keep</span>
+        <span class="n">live_by_channel</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">notice_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">ids</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">at</span> <span class="o">=</span> <span class="n">_when</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">at</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">SENT</span><span class="p">,</span> <span class="n">SCHEDULED</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">at</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">at</span> <span class="o">&gt;=</span> <span class="n">horizon</span><span class="p">):</span>
+                    <span class="n">live_by_channel</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+        <span class="n">events</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">receipts</span> <span class="ow">in</span> <span class="n">live_by_channel</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">channel</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">UnknownChannel</span><span class="p">:</span>
+                <span class="k">if</span> <span class="p">(</span>
+                    <span class="n">real_ok</span>
+                <span class="p">):</span>  <span class="c1"># mark them once, so the error is not reported on every poll</span>
+                    <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="p">:</span>
+                        <span class="n">gone</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span>
+                            <span class="n">r</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">ORPHANED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"channel no longer configured"</span><span class="p">,)</span>
+                        <span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">record</span><span class="p">(</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">notice_id</span><span class="p">),</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">gone</span><span class="p">}</span>
+                        <span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">if</span> <span class="s2">"readback"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span> <span class="ow">or</span> <span class="p">(</span>
+                    <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">real_ok</span>
+                <span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="n">events</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="n">receipts</span><span class="p">))</span>
+            <span class="k">except</span> <span class="p">(</span>
+                <span class="ne">Exception</span>
+            <span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># one channel's failure never hides the others' events</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"read back </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">events</span>
+
+<div class="viewcode-block" id="Notifier.status">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.status">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""The notice and its copies, as JSON-ready data; ``LookupError`` if unknown."""</span>
+        <span class="n">notice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">notice</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">LookupError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no notice </span><span class="si">{</span><span class="n">notice_id</span><span class="si">!r}</span><span class="s2"> in the ledger"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"notice"</span><span class="p">:</span> <span class="n">notice</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
+            <span class="s2">"receipts"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="n">n</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="p">},</span>
+        <span class="p">}</span></div>
+</div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            Made with 
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=f539c95a"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=fd10adb8"></script>
+    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
+
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
+            }
+        }
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if (!true) return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scrollX, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.display = 'block';
+
+                if (false) {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+    </body>
+</html>

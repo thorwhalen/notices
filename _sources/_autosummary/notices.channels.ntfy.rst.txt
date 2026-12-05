@@ -1,0 +1,27 @@
+notices.channels.ntfy
+=====================
+
+.. automodule:: notices.channels.ntfy
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      SCHEDULE_HORIZON
+      PRIORITY
+      MIN_DELAY
+      BASE_FEATURES
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      sequence_id
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      NtfyChannel
+   

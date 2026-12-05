@@ -1,0 +1,42 @@
+notices.channels
+================
+
+.. automodule:: notices.channels
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      load_plugin
+      make_channel
+      plugins
+      register_channel
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Channel
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      UnknownPlugin
+      Unsupported
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   apple_calendar
+   apple_reminders
+   base
+   google_calendar
+   macos
+   ntfy
+   recording
+   slack

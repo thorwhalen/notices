@@ -1,0 +1,341 @@
+# notices
+
+notices: one small interface for notifications and reminders over many channels.
+
+```pycon
+>>> from notices import Notice, Notifier
+>>> from notices.channels.recording import RecordingChannel
+>>> nf = Notifier({"default": ["rec"]}, ledger={}, channels={"rec": RecordingChannel("rec")})
+>>> [r.status for r in nf.send(Notice.reminder("call-bank", "Call the bank"))]
+['sent']
+>>> [r.status for r in nf.send(Notice.reminder("call-bank", "Call the bank"))]  # same: no-op
+['sent']
+>>> [r.status for r in nf.retract("call-bank")]
+['retracted']
+```
+
+A [`Notice`](#notices.Notice) is what to tell someone and when; a [`Notifier`](#notices.Notifier) routes it to
+channels (plugins: ntfy, Apple Reminders and Calendar, macOS, Slack, Google Calendar),
+keeps a ledger of the copies so a re-send is idempotent and a retract reaches every copy,
+and reads back what the person did (Done, Snooze) as [`Event`](#notices.Event) objects. The module
+functions ([`send()`](#notices.send), [`retract()`](#notices.retract), [`poll()`](#notices.poll), [`tick()`](#notices.tick)) use
+[`default_notifier()`](#notices.default_notifier), configured from `~/.local/share/notices/config.toml`.
+
+### Functions
+
+| [`default_notifier`](#notices.default_notifier)()             | The notifier the module functions use (settings file, JSON ledger, inbox if set).                                                                              |
+|---------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`make_channel`](#notices.make_channel)(name[, settings]) | A channel instance called `name`; `settings['plugin']` picks the plugin (default: `name`).                                                                     |
+| [`plugins`](#notices.plugins)()                      | Every plugin name and where it lives: built-in first, then entry points.                                                                                       |
+| [`poll`](#notices.poll)(\*\*kwargs)               | New events: Done, Snooze, .                                                                                                                                    |
+| [`register_channel`](#notices.register_channel)(name, ref)    | Add a plugin at run time, as `"module:Factory"` (the entry-point form).                                                                                        |
+| [`retract`](#notices.retract)(notice_id, \*\*kwargs) | Withdraw every copy of a notice (see [`Notifier.retract()`](#notices.Notifier.retract)).                                                     |
+| [`send`](#notices.send)(notice, \*\*kwargs)       | Send `notice` with [`default_notifier()`](#notices.default_notifier) (see [`Notifier.send()`](#notices.Notifier.send)). |
+| [`tick`](#notices.tick)()                         | Send what is due (see [`Notifier.tick()`](#notices.Notifier.tick)).                                                                       |
+
+### Classes
+
+| [`Action`](#notices.Action)(kind[, label, value, url])                | A button on a notice.                                                                |
+|---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`Capabilities`](#notices.Capabilities)([features, horizon, min_lead, ...]) | What a channel really does: a subset of `FEATURES`, plus its limits.                 |
+| [`Channel`](#notices.Channel)([name])                                  | Base class for channels.                                                             |
+| [`Event`](#notices.Event)(id, source, type, subject, time[, data])   | Something a person did to a copy, shaped like a CloudEvent (`source` + `id` unique). |
+| [`Notice`](#notices.Notice)(id, title[, description, at, due, ...])   | What to tell someone, and when.                                                      |
+| [`Notifier`](#notices.Notifier)([settings, ledger, inbox, ...])         | Sends notices to channels and keeps the ledger of copies.                            |
+| [`Receipt`](#notices.Receipt)(notice_id, channel, status[, ...])       | One projection of a notice onto one channel.                                         |
+
+### Exceptions
+
+| [`UnknownChannel`](#notices.UnknownChannel)   | A channel name that no setting and no plugin defines.   |
+|-------------------------------------------------------------------|---------------------------------------------------------|
+| [`Unsupported`](#notices.Unsupported)      | This channel cannot do this operation.                  |
+
+### *class* notices.Action(kind, label='', value=None, url=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A button on a notice. `kind` is one of `ACTION_KINDS`.
+
+`value` qualifies the action (a snooze length such as `"1h"` or `"tomorrow"`);
+`url` is the target of a `view` action.
+
+### *class* notices.Capabilities(features=frozenset({}), horizon=None, min_lead=datetime.timedelta(0), exposure='private', max_actions=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What a channel really does: a subset of `FEATURES`, plus its limits.
+
+### *class* notices.Channel(name=None, \*\*settings)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
+
+`real` says whether the channel reaches outside the process; real channels are held
+by the facade under a test run. `settings` are this instance’s configuration (from
+`[channels.<name>]`), with secret references left unresolved until used.
+
+#### action_buttons(notice, links, , limit=None)
+
+`[(action, url)]` for the notice’s actions, and the notes on what was dropped.
+
+A `view` action uses its own url; the others need a reply link. Actions beyond
+`limit` (the channel’s maximum) are dropped, and the drop is noted.
+
+#### check()
+
+Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### poll(receipts)
+
+What the person did to these copies, as events (only with `readback`).
+
+* **Return type:**
+  [`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`Event`](notices.model.html.md#notices.model.Event)]
+
+#### retract(receipt, , reason='done')
+
+Withdraw the copy from the person’s attention (`reason`: done, cancel, replaced).
+
+* **Return type:**
+  [`Receipt`](notices.model.html.md#notices.model.Receipt)
+
+#### send(notice, \*, at=None, links=<function no_links>)
+
+Deliver `notice` now, or schedule it for `at` (only if it can schedule).
+
+* **Return type:**
+  [`Receipt`](notices.model.html.md#notices.model.Receipt)
+
+#### update(receipt, notice, \*, at=None, links=<function no_links>)
+
+Change the copy `receipt` points at to say `notice`.
+
+* **Return type:**
+  [`Receipt`](notices.model.html.md#notices.model.Receipt)
+
+### *class* notices.Event(id, source, type, subject, time, data=dict())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Something a person did to a copy, shaped like a CloudEvent (`source` + `id` unique).
+
+`type` is an action kind (`done`, `snooze`, `cancel`) or `dismissed` (the copy
+disappeared without a verdict). `subject` is the notice id. `data` carries the
+action’s value (`{"value": "1h"}` for a snooze).
+
+#### to_cloudevent(, type_prefix='notice.')
+
+The CloudEvents 1.0 JSON form.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### *class* notices.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What to tell someone, and when. `id` is the caller’s stable key (a loop id).
+
+Sending a notice with the same `id` again is idempotent when nothing changed, and an
+update of every copy when something did. `at` is when it should reach the person
+(`None`: now); `due` is a deadline, shown natively by channels that have one.
+`kind`, `project` and `tags` are what routing rules match on. `reveal=False`
+keeps the title and text off public relays (only “a reminder is due” goes out).
+`native` carries per-channel parameters by plugin name, passed through untranslated.
+
+#### fingerprint()
+
+A hash of what a channel would show, so a re-send can tell “same” from “changed”.
+
+Only the fields in `FINGERPRINT_FIELDS` count (`meta` does not), times are
+compared as UTC instants, and the list is versioned: a field added in a later
+release joins it only with a new version, so stored fingerprints stay valid.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### redacted()
+
+The copy a public relay may carry: nothing that says what it is about.
+
+Title, text, link, tags, kind, project, `view` actions and `meta` are removed;
+the urgency and the Done / Snooze actions stay (their links are opaque tokens).
+
+* **Return type:**
+  [`Notice`](notices.model.html.md#notices.model.Notice)
+
+#### *classmethod* reminder(id, title, \*\*kwargs)
+
+A notice with the default Done / Snooze actions and `kind='reminder'`.
+
+* **Return type:**
+  [`Notice`](notices.model.html.md#notices.model.Notice)
+
+### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1))
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Sends notices to channels and keeps the ledger of copies.
+
+Every argument is a seam with a working default: `settings` (a path or mapping, see
+[`notices.config`](notices.config.html.md#module-notices.config)), `ledger` (a [`Ledger`](notices.ledger.html.md#notices.ledger.Ledger), or a
+`MutableMapping` for the notice records; JSON files under the data folder by default),
+`inbox` (an object with `link`/`poll`; an ntfy topic when `[inbox]` is set, else
+none), `channels` (ready instances by name, which win over settings), `clock` and
+`keep` (how long a finished notice stays in the ledger, and how long a copy is read back).
+
+#### ack(events=None)
+
+Mark the last `poll(commit=False)` (or only these of its events) as handled.
+
+The inbox cursor moves on only once every inbox event of that poll is acknowledged,
+so an event left out is returned by the next poll.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### channel(name)
+
+The channel called `name`, made from its settings on first use.
+
+* **Return type:**
+  [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
+
+#### plan(notice, , channels=None)
+
+What [`send()`](#notices.send) would do, channel by channel, without doing it.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### poll(, commit=True)
+
+New events from the reply inbox and from channels that can be read back.
+
+Inbox lines are checked against the ledger (token, offered action, live copy) and
+their `subject` becomes the notice id. With `commit=False` nothing is marked as
+returned until [`ack()`](#notices.Notifier.ack), so a caller that crashes before applying an event sees
+it again. Under a test run, real inboxes and channels are not read.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Event`](notices.model.html.md#notices.model.Event)]
+
+#### retract(notice_id, , reason='done', channels=None)
+
+Withdraw every live copy of a notice (or only those on `channels`).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)]
+
+#### route(notice)
+
+The channels the rules pick, judged at the time the notice is meant to arrive.
+
+That is `notice.at` when it is ahead; for a notice already sent, the time its
+first copy arrived (so re-sending it unchanged never reaches new channels); else now.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### send(notice, , channels=None, dry_run=False)
+
+Make every routed (and every already-live) copy of `notice` say what it says.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)] | [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
+
+#### status(notice_id)
+
+The notice and its copies, as JSON-ready data; `LookupError` if unknown.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### tick()
+
+Send what was deferred and is now due; retry failed tries; prune old records.
+
+A notice or channel that fails is reported in `errors`; the others go on.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)]
+
+### *class* notices.Receipt(notice_id, channel, status, handle=None, at=None, fingerprint=None, notes=(), error=None, attempts=0, raw=dict())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One projection of a notice onto one channel.
+
+### *exception* notices.UnknownChannel
+
+Bases: [`LookupError`](https://docs.python.org/3/builtins/exceptions.html#LookupError)
+
+A channel name that no setting and no plugin defines.
+
+### *exception* notices.Unsupported
+
+Bases: [`NotImplementedError`](https://docs.python.org/3/builtins/exceptions.html#NotImplementedError)
+
+This channel cannot do this operation.
+
+### notices.default_notifier()
+
+The notifier the module functions use (settings file, JSON ledger, inbox if set).
+
+* **Return type:**
+  [`Notifier`](notices.base.html.md#notices.base.Notifier)
+
+### notices.make_channel(name, settings=None)
+
+A channel instance called `name`; `settings['plugin']` picks the plugin (default: `name`).
+
+* **Return type:**
+  [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
+
+### notices.plugins()
+
+Every plugin name and where it lives: built-in first, then entry points.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### notices.poll(\*\*kwargs)
+
+New events: Done, Snooze, … (see [`Notifier.poll()`](#notices.Notifier.poll)).
+
+### notices.register_channel(name, ref)
+
+Add a plugin at run time, as `"module:Factory"` (the entry-point form).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### notices.retract(notice_id, \*\*kwargs)
+
+Withdraw every copy of a notice (see [`Notifier.retract()`](#notices.Notifier.retract)).
+
+### notices.send(notice, \*\*kwargs)
+
+Send `notice` with [`default_notifier()`](#notices.default_notifier) (see [`Notifier.send()`](#notices.Notifier.send)).
+
+### notices.tick()
+
+Send what is due (see [`Notifier.tick()`](#notices.Notifier.tick)).
+
+### Modules
+
+| [`base`](notices.base.html.md#module-notices.base)         | The facade: [`Notifier`](#notices.Notifier), the one path every send, update, retract and poll takes.   |
+|-----------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| [`channels`](notices.channels.html.md#module-notices.channels) | The channel registry: built-in plugins by name, plus any installed through entry points.                                          |
+| [`config`](notices.config.html.md#module-notices.config)     | Settings: channels, routes, intervals and the reply inbox, from one TOML file.                                                    |
+| [`inbox`](notices.inbox.html.md#module-notices.inbox)       | The reply inbox: how a tap in any channel comes back, with no server of our own.                                                  |
+| [`ledger`](notices.ledger.html.md#module-notices.ledger)     | The projections ledger: which copies of which notice exist where.                                                                 |
+| [`model`](notices.model.html.md#module-notices.model)       | The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.                                      |
+| [`rules`](notices.rules.html.md#module-notices.rules)       | Routing: which channels a notice goes to, decided by an ordered list of rules.                                                    |
+| [`secrets`](notices.secrets.html.md#module-notices.secrets)   | One way to name a secret in configuration: a reference, resolved on use.                                                          |
+| [`testing`](notices.testing.html.md#module-notices.testing)   | What a channel plugin must pass, and the fakes to test with, shipped with the core.                                               |
+| [`tools`](notices.tools.html.md#module-notices.tools)       | The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.                                                 |

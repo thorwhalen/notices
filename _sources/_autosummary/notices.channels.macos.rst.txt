@@ -1,0 +1,12 @@
+notices.channels.macos
+======================
+
+.. automodule:: notices.channels.macos
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      MacosChannel
+   

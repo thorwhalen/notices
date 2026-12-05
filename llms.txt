@@ -1,0 +1,38 @@
+# notices
+
+> One small interface for notifications and reminders over many channels (ntfy, Apple Reminders and Calendar, macOS, Slack, Google Calendar): send, schedule, update, retract, and read back what the person did. Zero dependencies in the core; channels are plugins.
+
+
+## Pages
+
+- [notices](index.html.md): One small interface for notifications and reminders over many channels: send, schedule, update and w...
+- [API reference](api.html.md): | &#96;notices&#96;   | notices: one small interface for notifications and reminders over many channels.   |
+- [notices](_autosummary/notices.html.md): notices: one small interface for notifications and reminders over many channels.
+- [notices.base](_autosummary/notices.base.html.md): The facade: &#96;Notifier&#96;, the one path every send, update, retract and poll takes.
+- [notices.channels](_autosummary/notices.channels.html.md): The channel registry: built-in plugins by name, plus any installed through entry points.
+- [notices.channels.apple_calendar](_autosummary/notices.channels.apple_calendar.html.md): Apple Calendar channel (macOS, through AppleScript; iCloud carries it to the phone).
+- [notices.channels.apple_reminders](_autosummary/notices.channels.apple_reminders.html.md): Apple Reminders channel (macOS, through AppleScript; iCloud carries it to the phone).
+- [notices.channels.base](_autosummary/notices.channels.base.html.md): The plugin contract: what a channel implements, and the helpers every plugin shares.
+- [notices.channels.google_calendar](_autosummary/notices.channels.google_calendar.html.md): Google Calendar channel: a notice becomes an event with a popup reminder at its start.
+- [notices.channels.macos](_autosummary/notices.channels.macos.html.md): macOS notification-banner channel: send only, never leaves the machine.
+- [notices.channels.ntfy](_autosummary/notices.channels.ntfy.html.md): ntfy: push notifications to a phone through an ntfy server (ntfy.sh or self-hosted).
+- [notices.channels.recording](_autosummary/notices.channels.recording.html.md): A channel that sends nothing and remembers everything: for tests, demos and dry runs.
+- [notices.channels.slack](_autosummary/notices.channels.slack.html.md): Slack channel: a message in a channel or a DM, with link buttons, via the Web API.
+- [notices.config](_autosummary/notices.config.html.md): Settings: channels, routes, intervals and the reply inbox, from one TOML file.
+- [notices.inbox](_autosummary/notices.inbox.html.md): The reply inbox: how a tap in any channel comes back, with no server of our own.
+- [notices.ledger](_autosummary/notices.ledger.html.md): The projections ledger: which copies of which notice exist where.
+- [notices.model](_autosummary/notices.model.html.md): The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.
+- [notices.rules](_autosummary/notices.rules.html.md): Routing: which channels a notice goes to, decided by an ordered list of rules.
+- [notices.secrets](_autosummary/notices.secrets.html.md): One way to name a secret in configuration: a reference, resolved on use.
+- [notices.testing](_autosummary/notices.testing.html.md): What a channel plugin must pass, and the fakes to test with, shipped with the core.
+- [notices.tools](_autosummary/notices.tools.html.md): The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.
+- [For AI agents](ai-agents.html.md): &#96;notices&#96; ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-05 13:00 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+
+## Optional
+
+- [notices.md](notices.md): Complete documentation in a single file.
+
+## Build
+
+- [build_info.json](build_info.json): build provenance (commit, version, tool versions, whether the docs match the package)

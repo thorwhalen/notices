@@ -1,0 +1,54 @@
+﻿notices
+=======
+
+.. automodule:: notices
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      default_notifier
+      make_channel
+      plugins
+      poll
+      register_channel
+      retract
+      send
+      tick
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Action
+      Capabilities
+      Channel
+      Event
+      Notice
+      Notifier
+      Receipt
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      UnknownChannel
+      Unsupported
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   base
+   channels
+   config
+   inbox
+   ledger
+   model
+   rules
+   secrets
+   testing
+   tools

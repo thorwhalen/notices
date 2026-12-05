@@ -1,0 +1,515 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="./">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<link rel="alternate" type="text/markdown" href="index.html.md">
+<link rel="describedby" href="llms.txt" type="text/markdown">
+<link rel="alternate" type="text/markdown" href="index.html.md">
+<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="API reference" href="api.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>notices</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d75fae25" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f0f0f0;
+  --color-code-foreground: black;
+  --color-brand-primary: #933239;
+  --color-brand-content: #933239;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #ff9495;
+  --color-brand-content: #ff9495;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  --color-brand-primary: #ff9495;
+  --color-brand-content: #ff9495;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="#"><div class="brand">notices</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="#">
+  
+  <span class="sidebar-brand-text">notices</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="api.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="_autosummary/notices.html">notices</a><input aria-label="Toggle navigation of notices" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/notices.base.html">notices.base</a></li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="_autosummary/notices.channels.html">notices.channels</a><input aria-label="Toggle navigation of notices.channels" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.apple_calendar.html">notices.channels.apple_calendar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.apple_reminders.html">notices.channels.apple_reminders</a></li>
+<li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.base.html">notices.channels.base</a></li>
+<li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.google_calendar.html">notices.channels.google_calendar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.macos.html">notices.channels.macos</a></li>
+<li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.ntfy.html">notices.channels.ntfy</a></li>
+<li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.recording.html">notices.channels.recording</a></li>
+<li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.slack.html">notices.channels.slack</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/notices.config.html">notices.config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/notices.inbox.html">notices.inbox</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/notices.ledger.html">notices.ledger</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/notices.model.html">notices.model</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/notices.rules.html">notices.rules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/notices.secrets.html">notices.secrets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/notices.testing.html">notices.testing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/notices.tools.html">notices.tools</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="ai-agents.html">For AI agents</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="_sources/index.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <!-- generated by epythet -->
+<section id="notices">
+<h1>notices<a class="headerlink" href="#notices" title="Link to this heading">¶</a></h1>
+<p>One small interface for notifications and reminders over many channels: send, schedule, update and withdraw a notice, and read back what the person did (Done, Snooze). No dependencies in the library; each channel is a plugin.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>notices
+notices<span class="w"> </span>send<span class="w"> </span><span class="s2">"Kettle is on"</span><span class="w"> </span>--channel<span class="w"> </span>macos<span class="w">                 </span><span class="c1"># a banner on this Mac, no setup</span>
+<span class="nv">NTFY_TOPIC</span><span class="o">=</span>my-secret-topic<span class="w"> </span>notices<span class="w"> </span>send<span class="w"> </span><span class="s2">"Back up the server"</span><span class="w"> </span>--at<span class="w"> </span>2h<span class="w"> </span>--reminder
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">notices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">send</span><span class="p">,</span> <span class="n">retract</span><span class="p">,</span> <span class="n">poll</span>
+
+<span class="n">send</span><span class="p">(</span><span class="n">Notice</span><span class="o">.</span><span class="n">reminder</span><span class="p">(</span><span class="s2">"call-bank"</span><span class="p">,</span> <span class="s2">"Call the bank"</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="s2">"2026-12-08T09:30"</span><span class="p">,</span> <span class="n">due</span><span class="o">=</span><span class="s2">"2026-12-08T17:00"</span><span class="p">))</span>
+<span class="n">send</span><span class="p">(</span><span class="n">Notice</span><span class="o">.</span><span class="n">reminder</span><span class="p">(</span><span class="s2">"call-bank"</span><span class="p">,</span> <span class="s2">"Call the bank"</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="s2">"2026-12-08T11:00"</span><span class="p">))</span>  <span class="c1"># same id: every copy moves</span>
+<span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">poll</span><span class="p">():</span>          <span class="c1"># taps on Done / Snooze, completed Apple Reminders, ...</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span> <span class="n">event</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>    <span class="c1"># subject: the notice id</span>
+<span class="n">retract</span><span class="p">(</span><span class="s2">"call-bank"</span><span class="p">)</span>          <span class="c1"># withdraw every copy, everywhere</span>
+</pre></div>
+</div>
+<section id="what-it-does">
+<h2>What it does<a class="headerlink" href="#what-it-does" title="Link to this heading">¶</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">Notice</span></code> is what to tell someone and when: <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">description</span></code>, <code class="docutils literal notranslate"><span class="pre">at</span></code> (when it should reach them), <code class="docutils literal notranslate"><span class="pre">due</span></code> (a deadline), <code class="docutils literal notranslate"><span class="pre">urgency</span></code> (<code class="docutils literal notranslate"><span class="pre">min</span></code> … <code class="docutils literal notranslate"><span class="pre">urgent</span></code>), <code class="docutils literal notranslate"><span class="pre">kind</span></code>, <code class="docutils literal notranslate"><span class="pre">project</span></code> and <code class="docutils literal notranslate"><span class="pre">tags</span></code> (for routing), <code class="docutils literal notranslate"><span class="pre">url</span></code>, <code class="docutils literal notranslate"><span class="pre">actions</span></code> (Done, Snooze, Drop, Open), and <code class="docutils literal notranslate"><span class="pre">reveal</span></code> (whether a public relay may show the title).</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">Notifier</span></code> sends it to the channels the routing rules pick, and keeps a ledger of the copies:</p>
+<ul class="simple">
+<li><p><strong>Idempotent.</strong> Sending the same notice again does nothing. Sending a changed one (same <code class="docutils literal notranslate"><span class="pre">id</span></code>) updates every copy in place where the channel can, and otherwise withdraws and re-sends.</p></li>
+<li><p><strong>Scheduled where the channel can hold it</strong>, and held back otherwise: <code class="docutils literal notranslate"><span class="pre">notices</span> <span class="pre">tick</span></code> (run it every minute) sends what is due.</p></li>
+<li><p><strong>Withdrawn everywhere</strong> with <code class="docutils literal notranslate"><span class="pre">retract(id)</span></code>.</p></li>
+<li><p><strong>Two-way.</strong> Buttons publish to a private reply topic; <code class="docutils literal notranslate"><span class="pre">poll()</span></code> returns what the person did as events. Channels with their own state (Apple Reminders) are read back directly.</p></li>
+<li><p><strong>Honest.</strong> Every receipt says what was dropped (a channel without buttons, a public relay that only gets “a reminder is due”), and a failed channel is a <code class="docutils literal notranslate"><span class="pre">failed</span></code> receipt, not a crash.</p></li>
+</ul>
+</section>
+<section id="channels">
+<h2>Channels<a class="headerlink" href="#channels" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Channel</p></th>
+<th class="head"><p>Plugin</p></th>
+<th class="head"><p>Schedule</p></th>
+<th class="head"><p>Update</p></th>
+<th class="head"><p>Withdraw</p></th>
+<th class="head"><p>Buttons</p></th>
+<th class="head"><p>Reads back</p></th>
+<th class="head"><p>Setup</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>ntfy (phone push)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ntfy</span></code></p></td>
+<td><p>up to 3 days</p></td>
+<td><p>yes</p></td>
+<td><p>yes (see note)</p></td>
+<td><p>up to 3</p></td>
+<td><p>via the reply topic</p></td>
+<td><p>a topic name</p></td>
+</tr>
+<tr class="row-odd"><td><p>Apple Reminders</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">apple_reminders</span></code></p></td>
+<td><p>yes (the device fires)</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>the checkbox</p></td>
+<td><p>completion</p></td>
+<td><p>one macOS permission</p></td>
+</tr>
+<tr class="row-even"><td><p>Apple Calendar</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">apple_calendar</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>no</p></td>
+<td><p>no</p></td>
+<td><p>one macOS permission</p></td>
+</tr>
+<tr class="row-odd"><td><p>macOS notification</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">macos</span></code></p></td>
+<td><p>no (held back)</p></td>
+<td><p>no</p></td>
+<td><p>no</p></td>
+<td><p>no</p></td>
+<td><p>no</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-even"><td><p>Slack</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">slack</span></code></p></td>
+<td><p>up to 120 days</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>via the reply topic</p></td>
+<td><p>a bot token</p></td>
+</tr>
+<tr class="row-odd"><td><p>Google Calendar</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">google_calendar</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>no</p></td>
+<td><p>deletion</p></td>
+<td><p>an OAuth client</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">notices</span> <span class="pre">channels</span></code> shows what is configured and whether each channel is set up. On ntfy.sh, a scheduled message that was cancelled may still arrive; set <code class="docutils literal notranslate"><span class="pre">schedule</span> <span class="pre">=</span> <span class="pre">&quot;tick&quot;</span></code> on that channel to have <code class="docutils literal notranslate"><span class="pre">notices</span> <span class="pre">tick</span></code> send it at the time instead.</p>
+</section>
+<section id="settings">
+<h2>Settings<a class="headerlink" href="#settings" title="Link to this heading">¶</a></h2>
+<p>One TOML file, <code class="docutils literal notranslate"><span class="pre">~/.local/share/notices/config.toml</span></code> (or <code class="docutils literal notranslate"><span class="pre">$NOTICES_HOME/config.toml</span></code>). Every part is optional.</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="n">default</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"phone"</span><span class="p">]</span>
+
+<span class="k">[channels.phone]</span>
+<span class="n">plugin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ntfy"</span>
+<span class="n">topic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"keychain:my-ntfy-topic"</span><span class="w">     </span><span class="c1"># env:NAME, keychain:SERVICE, file:PATH, or the value itself</span>
+
+<span class="k">[channels.todo]</span>
+<span class="n">plugin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"apple_reminders"</span>
+<span class="n">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Inbox"</span>
+
+<span class="k">[inbox]</span><span class="w">                               </span><span class="c1"># where buttons report back; keep this topic secret</span>
+<span class="n">topic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"keychain:my-notices-inbox"</span>
+
+<span class="k">[[routes]]</span><span class="w">                            </span><span class="c1"># first match wins; continue = true also tries the next</span>
+<span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"errand"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">channels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"todo"</span><span class="p">]</span>
+<span class="n">continue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+
+<span class="k">[[routes]]</span>
+<span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">urgency</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"high"</span><span class="p">,</span><span class="w"> </span><span class="s2">"urgent"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="n">channels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"phone"</span><span class="p">]</span>
+
+<span class="k">[[routes]]</span>
+<span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">project</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"client-*"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">channels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"slack"</span><span class="p">]</span>
+<span class="n">during</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"work"</span>
+
+<span class="k">[intervals.work]</span>
+<span class="n">times</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"09:00-18:00"</span><span class="p">]</span>
+<span class="n">weekdays</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mon"</span><span class="p">,</span><span class="w"> </span><span class="s2">"tue"</span><span class="p">,</span><span class="w"> </span><span class="s2">"wed"</span><span class="p">,</span><span class="w"> </span><span class="s2">"thu"</span><span class="p">,</span><span class="w"> </span><span class="s2">"fri"</span><span class="p">]</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">notices</span> <span class="pre">route</span> <span class="pre">--kind</span> <span class="pre">errand</span> <span class="pre">--urgency</span> <span class="pre">high</span></code> shows which channels a notice would reach, without sending.</p>
+</section>
+<section id="command-line">
+<h2>Command line<a class="headerlink" href="#command-line" title="Link to this heading">¶</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>notices<span class="w"> </span>send<span class="w"> </span>TITLE<span class="w"> </span><span class="o">[</span>--at<span class="w"> </span>10m<span class="p">|</span>ISO<span class="o">]</span><span class="w"> </span><span class="o">[</span>--due<span class="w"> </span>...<span class="o">]</span><span class="w"> </span><span class="o">[</span>--reminder<span class="o">]</span><span class="w"> </span><span class="o">[</span>--channel<span class="w"> </span>a,b<span class="o">]</span><span class="w"> </span><span class="o">[</span>--urgency<span class="w"> </span>high<span class="o">]</span><span class="w"> </span><span class="o">[</span>--kind<span class="w"> </span>...<span class="o">]</span><span class="w"> </span><span class="o">[</span>--dry-run<span class="o">]</span>
+notices<span class="w"> </span>retract<span class="w"> </span>ID<span class="w"> </span><span class="o">[</span>--reason<span class="w"> </span><span class="k">done</span><span class="p">|</span>cancel<span class="o">]</span>
+notices<span class="w"> </span>poll<span class="w">        </span><span class="c1"># new events, as JSON</span>
+notices<span class="w"> </span>tick<span class="w">        </span><span class="c1"># send what is due; schedule it every minute</span>
+notices<span class="w"> </span>status<span class="w"> </span>ID<span class="w">   </span><span class="c1"># a notice and its copies</span>
+notices<span class="w"> </span>channels<span class="w">    </span><span class="c1"># configured channels, capabilities, setup check</span>
+</pre></div>
+</div>
+</section>
+<section id="where-your-data-goes">
+<h2>Where your data goes<a class="headerlink" href="#where-your-data-goes" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>ntfy.sh is a public relay</strong>: anyone who knows a topic name can read it. <code class="docutils literal notranslate"><span class="pre">notices</span></code> sends a public relay only “A reminder is due” (with Done / Snooze buttons) unless you pass <code class="docutils literal notranslate"><span class="pre">reveal</span></code>. Use a long random topic, or run your own ntfy server and set <code class="docutils literal notranslate"><span class="pre">exposure</span> <span class="pre">=</span> <span class="pre">&quot;private&quot;</span></code> on that channel.</p></li>
+<li><p><strong>The reply topic acts as a password</strong> for the buttons, and it appears inside the button links, so it travels with every push. Make it different from the push topic. A link only works for the notice it was made for.</p></li>
+<li><p><strong>Slack and Google Calendar</strong> receive the full title and text (they are private to your account); Apple Reminders and Calendar keep it on your devices and in iCloud.</p></li>
+<li><p><strong>The ledger</strong> (<code class="docutils literal notranslate"><span class="pre">~/.local/share/notices/</span></code>) keeps what was sent, so it can be updated or withdrawn; finished notices are pruned after 30 days.</p></li>
+<li><p>The software is provided as is (MIT), with no guarantee about any service’s handling of your data.</p></li>
+</ul>
+</section>
+<section id="writing-a-channel">
+<h2>Writing a channel<a class="headerlink" href="#writing-a-channel" title="Link to this heading">¶</a></h2>
+<p>Subclass <code class="docutils literal notranslate"><span class="pre">notices.Channel</span></code>, declare <code class="docutils literal notranslate"><span class="pre">capabilities</span></code>, implement <code class="docutils literal notranslate"><span class="pre">send</span></code> (and <code class="docutils literal notranslate"><span class="pre">update</span></code>, <code class="docutils literal notranslate"><span class="pre">retract</span></code>, <code class="docutils literal notranslate"><span class="pre">poll</span></code> if the service can), and test it with <code class="docutils literal notranslate"><span class="pre">notices.testing.ChannelContract</span></code>. Register it in your package:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[project.entry-points.</span><span class="s2">"notices.channels"</span><span class="k">]</span>
+<span class="n">telegram</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"notices_telegram:TelegramChannel"</span>
+</pre></div>
+</div>
+<p>The design and its reasons are in <a class="reference external" href="https://github.com/thorwhalen/notices/blob/HEAD/docs/adr/0001-one-facade-for-notices.md"><span class="xref myst">docs/adr/0001-one-facade-for-notices.md</span></a>; the research behind it is in <a class="reference external" href="https://github.com/thorwhalen/notices/tree/HEAD/docs/research"><span class="xref myst">docs/research/</span></a>.</p>
+<p class="epythet-aggregates">This documentation as a single file: <a href="notices.md">notices.md</a> (Markdown, for agents).</p>
+<div class="toctree-wrapper compound">
+</div>
+</section>
+</section>
+
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-05 13:00 UTC from <a href="https://github.com/thorwhalen/notices/commit/db476436838fb8f686bb4eaadc07c113607d278d">db47643</a> (main) · notices 0.0.1 · <a href="about-this-build.html">about this build</a></p>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="api.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">API reference</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            Made with 
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">notices</a><ul>
+<li><a class="reference internal" href="#what-it-does">What it does</a></li>
+<li><a class="reference internal" href="#channels">Channels</a></li>
+<li><a class="reference internal" href="#settings">Settings</a></li>
+<li><a class="reference internal" href="#command-line">Command line</a></li>
+<li><a class="reference internal" href="#where-your-data-goes">Where your data goes</a></li>
+<li><a class="reference internal" href="#writing-a-channel">Writing a channel</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="_static/documentation_options.js?v=f539c95a"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

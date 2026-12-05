@@ -1,0 +1,22 @@
+notices.channels.apple\_calendar
+================================
+
+.. automodule:: notices.channels.apple_calendar
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      description_text
+      retract_script
+      send_script
+      times
+      update_script
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      AppleCalendarChannel
+   

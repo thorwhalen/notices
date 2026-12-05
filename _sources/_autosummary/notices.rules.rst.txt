@@ -1,0 +1,26 @@
+notices.rules
+=============
+
+.. automodule:: notices.rules
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      MATCHABLE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      in_interval
+      matches
+      route
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      RuleError
+   

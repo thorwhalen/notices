@@ -1,0 +1,20 @@
+notices.channels.google\_calendar
+=================================
+
+.. automodule:: notices.channels.google_calendar
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      authorize
+      build_auth_url
+      exchange_code
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      GoogleCalendarChannel
+   

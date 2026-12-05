@@ -1,0 +1,34 @@
+notices.channels.base
+=====================
+
+.. automodule:: notices.channels.base
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      LinkMaker
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      http
+      is_real_send_allowed
+      no_links
+      run
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Channel
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      HttpError
+      Unsupported
+   

@@ -1,0 +1,19 @@
+notices.config
+==============
+
+.. automodule:: notices.config
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      config_path
+      load
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      ConfigError
+   

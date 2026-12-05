@@ -1,0 +1,43 @@
+notices.model
+=============
+
+.. automodule:: notices.model
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      URGENCIES
+      ACTION_KINDS
+      SENT
+      SCHEDULED
+      DEFERRED
+      RETRACTED
+      FAILED
+      HELD
+      ORPHANED
+      WITHDRAWING
+      EVENT_TYPES
+      FEATURES
+      EXPOSURES
+      DFLT_REMINDER_ACTIONS
+      FINGERPRINT_VERSION
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      aware
+      now_utc
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Action
+      Capabilities
+      Event
+      Notice
+      Receipt
+   

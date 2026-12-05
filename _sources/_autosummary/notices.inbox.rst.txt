@@ -1,0 +1,19 @@
+notices.inbox
+=============
+
+.. automodule:: notices.inbox
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      decode
+      encode
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      NtfyInbox
+   
