@@ -639,3 +639,27 @@ def test_the_ledger_lock_is_reentrant(tmp_path):
 def test_an_action_value_is_one_word():
     with pytest.raises(ValueError):
         Action("snooze", value="1 hour")
+
+
+def test_openloops_adapter_withdraws_a_pre_switch_push_once(monkeypatch):
+    from types import SimpleNamespace
+
+    from notices.channels.ntfy import NtfyChannel
+    from notices.openloops import OpenloopsDelivery
+
+    monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")  # the transport below is fake
+    http = FakeHttp()
+    phone = NtfyChannel("phone", topic="t", opener=http)
+    nf = Notifier(
+        {"default": ["phone"], "channels": {"phone": {"plugin": "ntfy"}}},
+        ledger={},
+        channels={"phone": phone},
+    )
+    d = OpenloopsDelivery(nf)
+    loop = SimpleNamespace(
+        id="loop-9", armed={"sequence_id": "loop-9"}, state="completed"
+    )
+    d.cancel(loop)
+    d.cancel(loop)
+    deletes = [r for r in http.requests if r["method"] == "DELETE"]
+    assert len(deletes) == 1 and deletes[0]["url"].endswith("/t/loop-9")
