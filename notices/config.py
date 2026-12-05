@@ -1,0 +1,73 @@
+"""Settings: channels, routes, intervals and the reply inbox, from one TOML file.
+
+The file is ``$NOTICES_HOME/config.toml`` (default ``~/.local/share/notices/config.toml``).
+Every part is optional; with no file at all, the default route is the ``ntfy`` channel
+with its topic from ``$NTFY_TOPIC``. An example::
+
+    default = ["phone"]
+
+    [channels.phone]
+    plugin = "ntfy"
+    topic = "keychain:my-ntfy-topic"       # a secret reference (see notices.secrets)
+
+    [channels.todo]
+    plugin = "apple_reminders"
+    list = "Loops"
+
+    [inbox]
+    topic = "keychain:my-notices-inbox"
+
+    [[routes]]
+    match = { kind = "errand" }
+    channels = ["todo"]
+    continue = true
+
+    [[routes]]
+    match = { urgency = ["high", "urgent"] }
+    channels = ["phone"]
+
+    [intervals.work]
+    times = ["09:00-18:00"]
+    weekdays = ["mon", "tue", "wed", "thu", "fri"]
+
+A host that owns its own settings (openloops, the desk) passes the same structure as a
+mapping (``settings=``) instead of a file.
+"""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+from typing import Any, Mapping
+
+from notices.ledger import data_dir
+
+DFLT_DEFAULT_ROUTE = ("ntfy",)
+SECTIONS = ("default", "channels", "routes", "intervals", "inbox")
+
+
+class ConfigError(ValueError):
+    """A settings file or mapping that cannot be used; raised before anything is sent."""
+
+
+def config_path() -> Path:
+    return data_dir() / "config.toml"
+
+
+def load(source: str | Path | Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """Settings as a plain dict with every section present."""
+    if source is None or isinstance(source, (str, Path)):
+        path = Path(source) if source else config_path()
+        raw = tomllib.loads(path.read_text()) if path.is_file() else {}
+    else:
+        raw = dict(source)
+    unknown = set(raw) - set(SECTIONS)
+    if unknown:
+        raise ConfigError(f"unknown settings sections {sorted(unknown)}; known: {SECTIONS}")
+    return {
+        "default": list(raw.get("default", DFLT_DEFAULT_ROUTE)),  # [] means: unmatched goes nowhere
+        "channels": dict(raw.get("channels") or {}),
+        "routes": list(raw.get("routes") or []),
+        "intervals": dict(raw.get("intervals") or {}),
+        "inbox": dict(raw.get("inbox") or {}),
+    }

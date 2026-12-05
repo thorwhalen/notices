@@ -1,0 +1,325 @@
+"""The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.
+
+A :class:`Notice` is what a caller wants someone to be told or reminded of. It is not the
+obligation itself: the obligation lives in the caller's system of record (openloops,
+for example), and a notice is its *projection* onto one or more channels. Field names
+follow JSCalendar (RFC 8984) where the two overlap (``title``, ``description``, ``due``,
+``keywords``-like ``tags``), and the delivery words follow Web Push / ntfy (``urgency``,
+a replace key that is the notice ``id``).
+
+A :class:`Receipt` is one projection: this notice, on this channel, with the channel's own
+handle, so a later update or retract can reach the copy. An :class:`Event` is something
+that came back from a channel (a Done tap, a completed reminder), shaped like a CloudEvent
+so ``source`` + ``id`` is its idempotency key.
+
+Everything here is plain data: frozen dataclasses with ``to_dict`` / ``from_dict`` that
+round-trip through JSON.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field, fields, replace
+from datetime import datetime, timedelta, timezone
+from typing import Any, Mapping
+
+#: The neutral urgency scale, lowest first. ntfy's five levels map one to one; a channel
+#: with fewer levels maps several onto one (see each plugin's ``URGENCY_MAP``).
+URGENCIES = ("min", "low", "normal", "high", "urgent")
+DFLT_URGENCY = "normal"
+
+#: The action kinds the facade understands. ``view`` opens ``Action.url``; the others come
+#: back as an :class:`Event` of the same ``type``.
+ACTION_KINDS = ("done", "snooze", "cancel", "view")
+
+#: Receipt statuses. ``deferred``: held by the facade until its time (the channel cannot
+#: schedule that far, or at all); ``held``: a real send refused under a test run;
+#: ``orphaned``: the channel is no longer configured, so the copy cannot be reached.
+SENT, SCHEDULED, DEFERRED, RETRACTED, FAILED, HELD, ORPHANED = (
+    "sent",
+    "scheduled",
+    "deferred",
+    "retracted",
+    "failed",
+    "held",
+    "orphaned",
+)
+LIVE_STATUSES = frozenset({SENT, SCHEDULED, DEFERRED})
+
+#: What an :class:`Event` can say: an action kind that comes back, or ``dismissed`` (the copy
+#: disappeared without a verdict, e.g. a deleted reminder or calendar event).
+EVENT_TYPES = ("done", "snooze", "cancel", "dismissed")
+
+#: The capability vocabulary. A plugin declares the subset it really implements.
+FEATURES = frozenset(
+    {
+        "schedule",  # the channel holds the notice until ``at`` (within ``horizon``)
+        "update",  # an existing copy can be changed in place
+        "retract",  # an existing copy can be withdrawn (deleted, cleared, marked done)
+        "reliable_retract",  # a retracted *scheduled* copy is guaranteed not to fire
+        "actions",  # buttons the person can tap (done / snooze / view)
+        "due",  # a deadline the channel shows natively
+        "urgency",  # more than one level of urgency
+        "lists",  # grouping into named lists / calendars
+        "readback",  # the channel can be polled for what the person did to a copy
+        "recurrence",  # the channel repeats natively (not used by the facade in v1)
+    }
+)
+
+#: How exposed a channel is. ``public``: a relay that anyone with the address can read
+#: (ntfy.sh); the facade redacts unless ``Notice.reveal``. ``private``: an account only the
+#: account holder reads (Apple Reminders via iCloud, a Slack DM). ``local``: never leaves the machine.
+EXPOSURES = ("public", "private", "local")
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def aware(when: datetime | str | None) -> datetime | None:
+    """An aware datetime from a datetime or ISO string; naive values are local time."""
+    if when is None:
+        return None
+    if isinstance(when, str):
+        when = datetime.fromisoformat(when)
+    if when.tzinfo is None:
+        when = when.astimezone()  # interpret as local wall time
+    return when
+
+
+def _iso(when: datetime | None) -> str | None:
+    return None if when is None else when.isoformat()
+
+
+@dataclass(frozen=True)
+class Action:
+    """A button on a notice. ``kind`` is one of :data:`ACTION_KINDS`.
+
+    ``value`` qualifies the action (a snooze length such as ``"1h"`` or ``"tomorrow"``);
+    ``url`` is the target of a ``view`` action.
+    """
+
+    kind: str
+    label: str = ""
+    value: str | None = None
+    url: str | None = None
+
+    def __post_init__(self):
+        if self.kind not in ACTION_KINDS:
+            raise ValueError(f"unknown action kind {self.kind!r}; one of {ACTION_KINDS}")
+        if self.kind == "view" and not self.url:
+            raise ValueError("a 'view' action needs a url")
+        if not self.label:
+            object.__setattr__(self, "label", _default_label(self))
+
+
+def _default_label(action: Action) -> str:
+    if action.kind == "snooze":
+        return f"Snooze {action.value}" if action.value else "Snooze"
+    return {"done": "Done", "cancel": "Drop", "view": "Open"}[action.kind]
+
+
+#: The actions a reminder gets when the caller names none (``Notice.reminder``).
+DFLT_REMINDER_ACTIONS = (Action("done"), Action("snooze", value="1h"), Action("snooze", value="tomorrow"))
+
+
+#: The notice fields a fingerprint covers, and the version of that list.
+FINGERPRINT_VERSION = 1
+FINGERPRINT_FIELDS = (
+    "title", "description", "at", "due", "urgency", "kind", "project",
+    "tags", "url", "actions", "duration_min", "reveal", "native",
+)
+
+
+@dataclass(frozen=True)
+class Notice:
+    """What to tell someone, and when. ``id`` is the caller's stable key (a loop id).
+
+    Sending a notice with the same ``id`` again is idempotent when nothing changed, and an
+    update of every copy when something did. ``at`` is when it should reach the person
+    (``None``: now); ``due`` is a deadline, shown natively by channels that have one.
+    ``kind``, ``project`` and ``tags`` are what routing rules match on. ``reveal=False``
+    keeps the title and text off public relays (only "a reminder is due" goes out).
+    ``native`` carries per-channel parameters by plugin name, passed through untranslated.
+    """
+
+    id: str
+    title: str
+    description: str = ""
+    at: datetime | None = None
+    due: datetime | None = None
+    urgency: str = DFLT_URGENCY
+    kind: str | None = None
+    project: str | None = None
+    tags: tuple[str, ...] = ()
+    url: str | None = None
+    actions: tuple[Action, ...] = ()
+    duration_min: int | None = None
+    reveal: bool = False
+    native: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    meta: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        if not self.id or not str(self.id).strip():
+            raise ValueError("a notice needs a non-empty id (the caller's stable key)")
+        if self.urgency not in URGENCIES:
+            raise ValueError(f"unknown urgency {self.urgency!r}; one of {URGENCIES}")
+        object.__setattr__(self, "at", aware(self.at))
+        object.__setattr__(self, "due", aware(self.due))
+        object.__setattr__(self, "tags", tuple(self.tags))
+        object.__setattr__(
+            self,
+            "actions",
+            tuple(a if isinstance(a, Action) else Action(**a) for a in self.actions),
+        )
+
+    @classmethod
+    def reminder(cls, id: str, title: str, **kwargs) -> "Notice":
+        """A notice with the default Done / Snooze actions and ``kind='reminder'``."""
+        kwargs.setdefault("actions", DFLT_REMINDER_ACTIONS)
+        kwargs.setdefault("kind", "reminder")
+        return cls(id=id, title=title, **kwargs)
+
+    def redacted(self) -> "Notice":
+        """The copy a public relay may carry: nothing that says what it is about.
+
+        Title, text, link, tags, kind, project, ``view`` actions and ``meta`` are removed;
+        the urgency and the Done / Snooze actions stay (their links are opaque tokens).
+        """
+        replies = tuple(a for a in self.actions if a.kind != "view")
+        title = "A reminder is due" if replies else "Something needs your attention"
+        return replace(
+            self, title=title, description="", url=None, tags=(), kind=None, project=None, actions=replies, meta={}
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["at"], d["due"] = _iso(self.at), _iso(self.due)
+        d["tags"] = list(self.tags)
+        d["actions"] = [asdict(a) for a in self.actions]
+        d["native"], d["meta"] = dict(self.native), dict(self.meta)
+        return d
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> "Notice":
+        known = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in d.items() if k in known})
+
+    def fingerprint(self) -> str:
+        """A hash of what a channel would show, so a re-send can tell "same" from "changed".
+
+        Only the fields in :data:`FINGERPRINT_FIELDS` count (``meta`` does not), times are
+        compared as UTC instants, and the list is versioned: a field added in a later
+        release joins it only with a new version, so stored fingerprints stay valid.
+        """
+        import hashlib
+        import json
+
+        d = self.to_dict()
+        for key in ("at", "due"):
+            when = getattr(self, key)
+            d[key] = None if when is None else when.astimezone(timezone.utc).isoformat()
+        blob = json.dumps([FINGERPRINT_VERSION, {k: d[k] for k in FINGERPRINT_FIELDS}], sort_keys=True, default=str)
+        return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+
+@dataclass(frozen=True)
+class Capabilities:
+    """What a channel really does: a subset of :data:`FEATURES`, plus its limits."""
+
+    features: frozenset[str] = frozenset()
+    horizon: timedelta | None = None  # how far ahead ``schedule`` reaches; None: no limit
+    min_lead: timedelta = timedelta(0)  # closer than this, ``schedule`` is refused: send now
+    exposure: str = "private"
+    max_actions: int | None = None
+
+    def __post_init__(self):
+        unknown = set(self.features) - FEATURES
+        if unknown:
+            raise ValueError(f"unknown features {sorted(unknown)}; vocabulary: {sorted(FEATURES)}")
+        if self.exposure not in EXPOSURES:
+            raise ValueError(f"exposure must be one of {EXPOSURES}")
+        object.__setattr__(self, "features", frozenset(self.features))
+
+    def __contains__(self, feature: str) -> bool:
+        return feature in self.features
+
+    def can_schedule(self, at: datetime, now: datetime) -> bool:
+        if "schedule" not in self.features:
+            return False
+        return self.horizon is None or at - now <= self.horizon
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "features": sorted(self.features),
+            "horizon_s": None if self.horizon is None else int(self.horizon.total_seconds()),
+            "exposure": self.exposure,
+            "max_actions": self.max_actions,
+        }
+
+
+@dataclass(frozen=True)
+class Receipt:
+    """One projection of a notice onto one channel."""
+
+    notice_id: str
+    channel: str
+    status: str
+    handle: str | None = None  # the channel's own id for the copy
+    at: str | None = None  # ISO time it was sent or is scheduled for
+    fingerprint: str | None = None
+    notes: tuple[str, ...] = ()  # drops, coercions, warnings: never silent
+    error: str | None = None
+    attempts: int = 0  # failed tries at sending a deferred copy
+    raw: Mapping[str, Any] = field(default_factory=dict)
+
+    @property
+    def live(self) -> bool:
+        return self.status in LIVE_STATUSES
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["notes"], d["raw"] = list(self.notes), dict(self.raw)
+        return d
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> "Receipt":
+        d = dict(d)
+        d["notes"] = tuple(d.get("notes", ()))
+        return cls(**{k: v for k, v in d.items() if k in {f.name for f in fields(cls)}})
+
+
+@dataclass(frozen=True)
+class Event:
+    """Something a person did to a copy, shaped like a CloudEvent (``source`` + ``id`` unique).
+
+    ``type`` is an action kind (``done``, ``snooze``, ``cancel``) or ``dismissed`` (the copy
+    disappeared without a verdict). ``subject`` is the notice id. ``data`` carries the
+    action's value (``{"value": "1h"}`` for a snooze).
+    """
+
+    id: str
+    source: str
+    type: str
+    subject: str
+    time: str
+    data: Mapping[str, Any] = field(default_factory=dict)
+
+    @property
+    def key(self) -> str:
+        return f"{self.source}:{self.id}"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {**asdict(self), "data": dict(self.data)}
+
+    def to_cloudevent(self, *, type_prefix: str = "notice.") -> dict[str, Any]:
+        """The CloudEvents 1.0 JSON form."""
+        return {
+            "specversion": "1.0",
+            "id": self.id,
+            "source": self.source,
+            "type": f"{type_prefix}{self.type}",
+            "subject": self.subject,
+            "time": self.time,
+            "datacontenttype": "application/json",
+            "data": dict(self.data),
+        }

@@ -1,0 +1,415 @@
+"""The facade's promises, tested through the recording channel and small fakes."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from notices import Notice, Notifier
+from notices.channels.base import Channel, Unsupported
+from notices.channels.recording import RecordingChannel
+from notices.config import ConfigError, load
+from notices.inbox import NtfyInbox, decode, encode
+from notices.model import Action, Capabilities, Receipt
+from notices.testing import ChannelContract, FakeHttp
+
+T0 = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+
+
+class Clock:
+    def __init__(self, t=T0):
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+class SendOnly(Channel):
+    """A channel with no update, no retract, no schedule: forces the fallback paths."""
+
+    plugin = "sendonly"
+    real = False
+    capabilities = Capabilities(features=frozenset(), exposure="public")
+
+    def __init__(self, name=None, **s):
+        super().__init__(name, **s)
+        self.sent = []
+
+    def send(self, notice, *, at=None, links=None):
+        self.sent.append(notice)
+        return self.receipt(notice, handle=f"h{len(self.sent)}")
+
+
+class Short(RecordingChannel):
+    """Schedules, but only an hour ahead."""
+
+    capabilities = Capabilities(
+        features=RecordingChannel.capabilities.features, horizon=timedelta(hours=1), exposure="local"
+    )
+
+
+class Boom(RecordingChannel):
+    def send(self, notice, *, at=None, links=None):
+        raise RuntimeError("service down")
+
+
+def make(clock=None, **channels):
+    channels = channels or {"rec": RecordingChannel("rec")}
+    return Notifier(
+        {"default": list(channels)}, ledger={}, channels=channels, clock=clock or Clock()
+    )
+
+
+def test_resend_is_idempotent_and_change_updates_in_place():
+    rec = RecordingChannel("rec")
+    nf = make(rec=rec)
+    n = Notice("a", "first")
+    nf.send(n)
+    nf.send(n)
+    assert [o["op"] for o in rec.outbox] == ["send"]
+    nf.send(replace(n, title="second"))
+    assert [o["op"] for o in rec.outbox] == ["send", "update"]
+    assert rec.outbox[1]["handle"] == rec.outbox[0]["handle"]
+
+
+def test_change_without_update_capability_replaces_and_notes():
+    so = SendOnly("so")
+    nf = make(so=so)
+    nf.send(Notice("a", "first", reveal=True))
+    (r,) = nf.send(Notice("a", "second", reveal=True))
+    assert len(so.sent) == 2 and r.status == "sent"
+    assert any("cannot withdraw" in note for note in r.notes)
+
+
+def test_public_relay_gets_redacted_copy_unless_reveal():
+    so = SendOnly("so")
+    nf = make(so=so)
+    (r,) = nf.send(Notice("a", "Call Dr Smith about results"))
+    assert "Smith" not in so.sent[0].title
+    assert any("withheld" in note for note in r.notes)
+    nf.send(Notice("b", "Buy milk", reveal=True))
+    assert so.sent[1].title == "Buy milk"
+
+
+def test_dropped_actions_are_noted_not_silent():
+    nf = make(so=SendOnly("so"))
+    (r,) = nf.send(Notice.reminder("a", "x"))
+    assert any("action(s) dropped" in note for note in r.notes)
+
+
+def test_schedule_within_horizon_else_defer_then_tick():
+    clock = Clock()
+    short = Short("short")
+    nf = make(clock, short=short)
+    (r1,) = nf.send(Notice("soon", "soon", at=T0 + timedelta(minutes=30)))
+    assert r1.status == "scheduled" and short.outbox[0]["at"] is not None
+    (r2,) = nf.send(Notice("later", "later", at=T0 + timedelta(hours=5)))
+    assert r2.status == "deferred" and len(short.outbox) == 1
+    assert nf.tick() == []  # still too far
+    clock.t = T0 + timedelta(hours=4, minutes=30)  # now within the 1 h horizon
+    (r3,) = nf.tick()
+    assert r3.status == "scheduled" and len(short.outbox) == 2
+
+
+def test_deferred_on_a_channel_that_cannot_schedule_sends_at_time():
+    clock = Clock()
+    so = SendOnly("so")
+    nf = make(clock, so=so)
+    (r,) = nf.send(Notice("x", "x", at=T0 + timedelta(minutes=5), reveal=True))
+    assert r.status == "deferred" and so.sent == []
+    clock.t = T0 + timedelta(minutes=6)
+    (r2,) = nf.tick()
+    assert r2.status == "sent" and len(so.sent) == 1
+    assert nf.tick() == []
+
+
+def test_retract_reaches_every_copy_and_deferred_ones():
+    clock = Clock()
+    rec, so = RecordingChannel("rec"), SendOnly("so")
+    nf = make(clock, rec=rec, so=so)
+    nf.send(Notice("a", "x", at=T0 + timedelta(minutes=5)))
+    out = {r.channel: r for r in nf.retract("a")}
+    assert out["rec"].status == "retracted" and out["so"].status == "retracted"
+    clock.t = T0 + timedelta(hours=1)
+    assert nf.tick() == []  # the deferred copy was withdrawn
+    assert rec.outbox[-1]["op"] == "retract"
+
+
+def test_channel_failure_is_a_failed_receipt():
+    nf = make(boom=Boom("boom"))
+    (r,) = nf.send(Notice("a", "x"))
+    assert r.status == "failed" and "service down" in r.error
+
+
+def test_real_channel_is_held_under_test():
+    class Real(RecordingChannel):
+        real = True
+
+    ch = Real("real")
+    nf = make(real=ch)
+    (r,) = nf.send(Notice("a", "x"))
+    assert r.status == "held" and ch.outbox == []
+
+
+def test_routing_rules_and_fanout():
+    rec, so = RecordingChannel("rec"), SendOnly("so")
+    nf = Notifier(
+        {
+            "default": ["so"],
+            "routes": [
+                {"match": {"kind": "errand"}, "channels": ["rec"], "continue": True},
+                {"match": {"urgency": ["high", "urgent"]}, "channels": ["so"]},
+            ],
+        },
+        ledger={},
+        channels={"rec": rec, "so": so},
+        clock=Clock(),
+    )
+    receipts = nf.send(Notice("a", "milk", kind="errand", urgency="high", reveal=True))
+    assert sorted(r.channel for r in receipts) == ["rec", "so"]
+    assert [r.channel for r in nf.send(Notice("b", "fyi", reveal=True))] == ["so"]
+
+
+def test_a_change_reaches_copies_on_channels_no_longer_routed():
+    rec, so = RecordingChannel("rec"), SendOnly("so")
+    nf = make(rec=rec, so=so)
+    nf.send(Notice("a", "x", reveal=True), channels=["rec", "so"])
+    receipts = nf.send(Notice("a", "y", reveal=True), channels=["rec"])
+    assert sorted(r.channel for r in receipts) == ["rec", "so"]
+
+
+def test_poll_reads_back_and_deduplicates():
+    rec = RecordingChannel("rec")
+    nf = make(rec=rec)
+    nf.send(Notice.reminder("a", "x"))
+    rec.act("a", "snooze", "1h")
+    (event,) = nf.poll()
+    assert (event.type, event.subject, event.data) == ("snooze", "a", {"value": "1h"})
+    assert nf.poll() == []
+    assert event.to_cloudevent()["type"] == "notice.snooze"
+
+
+def test_inbox_round_trip_through_fake_ntfy():
+    line = encode("done", "loop-1")
+    assert decode(line) == ("done", "loop-1", None)
+    assert decode("someone else's message") is None
+    fake = FakeHttp(
+        [
+            (
+                200,
+                "\n".join(
+                    [
+                        '{"id":"m1","time":1796466155,"event":"message","message":"notices done loop-1"}',
+                        '{"id":"m2","time":1796466156,"event":"message","message":"hello"}',
+                        '{"id":"m3","time":1796466157,"event":"message","message":"notices snooze loop-1 1h"}',
+                    ]
+                ),
+            )
+        ]
+    )
+    inbox = NtfyInbox("secret-topic", opener=fake)
+    assert "secret-topic/publish?message=notices+done+loop-1" in inbox.link("loop-1", "done")
+    events, cursor = inbox.poll()
+    assert [(e.type, e.data) for e in events] == [("done", {}), ("snooze", {"value": "1h"})]
+    assert cursor == "m3" and "since=all" in fake.requests[0]["url"]
+
+
+def test_actions_carry_inbox_links():
+    rec = RecordingChannel("rec")
+
+    class Inbox:
+        def link(self, nid, kind, value=None):
+            return f"https://x/{nid}/{kind}/{value}"
+
+        def poll(self, cursor=None):
+            return [], cursor
+
+    nf = Notifier({"default": ["rec"]}, ledger={}, channels={"rec": rec}, inbox=Inbox(), clock=Clock())
+    nf.send(Notice.reminder("a", "x"))
+    urls = [url for _, url in rec.outbox[0]["buttons"]]
+    assert len(urls) == 3 and urls[0].endswith("/done/None")
+    assert "/a/" not in urls[0]  # the notice id never travels: the link carries an opaque token
+
+
+def test_config_rejects_unknown_sections_and_unknown_channels():
+    with pytest.raises(ConfigError):
+        load({"chanels": {}})
+    nf = Notifier({"default": ["nope"]}, ledger={}, clock=Clock())
+    with pytest.raises(LookupError):
+        nf.send(Notice("a", "x"))
+
+
+def test_notice_validation_and_round_trip():
+    with pytest.raises(ValueError):
+        Notice("a", "x", urgency="extreme")
+    with pytest.raises(ValueError):
+        Action("view")
+    n = Notice.reminder("a", "x", at=T0, tags=("t",))
+    assert Notice.from_dict(n.to_dict()) == n
+    assert Receipt.from_dict(Receipt("a", "c", "sent", notes=("n",)).to_dict()).notes == ("n",)
+
+
+def test_unsupported_default_operations():
+    ch = SendOnly("so")
+    with pytest.raises(Unsupported):
+        ch.update(None, Notice("a", "x"))
+
+
+class TestRecordingContract(ChannelContract):
+    def make_channel(self):
+        return RecordingChannel("rec")
+
+
+# --- regressions from the adversarial review -------------------------------------------
+
+
+def test_ids_that_sanitize_alike_never_share_a_ledger_file(tmp_path):
+    from notices.ledger import JsonFiles
+
+    store = JsonFiles(tmp_path)
+    store["a/b"], store["a_b"] = {"v": 1}, {"v": 2}
+    assert store["a/b"] == {"v": 1} and store["a_b"] == {"v": 2} and len(store) == 2
+    rec = RecordingChannel("rec")
+    nf = Notifier({"default": ["rec"]}, ledger=JsonFiles(tmp_path / "l"), channels={"rec": rec}, clock=Clock())
+    nf.send(Notice("owner/repo#12", "x"))
+    assert nf.plan(Notice("owner_repo_12", "x"))[0]["op"] == "now"
+    assert nf.retract("owner_repo_12") == []
+
+
+def test_redaction_leaves_nothing_identifying():
+    n = Notice.reminder(
+        "owner/_private#12", "Call the lawyer", description="divorce", tags=("legal",), kind="errand",
+        project="family", url="https://example.com/private",
+        actions=(Action("done"), Action("view", url="https://example.com/x")),
+    ).redacted()
+    blob = str(n.to_dict())
+    for word in ("lawyer", "divorce", "legal", "errand", "family", "example.com"):
+        assert word not in blob
+    assert [a.kind for a in n.actions] == ["done"]
+
+
+def test_forged_or_stale_inbox_lines_are_ignored():
+    rec = RecordingChannel("rec")
+
+    class Inbox:
+        lines: list = []
+
+        def link(self, ref, kind, value=None):
+            return f"https://x/{ref}/{kind}"
+
+        def poll(self, cursor=None):
+            from notices.model import Event
+
+            return [Event(str(i), "test-inbox", k, ref, T0.isoformat()) for i, (k, ref) in enumerate(self.lines)], cursor
+
+    inbox = Inbox()
+    nf = Notifier({"default": ["rec"]}, ledger={}, channels={"rec": rec}, inbox=inbox, clock=Clock())
+    nf.send(Notice.reminder("a", "x"))
+    token = rec.outbox[0]["buttons"][0][1].split("/")[3]
+    inbox.lines = [("done", "a"), ("done", "made-up-token"), ("cancel", token), ("done", token)]
+    events = nf.poll()
+    assert [(e.type, e.subject) for e in events] == [("done", "a")]  # only the real token, offered action
+    assert len(nf.errors) == 3
+    nf.retract("a")
+    inbox.lines = [("snooze", token)]
+    assert nf.poll() == []  # no live copy any more
+
+
+def test_poll_without_commit_returns_again_until_acked():
+    rec = RecordingChannel("rec")
+    nf = make(rec=rec)
+    nf.send(Notice.reminder("a", "x"))
+    rec.act("a", "done")
+    first = nf.poll(commit=False)
+    rec._pending = list(first)  # the channel reports the same completion again
+    assert [e.key for e in nf.poll(commit=False)] == [e.key for e in first]
+    nf.ack(first)
+    rec._pending = list(first)
+    assert nf.poll() == []
+
+
+def test_a_held_send_never_overwrites_a_live_real_copy(monkeypatch):
+    class Real(RecordingChannel):
+        real = True
+
+    ch, ledger = Real("real"), {}
+    monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")
+    nf = Notifier({"default": ["real"]}, ledger=ledger, channels={"real": ch}, clock=Clock())
+    nf.send(Notice("a", "x"))
+    monkeypatch.delenv("NOTICES_ALLOW_UNDER_TEST")
+    (held,) = nf.send(Notice("a", "changed"))
+    assert held.status == "held" and nf.ledger.receipts("a")["real"].status == "sent"
+    assert nf.retract("a")[0].status == "held" and nf.ledger.receipts("a")["real"].status == "sent"
+
+
+def test_a_failed_deferred_send_is_retried_then_given_up():
+    clock = Clock()
+
+    class Flaky(SendOnly):
+        fails = 1
+
+        def send(self, notice, *, at=None, links=None):
+            if self.fails:
+                self.fails -= 1
+                raise RuntimeError("blip")
+            return super().send(notice, at=at, links=links)
+
+    ch = Flaky("f")
+    nf = make(clock, f=ch)
+    nf.send(Notice("a", "x", at=T0 + timedelta(minutes=5), reveal=True))
+    clock.t = T0 + timedelta(minutes=6)
+    nf.tick()
+    r = nf.ledger.receipts("a")["f"]
+    assert r.status == "deferred" and r.attempts == 1 and "blip" in r.error
+    (sent,) = nf.tick()
+    assert sent.status == "sent" and len(ch.sent) == 1
+
+
+def test_a_removed_channel_never_stops_tick_or_poll():
+    clock = Clock()
+    rec = RecordingChannel("rec")
+    nf = make(clock, rec=rec, so=SendOnly("so"))
+    nf.send(Notice("a", "x", at=T0 + timedelta(minutes=5), reveal=True), channels=["so"])
+    nf.send(Notice.reminder("b", "y"), channels=["rec"])
+    nf2 = Notifier({"default": ["rec"]}, ledger=nf.ledger, channels={"rec": rec}, clock=clock)
+    clock.t = T0 + timedelta(hours=1)
+    (orphan,) = nf2.tick()
+    assert orphan.status == "orphaned"
+    rec.act("b", "done")
+    assert [e.subject for e in nf2.poll()] == ["b"]
+
+
+def test_a_change_invisible_on_a_public_relay_does_not_push_again():
+    so = SendOnly("so")
+    nf = make(so=so)
+    nf.send(Notice("a", "secret one", description="v1"))
+    (r,) = nf.send(Notice("a", "secret one", description="v2"))
+    assert len(so.sent) == 1 and r.status == "sent"
+
+
+def test_fingerprint_ignores_time_zone_spelling_and_meta():
+    from zoneinfo import ZoneInfo
+
+    utc = Notice("a", "x", at=T0)
+    paris = Notice("a", "x", at=T0.astimezone(ZoneInfo("Europe/Paris")), meta={"trace": 1})
+    assert utc.fingerprint() == paris.fingerprint()
+
+
+def test_routes_are_judged_when_the_notice_arrives():
+    rec, so = RecordingChannel("rec"), SendOnly("so")
+    settings = {
+        "default": ["so"],
+        "routes": [{"match": {}, "channels": ["rec"], "during": "weekend"}],
+        "intervals": {"weekend": {"weekdays": ["sat", "sun"], "tz": "UTC"}},
+    }
+    nf = Notifier(settings, ledger={}, channels={"rec": rec, "so": so}, clock=Clock())  # T0 is a Saturday
+    monday = datetime(2026, 12, 7, 9, 0, tzinfo=timezone.utc)
+    assert nf.route(Notice("a", "x")) == ["rec"]
+    assert nf.route(Notice("b", "x", at=monday)) == ["so"]
+
+
+def test_empty_default_route_means_unmatched_goes_nowhere():
+    assert load({"default": []})["default"] == []
+    assert load({})["default"] == ["ntfy"]

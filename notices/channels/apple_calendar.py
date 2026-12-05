@@ -1,0 +1,150 @@
+"""Apple Calendar channel (macOS, through AppleScript; iCloud carries it to the phone).
+
+A notice becomes an event in one calendar (setting ``calendar``, default ``"notices"``,
+created if missing): summary is the title, it starts at ``at`` (else ``due``, else now)
+and lasts ``notice.duration_min`` minutes, with one display alarm at the start. The
+description ends with ``notices:<notice id>``; the handle is the event ``uid``. A calendar
+has no completion state, so there is no read-back in v1.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any, Callable
+
+from notices.channels import base
+from notices.channels._osascript import date_lines, hint_for, on_macos, osascript, quote
+from notices.channels.base import Channel, no_links
+from notices.model import Capabilities, Notice, Receipt, now_utc
+
+DFLT_CALENDAR = "notices"
+DFLT_DURATION_MIN = 15
+ID_PREFIX = "notices:"
+
+
+class AppleCalendarChannel(Channel):
+    """Calendar on this Mac. Settings: ``calendar``. ``run`` is the test seam."""
+
+    plugin = "apple_calendar"
+    real = True
+    capabilities = Capabilities(
+        features=frozenset({"schedule", "update", "retract", "reliable_retract", "due", "lists"}),
+        exposure="private",
+    )
+
+    def __init__(self, name: str | None = None, *, run: Callable = base.run, **settings: Any):
+        super().__init__(name, **settings)
+        self._run = run
+
+    @property
+    def calendar_name(self) -> str:
+        return str(self.settings.get("calendar") or DFLT_CALENDAR)
+
+    def _osa(self, script: str) -> str:
+        return osascript(script, run=self._run)
+
+    def send(self, notice: Notice, *, at=None, links=no_links) -> Receipt:
+        handle = self._osa(send_script(notice, at=at, calendar=self.calendar_name))
+        return self.receipt(notice, handle=handle, notes=_notes(notice))
+
+    def update(self, receipt: Receipt, notice: Notice, *, at=None, links=no_links) -> Receipt:
+        self._osa(update_script(receipt.handle, notice, at=at, calendar=self.calendar_name))
+        return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
+
+    def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
+        self._osa(retract_script(receipt.handle, calendar=self.calendar_name))
+        return receipt
+
+    def check(self) -> dict[str, Any]:
+        if not on_macos():
+            return {"ok": False, "detail": "not macOS"}
+        try:
+            n = self._osa('tell application "Calendar" to return count of calendars')
+        except Exception as e:  # noqa: BLE001 - check never raises
+            return {"ok": False, "detail": hint_for(e)}
+        return {
+            "ok": True,
+            "detail": f"Calendar readable ({n} calendars); {self.calendar_name!r} is created on first send. "
+            "The first run may show a macOS Automation permission prompt.",
+        }
+
+
+def times(notice: Notice, *, at=None):
+    """``(start, end)``: ``at``, else ``due``, else now; plus the duration."""
+    start = at or notice.at or notice.due or now_utc()
+    return start, start + timedelta(minutes=notice.duration_min or DFLT_DURATION_MIN)
+
+
+def description_text(notice: Notice) -> str:
+    lines = [notice.description] if notice.description else []
+    lines.append(f"{ID_PREFIX}{notice.id}")
+    return "\n".join(lines)
+
+
+def _ensure_calendar(calendar: str) -> list[str]:
+    return [
+        f"  set cn to {quote(calendar)}",
+        "  if not (exists calendar cn) then make new calendar with properties {name:cn}",
+    ]
+
+
+def send_script(notice: Notice, *, at=None, calendar: str = DFLT_CALENDAR) -> str:
+    start, end = times(notice, at=at)
+    props = f"summary:{quote(notice.title)}, start date:startD, end date:endD, description:{quote(description_text(notice))}"
+    if notice.url:
+        props += f", url:{quote(notice.url)}"
+    return "\n".join(
+        [
+            date_lines("startD", start),
+            date_lines("endD", end),
+            'tell application "Calendar"',
+            *_ensure_calendar(calendar),
+            f"  set e to make new event at end of events of calendar cn with properties {{{props}}}",
+            "  tell e to make new display alarm at end of display alarms with properties {trigger interval:0}",
+            "  return uid of e",
+            "end tell",
+        ]
+    )
+
+
+def _find_event(handle: str | None, calendar: str) -> list[str]:
+    return [
+        f"  set e to first event of calendar {quote(calendar)} whose uid is {quote(handle)}",
+    ]
+
+
+def update_script(handle: str | None, notice: Notice, *, at=None, calendar: str = DFLT_CALENDAR) -> str:
+    start, end = times(notice, at=at)
+    return "\n".join(
+        [
+            date_lines("startD", start),
+            date_lines("endD", end),
+            'tell application "Calendar"',
+            *_find_event(handle, calendar),
+            f"  set summary of e to {quote(notice.title)}",
+            f"  set description of e to {quote(description_text(notice))}",
+            "  set start date of e to startD",
+            "  set end date of e to endD",
+            f"  set url of e to {quote(notice.url) if notice.url else 'missing value'}",
+            "  return uid of e",
+            "end tell",
+        ]
+    )
+
+
+def retract_script(handle: str | None, *, calendar: str = DFLT_CALENDAR) -> str:
+    return "\n".join(
+        [
+            'tell application "Calendar"',
+            *_find_event(handle, calendar),
+            "  delete e",
+            "end tell",
+            'return "ok"',
+        ]
+    )
+
+
+def _notes(notice: Notice) -> list[str]:
+    if notice.actions:
+        return ["actions dropped: Calendar has no buttons (the event's alarm is the reminder)"]
+    return []

@@ -1,0 +1,210 @@
+"""Slack channel: a message in a channel or a DM, with link buttons, via the Web API.
+
+Setup for one person (about five minutes):
+
+1. Create a Slack app in your workspace (api.slack.com/apps, "From scratch").
+2. Under *OAuth & Permissions* add the bot scopes ``chat:write`` and ``im:write``
+   (``im:write`` is only needed to open a DM from a user id).
+3. Install the app to the workspace and copy the *Bot User OAuth Token* (``xoxb-...``).
+4. Keep the token where :mod:`notices.secrets` can find it, e.g. ``export SLACK_BOT_TOKEN=...``
+   or ``token = "keychain:slack-bot-token"`` in the channel settings.
+5. Set ``to`` to a channel id (``C...``; invite the bot to that channel first) or to your
+   own member id (``U...``), which is opened as a DM with the bot.
+
+Settings: ``token`` (secret reference, default ``env:SLACK_BOT_TOKEN``), ``to`` (required),
+``opener`` (test seam for the HTTP transport).
+
+Buttons are URL buttons: tapping one opens the reply link (and so puts an event in the
+reply inbox), with no public endpoint and no Socket Mode. Slack answers HTTP 200 with
+``{"ok": false, "error": ...}`` on failure; that is raised as ``RuntimeError`` so the
+facade records a failed receipt.
+
+A handle is ``"<channel>:<ts>"`` for a posted message and ``"<channel>:sched:<id>"`` for a
+message Slack is holding (``chat.scheduleMessage``, up to 120 days ahead). Scheduled
+messages carry no ``metadata`` because Slack does not post them if they do.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import timedelta
+from typing import Any
+
+from notices import secrets
+from notices.channels.base import Channel, LinkMaker, http, no_links
+from notices.model import Capabilities, Notice, Receipt
+
+API = "https://slack.com/api/"
+DFLT_TOKEN_REF = "env:SLACK_BOT_TOKEN"
+HORIZON = timedelta(days=120)
+MAX_ACTIONS = 5
+BUTTON_LABEL_MAX = 75  # Slack's limit for plain_text button labels
+SCHEDULED_TAG = "sched"
+METADATA_EVENT_TYPE = "notices_notice"
+#: Urgency levels that get a marker; none of them pings anyone.
+URGENCY_PREFIX = {"high": ":exclamation: ", "urgent": ":rotating_light: "}
+DONE_MARK = ":white_check_mark:"
+
+
+def _escape(text: str) -> str:
+    """Slack mrkdwn escaping: ``&``, ``<``, ``>`` only (so no accidental ``<!channel>``)."""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _encode_handle(channel: str, ts: str | None = None, scheduled_id: str | None = None) -> str:
+    return f"{channel}:{SCHEDULED_TAG}:{scheduled_id}" if scheduled_id else f"{channel}:{ts}"
+
+
+def _decode_handle(handle: str) -> tuple[str, str, bool]:
+    """``(channel, ts_or_scheduled_id, is_scheduled)``.
+
+    >>> _decode_handle("C1:1700000000.000100")
+    ('C1', '1700000000.000100', False)
+    >>> _decode_handle("C1:sched:Q9")
+    ('C1', 'Q9', True)
+    """
+    channel, _, rest = handle.partition(":")
+    if rest.startswith(SCHEDULED_TAG + ":"):
+        return channel, rest[len(SCHEDULED_TAG) + 1 :], True
+    return channel, rest, False
+
+
+class SlackChannel(Channel):
+    """Posts, edits, schedules and withdraws Slack messages for one person."""
+
+    plugin = "slack"
+    real = True
+    capabilities = Capabilities(
+        features=frozenset({"schedule", "update", "retract", "reliable_retract", "actions", "urgency"}),
+        horizon=HORIZON,
+        exposure="private",
+        max_actions=MAX_ACTIONS,
+    )
+
+    def __init__(self, name: str | None = None, **settings: Any):
+        super().__init__(name, **settings)
+        self._dm_cache: dict[str, str] = {}
+
+    # --- transport ---------------------------------------------------------------------
+    def _token(self) -> str:
+        return secrets.resolve(self.settings.get("token", DFLT_TOKEN_REF), what="Slack bot token")
+
+    def _call(self, method: str, **payload: Any) -> dict[str, Any]:
+        _, body = http(
+            "POST",
+            API + method,
+            data=json.dumps(payload).encode(),
+            headers={
+                "Authorization": f"Bearer {self._token()}",
+                "Content-Type": "application/json; charset=utf-8",
+            },
+            opener=self.settings.get("opener"),
+        )
+        result = json.loads(body or b"{}")
+        if not result.get("ok"):
+            raise RuntimeError(f"slack {method}: {result.get('error', 'unknown error')}")
+        return result
+
+    def _target(self) -> str:
+        to = self.settings.get("to")
+        if not to:
+            raise ValueError("slack: set `to` (a channel id, or your member id U...)")
+        if to.startswith("U") or to.startswith("W"):
+            if to not in self._dm_cache:
+                self._dm_cache[to] = self._call("conversations.open", users=to)["channel"]["id"]
+            return self._dm_cache[to]
+        return to
+
+    # --- rendering ---------------------------------------------------------------------
+    def _render(self, notice: Notice, links: LinkMaker) -> tuple[str, list[dict], list[str]]:
+        """``(fallback_text, blocks, notes)`` for a notice."""
+        prefix = URGENCY_PREFIX.get(notice.urgency, "")
+        lines = [f"{prefix}*{_escape(notice.title)}*"]
+        if notice.description:
+            lines.append(_escape(notice.description))
+        if notice.due:
+            lines.append(f"Due {notice.due.strftime('%a %d %b %H:%M')}")
+        if notice.url:
+            lines.append(f"<{notice.url}|Open>")
+        blocks: list[dict] = [{"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(lines)}}]
+        buttons, notes = self.action_buttons(notice, links, limit=MAX_ACTIONS)
+        if buttons:
+            blocks.append(
+                {
+                    "type": "actions",
+                    "elements": [
+                        {
+                            "type": "button",
+                            "text": {"type": "plain_text", "text": action.label[:BUTTON_LABEL_MAX]},
+                            "url": url,
+                            "action_id": f"notices_{action.kind}_{i}",
+                        }
+                        for i, (action, url) in enumerate(buttons)
+                    ],
+                }
+            )
+        return f"{prefix}{notice.title}", blocks, notes
+
+    # --- operations --------------------------------------------------------------------
+    def send(self, notice: Notice, *, at=None, links: LinkMaker = no_links) -> Receipt:
+        text, blocks, notes = self._render(notice, links)
+        channel = self._target()
+        if at is not None:
+            got = self._call(
+                "chat.scheduleMessage",
+                channel=channel,
+                post_at=int(at.timestamp()),
+                text=text,
+                blocks=blocks,
+            )
+            handle = _encode_handle(channel, scheduled_id=got["scheduled_message_id"])
+        else:
+            got = self._call(
+                "chat.postMessage",
+                channel=channel,
+                text=text,
+                blocks=blocks,
+                metadata={"event_type": METADATA_EVENT_TYPE, "event_payload": {"notice_id": notice.id}},
+            )
+            handle = _encode_handle(got.get("channel", channel), ts=got["ts"])
+        return self.receipt(notice, handle=handle, notes=notes, raw={**got, "title": notice.title})
+
+    def update(self, receipt: Receipt, notice: Notice, *, at=None, links: LinkMaker = no_links) -> Receipt:
+        channel, ident, scheduled = _decode_handle(receipt.handle or "")
+        if scheduled:
+            self._call("chat.deleteScheduledMessage", channel=channel, scheduled_message_id=ident)
+            return self.send(notice, at=at, links=links)
+        text, blocks, notes = self._render(notice, links)
+        got = self._call("chat.update", channel=channel, ts=ident, text=text, blocks=blocks)
+        return self.receipt(notice, handle=receipt.handle, notes=notes, raw={**got, "title": notice.title})
+
+    def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
+        channel, ident, scheduled = _decode_handle(receipt.handle or "")
+        if scheduled:
+            self._call("chat.deleteScheduledMessage", channel=channel, scheduled_message_id=ident)
+        elif reason == "done":
+            title = self._title_of(receipt)
+            text = f"{DONE_MARK} Done: ~{_escape(title)}~"
+            self._call(
+                "chat.update",
+                channel=channel,
+                ts=ident,
+                text=text,
+                blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}],
+            )
+        else:
+            self._call("chat.delete", channel=channel, ts=ident)
+        return receipt
+
+    def _title_of(self, receipt: Receipt) -> str:
+        """The title to strike through: kept in ``raw`` by us when known, else the notice id."""
+        return str(receipt.raw.get("title") or receipt.notice_id)
+
+    def check(self) -> dict[str, Any]:
+        try:
+            self._token()
+        except secrets.MissingSecret as e:
+            return {"ok": False, "detail": str(e)}
+        if not self.settings.get("to"):
+            return {"ok": False, "detail": "set `to` (a channel id or your member id)"}
+        return {"ok": True, "detail": "token found (not tested against Slack)"}

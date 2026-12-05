@@ -1,0 +1,167 @@
+"""The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.
+
+This module is the single source for every surface. The command line (``notices <verb>``)
+is generated from :data:`_dispatch_funcs` by ``cw``; an MCP server can be made from the
+same functions by string reference (``py2mcp.mk_mcp_from_refs(["notices.tools:send", ...])``)
+without the core importing MCP. Every parameter is JSON-able: the notifier they use is not
+a parameter but a context (:func:`using`), so no surface can expose it.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import contextvars
+import re
+import secrets as _secrets
+from datetime import datetime, timedelta
+from typing import Any, Iterator
+
+from notices.base import Notifier
+from notices.channels import plugins as _plugins
+from notices.model import Notice, now_utc
+
+_RELATIVE = re.compile(r"^\+?(\d+)\s*([smhdw])$")
+_UNIT = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
+
+
+def parse_time(text: str | None, *, now: datetime | None = None) -> datetime | None:
+    """An aware datetime from ISO 8601 (naive is local time) or a relative ``10m``/``2h``/``1d``."""
+    if text is None or text == "":
+        return None
+    m = _RELATIVE.match(text.strip())
+    if m:
+        return (now or now_utc()) + timedelta(**{_UNIT[m.group(2)]: int(m.group(1))})
+    try:
+        when = datetime.fromisoformat(text)
+    except ValueError as e:
+        raise ValueError(f"cannot read the time {text!r}: use ISO 8601 or a span like 10m, 2h, 1d") from e
+    return when if when.tzinfo else when.astimezone()
+
+
+def _split(text: str | list | None) -> list[str] | None:
+    if text is None or text == "":
+        return None
+    if isinstance(text, (list, tuple)):
+        return [p for t in text for p in _split(t) or []]
+    return [p.strip() for p in str(text).split(",") if p.strip()]
+
+
+_NOTIFIER: contextvars.ContextVar[Notifier | None] = contextvars.ContextVar("notices_notifier", default=None)
+
+
+@contextlib.contextmanager
+def using(notifier: Notifier) -> Iterator[Notifier]:
+    """Within this block, the tools use ``notifier`` (tests, hosts with their own settings)."""
+    token = _NOTIFIER.set(notifier)
+    try:
+        yield notifier
+    finally:
+        _NOTIFIER.reset(token)
+
+
+def _nf() -> Notifier:
+    return _NOTIFIER.get() or Notifier()
+
+
+def _new_id() -> str:
+    return f"n-{_secrets.token_hex(5)}"
+
+
+def send(
+    title: str,
+    *,
+    id: str | None = None,
+    description: str = "",
+    at: str | None = None,
+    due: str | None = None,
+    urgency: str = "normal",
+    kind: str | None = None,
+    project: str | None = None,
+    tags: str | None = None,
+    url: str | None = None,
+    channel: str | None = None,
+    reminder: bool = False,
+    reveal: bool = False,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Send a notice (or schedule it with ``at``). Same ``id`` again: no-op, or an update.
+
+    ``channel``: comma-separated channel names; omitted, the routing rules choose.
+    ``reminder``: add Done / Snooze buttons. ``reveal``: let a public relay show the title.
+    """
+    nf = _nf()
+    notice = (Notice.reminder if reminder else Notice)(
+        id=id or _new_id(),
+        title=title,
+        description=description,
+        at=parse_time(at),
+        due=parse_time(due),
+        urgency=urgency,
+        kind=kind,
+        project=project,
+        tags=tuple(_split(tags) or ()),
+        url=url,
+        reveal=reveal,
+    )
+    result = nf.send(notice, channels=_split(channel), dry_run=dry_run)
+    if dry_run:
+        return {"id": notice.id, "plan": result}
+    return {"id": notice.id, "receipts": [r.to_dict() for r in result]}
+
+
+def retract(id: str, *, reason: str = "done", channel: str | None = None) -> dict[str, Any]:
+    """Withdraw every live copy of notice ``id`` (``reason``: done, cancel, snoozed)."""
+    nf = _nf()
+    return {"id": id, "receipts": [r.to_dict() for r in nf.retract(id, reason=reason, channels=_split(channel))]}
+
+
+def poll() -> dict[str, Any]:
+    """New Done / Snooze / dismissed events from the reply inbox and readable channels."""
+    nf = _nf()
+    events = nf.poll()
+    return {"events": [e.to_dict() for e in events], "errors": nf.errors}
+
+
+def tick() -> dict[str, Any]:
+    """Send what was held back and is now due. Run it every minute (a whenthen job)."""
+    nf = _nf()
+    sent = nf.tick()
+    return {"sent": [r.to_dict() for r in sent], "errors": nf.errors}
+
+
+def status(id: str) -> dict[str, Any]:
+    """A notice and its copies on every channel."""
+    nf = _nf()
+    return nf.status(id)
+
+
+def channels() -> dict[str, Any]:
+    """The configured channels with their plugin, capabilities and setup check, and every plugin."""
+    nf = _nf()
+    configured = {}
+    for name in sorted(set(nf.settings["channels"]) | set(nf.settings["default"])):
+        try:
+            ch = nf.channel(name)
+            configured[name] = {"plugin": ch.plugin, "capabilities": ch.capabilities.to_dict(), "check": ch.check()}
+        except Exception as e:
+            configured[name] = {"error": f"{type(e).__name__}: {e}"}
+    return {"configured": configured, "plugins": sorted(_plugins()), "inbox": nf.inbox is not None}
+
+
+def route(
+    title: str = "routing test",
+    *,
+    kind: str | None = None,
+    project: str | None = None,
+    urgency: str = "normal",
+    tags: str | None = None,
+) -> dict[str, Any]:
+    """Which channels the rules pick for a notice like this one (sends nothing)."""
+    nf = _nf()
+    notice = Notice(id="route-test", title=title, kind=kind, project=project, urgency=urgency, tags=tuple(_split(tags) or ()))
+    return {"channels": nf.route(notice)}
+
+
+_dispatch_funcs = [send, retract, poll, tick, status, channels, route]
+
+__all__ = ["parse_time", "using"] + [f.__name__ for f in _dispatch_funcs]
