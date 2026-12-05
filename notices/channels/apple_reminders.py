@@ -16,6 +16,7 @@ from typing import Any, Callable, Iterable
 
 from notices.channels import base
 from notices.channels._osascript import (
+    CHECK_TIMEOUT_S,
     FIELD_SEP,
     date_lines,
     hint_for,
@@ -67,8 +68,9 @@ class AppleRemindersChannel(Channel):
     def list_name(self) -> str:
         return str(self.settings.get("list") or DFLT_LIST)
 
-    def _osa(self, script: str) -> str:
-        return osascript(script, run=self._run)
+    def _osa(self, script: str, *, timeout: float | None = None) -> str:
+        kw = {} if timeout is None else {"timeout": timeout}
+        return osascript(script, run=self._run, **kw)
 
     # --- operations ----------------------------------------------------------------
     def send(self, notice: Notice, *, at=None, links=no_links) -> Receipt:
@@ -98,7 +100,10 @@ class AppleRemindersChannel(Channel):
         if not on_macos():
             return {"ok": False, "detail": "not macOS"}
         try:
-            n = self._osa('tell application "Reminders" to return count of lists')
+            n = self._osa(
+                timeout=CHECK_TIMEOUT_S,
+                script='tell application "Reminders" to return count of lists',
+            )
         except Exception as e:  # noqa: BLE001 - check never raises
             return {"ok": False, "detail": hint_for(e)}
         return {

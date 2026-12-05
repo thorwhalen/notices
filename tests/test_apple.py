@@ -274,3 +274,23 @@ def test_live_calendar_roundtrip():
         assert count == "0"
     finally:
         osascript(f'tell application "Calendar" to delete calendar {quote(name)}')
+
+
+@pytest.mark.parametrize("factory", [AppleRemindersChannel, AppleCalendarChannel])
+def test_a_working_apple_check_reports_ok_quickly(factory, monkeypatch):
+    plugin = factory.__module__.rsplit(".", 1)[-1]
+    monkeypatch.setattr(f"notices.channels.{plugin}.on_macos", lambda: True)
+    run = FakeRun(["3"])
+    result = factory(run=run).check()
+    assert result["ok"] is True, result
+    assert run.calls  # and it asked the app, with a short timeout
+
+
+def test_a_timed_out_check_says_what_to_do(monkeypatch):
+    monkeypatch.setattr("notices.channels.apple_calendar.on_macos", lambda: True)
+
+    def hangs(cmd, **kw):
+        raise RuntimeError(f"osascript timed out after {kw.get('timeout')}s")
+
+    detail = AppleCalendarChannel(run=hangs).check()["detail"]
+    assert "timed out after 8" in detail and "click Allow" in detail

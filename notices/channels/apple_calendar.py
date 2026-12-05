@@ -13,7 +13,14 @@ from datetime import timedelta
 from typing import Any, Callable
 
 from notices.channels import base
-from notices.channels._osascript import date_lines, hint_for, on_macos, osascript, quote
+from notices.channels._osascript import (
+    CHECK_TIMEOUT_S,
+    date_lines,
+    hint_for,
+    on_macos,
+    osascript,
+    quote,
+)
 from notices.channels.base import Channel, no_links
 from notices.model import Capabilities, Notice, Receipt, now_utc
 
@@ -44,8 +51,9 @@ class AppleCalendarChannel(Channel):
     def calendar_name(self) -> str:
         return str(self.settings.get("calendar") or DFLT_CALENDAR)
 
-    def _osa(self, script: str) -> str:
-        return osascript(script, run=self._run)
+    def _osa(self, script: str, *, timeout: float | None = None) -> str:
+        kw = {} if timeout is None else {"timeout": timeout}
+        return osascript(script, run=self._run, **kw)
 
     def send(self, notice: Notice, *, at=None, links=no_links) -> Receipt:
         handle = self._osa(send_script(notice, at=at, calendar=self.calendar_name))
@@ -67,7 +75,10 @@ class AppleCalendarChannel(Channel):
         if not on_macos():
             return {"ok": False, "detail": "not macOS"}
         try:
-            n = self._osa('tell application "Calendar" to return count of calendars')
+            n = self._osa(
+                timeout=CHECK_TIMEOUT_S,
+                script='tell application "Calendar" to return count of calendars',
+            )
         except Exception as e:  # noqa: BLE001 - check never raises
             return {"ok": False, "detail": hint_for(e)}
         return {
