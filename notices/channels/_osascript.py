@@ -89,4 +89,13 @@ def hint_for(error: Exception) -> str:
             f"{text} (grant Automation access: System Settings > Privacy & Security > "
             "Automation, allow this terminal/app to control the target app)"
         )
+    if "timed out" in text:
+        return (
+            f"{text}: macOS is probably showing a permission prompt on screen; click Allow, "
+            "then check again"
+        )
     return text
+
+
+#: How long ``check()`` waits for an Apple app (a pending permission prompt never answers).
+CHECK_TIMEOUT_S = 8
