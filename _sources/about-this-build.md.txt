@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-05 13:00 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/db476436838fb8f686bb4eaadc07c113607d278d"><code>db47643</code></a> on branch <code>main</code>, for **notices 0.0.1** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 13:29 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/e8038c2cc69bafb6bafc666a49baf801444d6b7d"><code>e8038c2</code></a> on branch <code>main</code>, for **notices 0.0.1** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/notices/commit/db476436838fb8f686bb4eaadc07c113607d278d"><code>db476436838fb8f686bb4eaadc07c113607d278d</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/notices/commit/e8038c2cc69bafb6bafc666a49baf801444d6b7d"><code>e8038c2cc69bafb6bafc666a49baf801444d6b7d</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>thorwhalen/notices</code> |
-| Run | <a href="https://github.com/thorwhalen/notices/actions/runs/47522502130">47522502130</a> |
+| Run | <a href="https://github.com/thorwhalen/notices/actions/runs/47525150315">47525150315</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>db476436838fb8f686bb4eaadc07c113607d278d</code> (in the history of the built commit) |
+| Event commit | <code>e8038c2cc69bafb6bafc666a49baf801444d6b7d</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -59,7 +59,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout db476436838fb8f686bb4eaadc07c113607d278d
+git checkout e8038c2cc69bafb6bafc666a49baf801444d6b7d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
