@@ -235,7 +235,9 @@ class Notice:
             for a in self.actions
             if a.kind != "view"
         )
-        title = self.redacted_title or (REDACTED_TITLE_REPLIES if replies else REDACTED_TITLE)
+        title = self.redacted_title or (
+            REDACTED_TITLE_REPLIES if replies else REDACTED_TITLE
+        )
         return replace(
             self,
             title=title,
