@@ -1,4 +1,4 @@
-> built 2026-12-05 15:28 UTC from e077273 (main) · notices 0.0.4. Details: build_info.json
+> built 2026-12-06 22:51 UTC from eba73b5 (main) · notices 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -26,7 +26,7 @@ retract("call-bank")          # withdraw every copy, everywhere
 
 ## What it does
 
-A `Notice` is what to tell someone and when: `id`, `title`, `description`, `at` (when it should reach them), `due` (a deadline), `urgency` (`min` … `urgent`), `kind`, `project` and `tags` (for routing), `url`, `actions` (Done, Snooze, Drop, Open), and `reveal` (whether a public relay may show the title).
+A `Notice` is what to tell someone and when: `id`, `title`, `description`, `at` (when it should reach them), `due` (a deadline), `urgency` (`min` … `urgent`), `kind`, `project` and `tags` (for routing), `url`, `actions` (Done, Snooze, Drop, Open), and `reveal` (whether a public relay may show the title; without it the relay sees “Update”, or “A reminder is due” for a notice with Done / Snooze, or your own safe-to-publish `redacted_title`).
 
 A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger of the copies:
 
@@ -101,7 +101,7 @@ notices channels    # configured channels, capabilities, setup check
 
 ## Where your data goes
 
-- **ntfy.sh is a public relay**: anyone who knows a topic name can read it. `notices` sends a public relay only “A reminder is due” (with Done / Snooze buttons) unless you pass `reveal`. Use a long random topic, or run your own ntfy server and set `exposure = "private"` on that channel.
+- **ntfy.sh is a public relay**: anyone who knows a topic name can read it. `notices` sends a public relay only “A reminder is due” (with Done / Snooze buttons) or, for a notice without reply actions, “Update” (it may say something is over as well as something is wrong), unless you pass `reveal`. A `redacted_title` on the notice replaces both: it is published as it is, so write it to reveal nothing. (Before this change the no-actions title was “Something needs your attention”.) Use a long random topic, or run your own ntfy server and set `exposure = "private"` on that channel.
 - **The reply topic acts as a password** for the buttons, and it appears inside the button links, so it travels with every push. Make it different from the push topic. A link only works for the notice it was made for.
 - **Slack and Google Calendar** receive the full title and text (they are private to your account); Apple Reminders and Calendar keep it on your devices and in iCloud.
 - **The ledger** (`~/.local/share/notices/`) keeps what was sent, so it can be updated or withdrawn; finished notices are pruned after 30 days.
@@ -1328,7 +1328,7 @@ The CloudEvents 1.0 JSON form.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### *class* notices.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict())
+### *class* notices.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1340,6 +1340,8 @@ update of every copy when something did. `at` is when it should reach the person
 `kind`, `project` and `tags` are what routing rules match on. `reveal=False`
 keeps the title and text off public relays (only “a reminder is due” goes out).
 `native` carries per-channel parameters by plugin name, passed through untranslated.
+`redacted_title` is the title a public relay shows instead (see [`redacted()`](_autosummary/notices.html.md#notices.Notice.redacted)); it is
+published as it is, so it must reveal nothing.
 
 #### fingerprint()
 
@@ -1347,7 +1349,9 @@ A hash of what a channel would show, so a re-send can tell “same” from “ch
 
 Only the fields in `FINGERPRINT_FIELDS` count (`meta` does not), times are
 compared as UTC instants, and the list is versioned: a field added in a later
-release joins it only with a new version, so stored fingerprints stay valid.
+release joins it only with a new version, so stored fingerprints stay valid
+(`redacted_title` counts only when it is set, so a notice without one keeps its
+fingerprint).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -1358,6 +1362,20 @@ The copy a public relay may carry: nothing that says what it is about.
 
 Title, text, link, tags, kind, project, `view` actions and `meta` are removed;
 the urgency and the Done / Snooze actions stay (their links are opaque tokens).
+
+The title is `redacted_title` when the caller set one (it is published as it is);
+else “A reminder is due” for a notice with reply actions; else the neutral “Update”,
+which fits a notice that says something is over as well as one that says something
+is wrong.
+
+```pycon
+>>> Notice("a", "Disk full on db1").redacted().title
+'Update'
+>>> Notice("a", "Disk full on db1", redacted_title="Alert").redacted().title
+'Alert'
+>>> Notice.reminder("a", "Call Dr Smith").redacted().title
+'A reminder is due'
+```
 
 * **Return type:**
   [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice)
@@ -1734,22 +1752,23 @@ round-trip through JSON.
 
 ### Module Attributes
 
-| [`URGENCIES`](_autosummary/notices.model.html.md#notices.model.URGENCIES)             | The neutral urgency scale, lowest first.                                                                                                                                                                                                                                                     |
-|------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`ACTION_KINDS`](_autosummary/notices.model.html.md#notices.model.ACTION_KINDS)          | The action kinds the facade understands.                                                                                                                                                                                                                                                     |
-| [`SENT`](_autosummary/notices.model.html.md#notices.model.SENT)                  | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
-| [`SCHEDULED`](_autosummary/notices.model.html.md#notices.model.SCHEDULED)             | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
-| [`DEFERRED`](_autosummary/notices.model.html.md#notices.model.DEFERRED)              | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
-| [`RETRACTED`](_autosummary/notices.model.html.md#notices.model.RETRACTED)             | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
-| [`FAILED`](_autosummary/notices.model.html.md#notices.model.FAILED)                | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
-| [`HELD`](_autosummary/notices.model.html.md#notices.model.HELD)                  | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
-| [`ORPHANED`](_autosummary/notices.model.html.md#notices.model.ORPHANED)              | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
-| [`WITHDRAWING`](_autosummary/notices.model.html.md#notices.model.WITHDRAWING)           | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
-| [`EVENT_TYPES`](_autosummary/notices.model.html.md#notices.model.EVENT_TYPES)           | an action kind that comes back, or `dismissed` (the copy disappeared without a verdict, e.g. a deleted reminder or calendar event).                                                                                                                                                          |
-| [`FEATURES`](_autosummary/notices.model.html.md#notices.model.FEATURES)              | The capability vocabulary.                                                                                                                                                                                                                                                                   |
-| [`EXPOSURES`](_autosummary/notices.model.html.md#notices.model.EXPOSURES)             | a relay that anyone with the address can read (ntfy.sh); the facade redacts unless `Notice.reveal`.                                                                                                                                                                                          |
-| [`DFLT_REMINDER_ACTIONS`](_autosummary/notices.model.html.md#notices.model.DFLT_REMINDER_ACTIONS) | The actions a reminder gets when the caller names none (`Notice.reminder`).                                                                                                                                                                                                                  |
-| [`FINGERPRINT_VERSION`](_autosummary/notices.model.html.md#notices.model.FINGERPRINT_VERSION)   | The notice fields a fingerprint covers, and the version of that list.                                                                                                                                                                                                                        |
+| [`URGENCIES`](_autosummary/notices.model.html.md#notices.model.URGENCIES)              | The neutral urgency scale, lowest first.                                                                                                                                                                                                                                                     |
+|-------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`ACTION_KINDS`](_autosummary/notices.model.html.md#notices.model.ACTION_KINDS)           | The action kinds the facade understands.                                                                                                                                                                                                                                                     |
+| [`SENT`](_autosummary/notices.model.html.md#notices.model.SENT)                   | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
+| [`SCHEDULED`](_autosummary/notices.model.html.md#notices.model.SCHEDULED)              | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
+| [`DEFERRED`](_autosummary/notices.model.html.md#notices.model.DEFERRED)               | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
+| [`RETRACTED`](_autosummary/notices.model.html.md#notices.model.RETRACTED)              | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
+| [`FAILED`](_autosummary/notices.model.html.md#notices.model.FAILED)                 | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
+| [`HELD`](_autosummary/notices.model.html.md#notices.model.HELD)                   | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
+| [`ORPHANED`](_autosummary/notices.model.html.md#notices.model.ORPHANED)               | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
+| [`WITHDRAWING`](_autosummary/notices.model.html.md#notices.model.WITHDRAWING)            | held by the facade until its time (the channel cannot schedule that far, or at all); `held`: a real send refused under a test run; `orphaned`: the channel is no longer configured, so the copy cannot be reached; `withdrawing`: a retract failed and is retried (by `retract` and `tick`). |
+| [`EVENT_TYPES`](_autosummary/notices.model.html.md#notices.model.EVENT_TYPES)            | an action kind that comes back, or `dismissed` (the copy disappeared without a verdict, e.g. a deleted reminder or calendar event).                                                                                                                                                          |
+| [`FEATURES`](_autosummary/notices.model.html.md#notices.model.FEATURES)               | The capability vocabulary.                                                                                                                                                                                                                                                                   |
+| [`EXPOSURES`](_autosummary/notices.model.html.md#notices.model.EXPOSURES)              | a relay that anyone with the address can read (ntfy.sh); the facade redacts unless `Notice.reveal`.                                                                                                                                                                                          |
+| [`DFLT_REMINDER_ACTIONS`](_autosummary/notices.model.html.md#notices.model.DFLT_REMINDER_ACTIONS)  | The actions a reminder gets when the caller names none (`Notice.reminder`).                                                                                                                                                                                                                  |
+| [`REDACTED_TITLE_REPLIES`](_autosummary/notices.model.html.md#notices.model.REDACTED_TITLE_REPLIES) | The titles a public relay shows for a redacted notice with, and without, reply actions (unless the notice sets its own `redacted_title`).                                                                                                                                                    |
+| [`FINGERPRINT_VERSION`](_autosummary/notices.model.html.md#notices.model.FINGERPRINT_VERSION)    | The notice fields a fingerprint covers, and the version of that list.                                                                                                                                                                                                                        |
 
 ### Functions
 
@@ -1862,7 +1881,7 @@ schedule that far, or at all); `held`: a real send refused under a test run;
 * **Type:**
   Receipt statuses. `deferred`
 
-### *class* notices.model.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict())
+### *class* notices.model.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1874,6 +1893,8 @@ update of every copy when something did. `at` is when it should reach the person
 `kind`, `project` and `tags` are what routing rules match on. `reveal=False`
 keeps the title and text off public relays (only “a reminder is due” goes out).
 `native` carries per-channel parameters by plugin name, passed through untranslated.
+`redacted_title` is the title a public relay shows instead (see [`redacted()`](_autosummary/notices.model.html.md#notices.model.Notice.redacted)); it is
+published as it is, so it must reveal nothing.
 
 #### fingerprint()
 
@@ -1881,7 +1902,9 @@ A hash of what a channel would show, so a re-send can tell “same” from “ch
 
 Only the fields in `FINGERPRINT_FIELDS` count (`meta` does not), times are
 compared as UTC instants, and the list is versioned: a field added in a later
-release joins it only with a new version, so stored fingerprints stay valid.
+release joins it only with a new version, so stored fingerprints stay valid
+(`redacted_title` counts only when it is set, so a notice without one keeps its
+fingerprint).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -1892,6 +1915,20 @@ The copy a public relay may carry: nothing that says what it is about.
 
 Title, text, link, tags, kind, project, `view` actions and `meta` are removed;
 the urgency and the Done / Snooze actions stay (their links are opaque tokens).
+
+The title is `redacted_title` when the caller set one (it is published as it is);
+else “A reminder is due” for a notice with reply actions; else the neutral “Update”,
+which fits a notice that says something is over as well as one that says something
+is wrong.
+
+```pycon
+>>> Notice("a", "Disk full on db1").redacted().title
+'Update'
+>>> Notice("a", "Disk full on db1", redacted_title="Alert").redacted().title
+'Alert'
+>>> Notice.reminder("a", "Call Dr Smith").redacted().title
+'A reminder is due'
+```
 
 * **Return type:**
   [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice)
@@ -1912,6 +1949,11 @@ schedule that far, or at all); `held`: a real send refused under a test run;
 
 * **Type:**
   Receipt statuses. `deferred`
+
+### notices.model.REDACTED_TITLE_REPLIES *= 'A reminder is due'*
+
+The titles a public relay shows for a redacted notice with, and without, reply actions
+(unless the notice sets its own `redacted_title`).
 
 ### notices.model.RETRACTED *= 'retracted'*
 
@@ -2373,7 +2415,7 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-05 15:28 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/e07727390e7f69d474236cab4ef5802a7280fc1d"><code>e077273</code></a> on branch <code>main</code>, for **notices 0.0.4** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 22:51 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/eba73b502e7d9115cae1a59250a1d1c3fdc449be"><code>eba73b5</code></a> on branch <code>main</code>, for **notices 0.0.5** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2382,7 +2424,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/e07727390e7f69d474236cab4ef5802a7280fc1d"><code>e07727390e7f69d474236cab4ef5802a7280fc1d</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/eba73b502e7d9115cae1a59250a1d1c3fdc449be"><code>eba73b502e7d9115cae1a59250a1d1c3fdc449be</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2393,9 +2435,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/47536344632">47536344632</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/47712511356">47712511356</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>e07727390e7f69d474236cab4ef5802a7280fc1d</code> (in the history of the built commit) |
+| Event commit | <code>eba73b502e7d9115cae1a59250a1d1c3fdc449be</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2420,13 +2462,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.4/">0.0.4</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/notices/0.0.5/">0.0.5</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout e07727390e7f69d474236cab4ef5802a7280fc1d
+git checkout eba73b502e7d9115cae1a59250a1d1c3fdc449be
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
