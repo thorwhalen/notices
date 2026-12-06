@@ -663,3 +663,25 @@ def test_openloops_adapter_withdraws_a_pre_switch_push_once(monkeypatch):
     d.cancel(loop)
     deletes = [r for r in http.requests if r["method"] == "DELETE"]
     assert len(deletes) == 1 and deletes[0]["url"].endswith("/t/loop-9")
+
+
+def test_redacted_title_is_neutral_without_replies_and_can_be_chosen():
+    plain = Notice("a", "Disk db1 recovered", description="all clear")
+    assert plain.redacted().title == "Update"  # not "needs your attention": it may be good news
+    assert Notice.reminder("a", "x").redacted().title == "A reminder is due"
+    chosen = Notice("a", "Disk db1 recovered", redacted_title="Resolved")
+    r = chosen.redacted()
+    assert r.title == "Resolved" and r.description == "" and r.redacted_title == "Resolved"
+    assert r.redacted().title == "Resolved"  # redacting again changes nothing
+    reminder = Notice.reminder("a", "secret", redacted_title="Due")
+    assert reminder.redacted().title == "Due"  # the caller's title wins over the default
+
+
+def test_redacted_title_round_trips_and_joins_the_fingerprint_only_when_set():
+    a = Notice("a", "t")
+    assert Notice.from_dict(Notice("a", "t", redacted_title="R").to_dict()).redacted_title == "R"
+    assert Notice.from_dict(a.to_dict()).redacted_title is None
+    b = Notice("a", "t", redacted_title="R")
+    assert a.fingerprint() != b.fingerprint()  # a changed public copy is an update
+    assert Notice("a", "t", redacted_title="S").fingerprint() != b.fingerprint()
+    assert a.fingerprint() == Notice("a", "t").fingerprint()

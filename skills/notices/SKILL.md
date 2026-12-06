@@ -28,7 +28,7 @@ Times: ISO 8601 (local if no offset) or `10m`, `2h`, `1d`. Results are JSON; rea
 - **Use a meaningful `--id`** (a loop id, an issue ref) whenever the notice may be updated or withdrawn later; a retry with the same id never sends twice.
 - **`--dry-run` first** when the routing is new to you; it prints the plan per channel.
 - **Never put secrets in a notice.** Channel secrets are references in the settings file (`env:`, `keychain:`, `file:`), never arguments.
-- **Public relays get no content** unless `--reveal`: ntfy.sh shows "A reminder is due". Do not add `--reveal` for anything private.
+- **Public relays get no content** unless `--reveal`: ntfy.sh shows "A reminder is due" (or "Update" for a notice without reply actions; `redacted_title` sets a safe one of your own). Do not add `--reveal` for anything private.
 - **The system of record decides.** `poll` returns events; apply them to the obligation in your system of record (for example openloops) and then `retract` or re-`send`. Do not treat a notice as the record.
 - Under pytest nothing real is sent (`held`); a test opts in with `NOTICES_ALLOW_UNDER_TEST=1` and a faked transport (`notices.testing`).
 

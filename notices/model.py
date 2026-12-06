@@ -136,6 +136,11 @@ DFLT_REMINDER_ACTIONS = (
 )
 
 
+#: The titles a public relay shows for a redacted notice with, and without, reply actions
+#: (unless the notice sets its own ``redacted_title``).
+REDACTED_TITLE_REPLIES = "A reminder is due"
+REDACTED_TITLE = "Update"
+
 #: The notice fields a fingerprint covers, and the version of that list.
 FINGERPRINT_VERSION = 1
 FINGERPRINT_FIELDS = (
@@ -165,6 +170,8 @@ class Notice:
     ``kind``, ``project`` and ``tags`` are what routing rules match on. ``reveal=False``
     keeps the title and text off public relays (only "a reminder is due" goes out).
     ``native`` carries per-channel parameters by plugin name, passed through untranslated.
+    ``redacted_title`` is the title a public relay shows instead (see :meth:`redacted`); it is
+    published as it is, so it must reveal nothing.
     """
 
     id: str
@@ -182,6 +189,7 @@ class Notice:
     reveal: bool = False
     native: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     meta: Mapping[str, Any] = field(default_factory=dict)
+    redacted_title: str | None = None
 
     def __post_init__(self):
         if not self.id or not str(self.id).strip():
@@ -209,13 +217,25 @@ class Notice:
 
         Title, text, link, tags, kind, project, ``view`` actions and ``meta`` are removed;
         the urgency and the Done / Snooze actions stay (their links are opaque tokens).
+
+        The title is ``redacted_title`` when the caller set one (it is published as it is);
+        else "A reminder is due" for a notice with reply actions; else the neutral "Update",
+        which fits a notice that says something is over as well as one that says something
+        is wrong.
+
+        >>> Notice("a", "Disk full on db1").redacted().title
+        'Update'
+        >>> Notice("a", "Disk full on db1", redacted_title="Alert").redacted().title
+        'Alert'
+        >>> Notice.reminder("a", "Call Dr Smith").redacted().title
+        'A reminder is due'
         """
         replies = tuple(
             replace(a, label=_default_label(a))
             for a in self.actions
             if a.kind != "view"
         )
-        title = "A reminder is due" if replies else "Something needs your attention"
+        title = self.redacted_title or (REDACTED_TITLE_REPLIES if replies else REDACTED_TITLE)
         return replace(
             self,
             title=title,
@@ -246,7 +266,9 @@ class Notice:
 
         Only the fields in :data:`FINGERPRINT_FIELDS` count (``meta`` does not), times are
         compared as UTC instants, and the list is versioned: a field added in a later
-        release joins it only with a new version, so stored fingerprints stay valid.
+        release joins it only with a new version, so stored fingerprints stay valid
+        (``redacted_title`` counts only when it is set, so a notice without one keeps its
+        fingerprint).
         """
         import hashlib
         import json
@@ -255,8 +277,11 @@ class Notice:
         for key in ("at", "due"):
             when = getattr(self, key)
             d[key] = None if when is None else when.astimezone(timezone.utc).isoformat()
+        shown = {k: d[k] for k in FINGERPRINT_FIELDS}
+        if self.redacted_title is not None:
+            shown["redacted_title"] = self.redacted_title
         blob = json.dumps(
-            [FINGERPRINT_VERSION, {k: d[k] for k in FINGERPRINT_FIELDS}],
+            [FINGERPRINT_VERSION, shown],
             sort_keys=True,
             default=str,
         )

@@ -180,8 +180,8 @@ def test_notifier_end_to_end(monkeypatch):
         "e2e-1"
     )  # an alias: id untraceable
     assert (
-        _body(fake)["title"] == "Something needs your attention"
-    )  # redacted for the public relay
+        _body(fake)["title"] == "Update"
+    )  # redacted for the public relay: neutral, it may announce a resolved notice
     assert "hidden text" not in fake.requests[0]["data"]
 
     [updated] = notifier.send(
