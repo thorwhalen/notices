@@ -20,7 +20,7 @@ retract("call-bank")          # withdraw every copy, everywhere
 
 ## What it does
 
-A `Notice` is what to tell someone and when: `id`, `title`, `description`, `at` (when it should reach them), `due` (a deadline), `urgency` (`min` … `urgent`), `kind`, `project` and `tags` (for routing), `url`, `actions` (Done, Snooze, Drop, Open), and `reveal` (whether a public relay may show the title).
+A `Notice` is what to tell someone and when: `id`, `title`, `description`, `at` (when it should reach them), `due` (a deadline), `urgency` (`min` … `urgent`), `kind`, `project` and `tags` (for routing), `url`, `actions` (Done, Snooze, Drop, Open), and `reveal` (whether a public relay may show the title; without it the relay sees "Update", or "A reminder is due" for a notice with Done / Snooze, or your own safe-to-publish `redacted_title`).
 
 A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger of the copies:
 
@@ -95,7 +95,7 @@ notices channels    # configured channels, capabilities, setup check
 
 ## Where your data goes
 
-- **ntfy.sh is a public relay**: anyone who knows a topic name can read it. `notices` sends a public relay only "A reminder is due" (with Done / Snooze buttons) unless you pass `reveal`. Use a long random topic, or run your own ntfy server and set `exposure = "private"` on that channel.
+- **ntfy.sh is a public relay**: anyone who knows a topic name can read it. `notices` sends a public relay only "A reminder is due" (with Done / Snooze buttons) or, for a notice without reply actions, "Update" (it may say something is over as well as something is wrong), unless you pass `reveal`. A `redacted_title` on the notice replaces both: it is published as it is, so write it to reveal nothing. (Before this change the no-actions title was "Something needs your attention".) Use a long random topic, or run your own ntfy server and set `exposure = "private"` on that channel.
 - **The reply topic acts as a password** for the buttons, and it appears inside the button links, so it travels with every push. Make it different from the push topic. A link only works for the notice it was made for.
 - **Slack and Google Calendar** receive the full title and text (they are private to your account); Apple Reminders and Calendar keep it on your devices and in iCloud.
 - **The ledger** (`~/.local/share/notices/`) keeps what was sent, so it can be updated or withdrawn; finished notices are pruned after 30 days.
