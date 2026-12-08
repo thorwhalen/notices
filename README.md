@@ -39,6 +39,7 @@ A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger
 | Apple Calendar | `apple_calendar` | yes | yes | yes | no | no | one macOS permission |
 | macOS notification | `macos` | no (held back) | no | no | no | no | none |
 | Slack | `slack` | up to 120 days | yes | yes | yes | via the reply topic | a bot token |
+| Slack webhook | `slack_webhook` | no (held back) | no | no | yes | via the reply topic | an incoming-webhook URL |
 | Google Calendar | `google_calendar` | yes | yes | yes | no | deletion | an OAuth client |
 | Daily digest (collects, delivers nothing) | `digest` | no (held back) | yes | yes | no | no | none |
 
