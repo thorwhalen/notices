@@ -89,6 +89,8 @@ weekdays = ["mon", "tue", "wed", "thu", "fri"]
 
 **A daily digest** for what can wait: route a tier to the `digest` channel (`match = { tier = 3 }`, `channels = ["digest"]`) and run `notices digest NAME` once a day. It sends one notice listing what was collected to that channel. A notice that has since reached you on another channel is left out, and a public relay is refused unless every collected notice was sent with `reveal`.
 
+When a notice is re-sent with a quieter tier, copies on channels its new route no longer picks are withdrawn rather than updated.
+
 `notices route --kind errand --urgency high` shows which channels (and the tier, when your settings use tiers) a notice would reach, without sending.
 
 ## Command line

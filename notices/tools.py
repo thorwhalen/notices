@@ -19,7 +19,6 @@ from typing import Any, Iterator
 from notices.base import Notifier
 from notices.channels import plugins as _plugins
 from notices.model import Notice, now_utc
-from notices.rules import tier_of
 
 _RELATIVE = re.compile(r"^\+?(\d+)\s*([smhdw])$")
 _UNIT = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
@@ -201,9 +200,7 @@ def route(
     out: dict[str, Any] = {"channels": nf.route(notice)}
     s = nf.settings
     if s["tiers"] or any("tier" in r.get("match", {}) for r in s["routes"]):
-        out["tier"] = tier_of(
-            notice, s["tiers"], intervals=s["intervals"], now=nf.clock()
-        )
+        out["tier"] = nf.tier(notice)
     return out
 
 

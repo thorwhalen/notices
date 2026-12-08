@@ -187,6 +187,23 @@ def check_tier_rules(
             raise RuleError(f"rule {i} matches a tier that is not one of {TIERS}")
 
 
+def asked_tier(
+    notice: Notice,
+    tiers: Sequence[Mapping[str, Any]] = (),
+    *,
+    intervals: Mapping[str, Mapping[str, Any]] | None = None,
+    now: datetime | None = None,
+) -> int:
+    """The tier the rules (or the urgency) ask for, before asking whether one could act on it."""
+    now = now or datetime.now().astimezone()
+    check_tier_rules(tiers, intervals=intervals)
+    for i, rule in enumerate(tiers):
+        applies = _applies(rule, f"tier rule {i}", intervals or {}, now)
+        if applies and matches(notice, rule.get("match", {})):
+            return rule["tier"]
+    return DFLT_TIER_OF_URGENCY[notice.urgency]
+
+
 def tier_of(
     notice: Notice,
     tiers: Sequence[Mapping[str, Any]] = (),
@@ -203,17 +220,11 @@ def tier_of(
     >>> tier_of(Notice.reminder("c", "Approve it", urgency="urgent"))
     1
     """
-    now = now or datetime.now().astimezone()
-    check_tier_rules(tiers, intervals=intervals)
-    tier = DFLT_TIER_OF_URGENCY[notice.urgency]
-    for i, rule in enumerate(tiers):
-        applies = _applies(rule, f"tier rule {i}", intervals or {}, now)
-        if applies and matches(notice, rule.get("match", {})):
-            tier = rule["tier"]
-            break
-    if tier == 1 and not (notice.actions or notice.url):
-        return 2
-    return tier
+    tier = asked_tier(notice, tiers, intervals=intervals, now=now)
+    actionable = notice.url or any(
+        a.kind == "view" or can_reply for a in notice.actions
+    )
+    return 2 if tier == 1 and not actionable else tier
 
 
 def route(
