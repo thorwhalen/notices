@@ -685,3 +685,45 @@ def test_redacted_title_round_trips_and_joins_the_fingerprint_only_when_set():
     assert a.fingerprint() != b.fingerprint()  # a changed public copy is an update
     assert Notice("a", "t", redacted_title="S").fingerprint() != b.fingerprint()
     assert a.fingerprint() == Notice("a", "t").fingerprint()
+
+
+def test_tiers_route_demote_without_an_action_and_drop():
+    from notices.rules import RuleError, tier_of
+
+    settings = {
+        "default": ["so"],
+        "tiers": [{"match": {"kind": "idle"}, "tier": 0}],
+        "routes": [
+            {"match": {"tier": 1}, "channels": ["rec"]},
+            {"match": {"tier": 0}, "channels": []},
+        ],
+    }
+    nf = Notifier(
+        settings,
+        ledger={},
+        channels={n: RecordingChannel(n) for n in ("rec", "so")},
+    )
+    assert nf.route(Notice.reminder("a", "x", urgency="high")) == ["rec"]
+    assert nf.route(Notice("b", "x", urgency="high", url="https://x.test")) == ["rec"]
+    assert nf.route(Notice("c", "x", urgency="high")) == ["so"]
+    assert nf.send(Notice("d", "x", kind="idle")) == []
+    from notices.tools import route, using
+
+    with using(nf):
+        assert route(urgency="high", reminder=True) == {"channels": ["rec"], "tier": 1}
+    with pytest.raises(RuleError):
+        tier_of(Notice("e", "x"), [{"match": {}, "tier": 4}])
+    with pytest.raises(RuleError):
+        tier_of(Notice("f", "x"), [{"match": {"tier": 1}, "tier": 2}])
+    for bad in ({"match": {"kidn": "x"}, "tier": 1}, {"tier": False}):
+        with pytest.raises(RuleError):  # even behind a rule that matches first
+            tier_of(Notice("g", "x"), [{"match": {}, "tier": 2}, bad])
+    with pytest.raises(RuleError):
+        Notifier(
+            {"routes": [{"match": {"tier": 4}, "channels": []}]}, ledger={}
+        ).route(Notice("h", "x"))
+    quiet = Notifier(
+        {"tiers": [{"match": {"kind": "reminder"}, "tier": 3}]}, ledger={}
+    )
+    with using(quiet):
+        assert route(urgency="high", reminder=True)["tier"] == 3

@@ -19,6 +19,7 @@ from typing import Any, Iterator
 from notices.base import Notifier
 from notices.channels import plugins as _plugins
 from notices.model import Notice, now_utc
+from notices.rules import tier_of
 
 _RELATIVE = re.compile(r"^\+?(\d+)\s*([smhdw])$")
 _UNIT = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
@@ -174,18 +175,28 @@ def route(
     project: str | None = None,
     urgency: str = "normal",
     tags: str | None = None,
+    url: str | None = None,
+    reminder: bool = False,
 ) -> dict[str, Any]:
-    """Which channels the rules pick for a notice like this one (sends nothing)."""
+    """Which channels (and, when settings use tiers, which tier) a notice like this gets."""
     nf = _nf()
-    notice = Notice(
+    notice = (Notice.reminder if reminder else Notice)(
         id="route-test",
         title=title,
-        kind=kind,
-        project=project,
         urgency=urgency,
         tags=tuple(_split(tags) or ()),
+        url=url,
+        project=project,
+        # left out when not given, so a reminder previews with its own default kind
+        **({} if kind is None else {"kind": kind}),
     )
-    return {"channels": nf.route(notice)}
+    out: dict[str, Any] = {"channels": nf.route(notice)}
+    s = nf.settings
+    if s["tiers"] or any("tier" in r.get("match", {}) for r in s["routes"]):
+        out["tier"] = tier_of(
+            notice, s["tiers"], intervals=s["intervals"], now=nf.clock()
+        )
+    return out
 
 
 _dispatch_funcs = [send, retract, poll, tick, status, channels, route]
