@@ -24,6 +24,7 @@ BUILTIN: dict[str, str] = {
     "apple_reminders": "notices.channels.apple_reminders:AppleRemindersChannel",
     "apple_calendar": "notices.channels.apple_calendar:AppleCalendarChannel",
     "slack": "notices.channels.slack:SlackChannel",
+    "slack_webhook": "notices.channels.slack_webhook:SlackWebhookChannel",
     "google_calendar": "notices.channels.google_calendar:GoogleCalendarChannel",
     "recording": "notices.channels.recording:RecordingChannel",
     "digest": "notices.channels.digest:DigestChannel",
