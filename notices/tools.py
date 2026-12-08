@@ -18,7 +18,7 @@ from typing import Any, Iterator
 
 from notices.base import Notifier
 from notices.channels import plugins as _plugins
-from notices.model import Notice, now_utc
+from notices.model import Notice, aware, now_utc
 
 _RELATIVE = re.compile(r"^\+?(\d+)\s*([smhdw])$")
 _UNIT = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
@@ -32,12 +32,11 @@ def parse_time(text: str | None, *, now: datetime | None = None) -> datetime | N
     if m:
         return (now or now_utc()) + timedelta(**{_UNIT[m.group(2)]: int(m.group(1))})
     try:
-        when = datetime.fromisoformat(text)
+        return aware(text)
     except ValueError as e:
         raise ValueError(
             f"cannot read the time {text!r}: use ISO 8601 or a span like 10m, 2h, 1d"
         ) from e
-    return when if when.tzinfo else when.astimezone()
 
 
 def _split(text: str | list | None) -> list[str] | None:

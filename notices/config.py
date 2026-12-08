@@ -40,11 +40,15 @@ mapping (``settings=``) instead of a file.
 
 from __future__ import annotations
 
-import tomllib
 from pathlib import Path
 from typing import Any, Mapping
 
 from notices.ledger import data_dir
+
+try:
+    import tomllib
+except ImportError:  # Python 3.10
+    import tomli as tomllib
 
 DFLT_DEFAULT_ROUTE = ("ntfy",)
 SECTIONS = ("default", "channels", "routes", "tiers", "intervals", "inbox")
