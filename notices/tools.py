@@ -183,11 +183,12 @@ def route(
     notice = (Notice.reminder if reminder else Notice)(
         id="route-test",
         title=title,
-        kind=kind,
-        project=project,
         urgency=urgency,
         tags=tuple(_split(tags) or ()),
         url=url,
+        project=project,
+        # left out when not given, so a reminder previews with its own default kind
+        **({} if kind is None else {"kind": kind}),
     )
     out: dict[str, Any] = {"channels": nf.route(notice)}
     s = nf.settings

@@ -715,3 +715,15 @@ def test_tiers_route_demote_without_an_action_and_drop():
         tier_of(Notice("e", "x"), [{"match": {}, "tier": 4}])
     with pytest.raises(RuleError):
         tier_of(Notice("f", "x"), [{"match": {"tier": 1}, "tier": 2}])
+    for bad in ({"match": {"kidn": "x"}, "tier": 1}, {"tier": False}):
+        with pytest.raises(RuleError):  # even behind a rule that matches first
+            tier_of(Notice("g", "x"), [{"match": {}, "tier": 2}, bad])
+    with pytest.raises(RuleError):
+        Notifier(
+            {"routes": [{"match": {"tier": 4}, "channels": []}]}, ledger={}
+        ).route(Notice("h", "x"))
+    quiet = Notifier(
+        {"tiers": [{"match": {"kind": "reminder"}, "tier": 3}]}, ledger={}
+    )
+    with using(quiet):
+        assert route(urgency="high", reminder=True)["tier"] == 3

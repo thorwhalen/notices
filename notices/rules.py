@@ -152,6 +152,41 @@ def _applies(
     return in_interval(intervals[during], now)
 
 
+def _is_tier(value: Any) -> bool:
+    return type(value) is int and value in TIERS  # not True, not 1.0
+
+
+def check_tier_rules(
+    tiers: Sequence[Mapping[str, Any]] = (),
+    routes: Sequence[Mapping[str, Any]] = (),
+    *,
+    intervals: Mapping[str, Mapping[str, Any]] | None = None,
+) -> None:
+    """Raise :class:`RuleError` for any tier rule, or route tier matcher, that cannot work.
+
+    Every rule is checked, not only the ones a notice happens to reach.
+    """
+    for i, rule in enumerate(tiers):
+        label = f"tier rule {i}"
+        if not _is_tier(rule.get("tier")):
+            raise RuleError(f"{label} needs 'tier', one of {TIERS}: {dict(rule)}")
+        match = rule.get("match", {})
+        if "tier" in match:
+            raise RuleError(f"{label} cannot match on 'tier': it is what sets it")
+        unknown = set(match) - set(MATCHABLE)
+        if unknown:
+            raise RuleError(f"{label} cannot match on {sorted(unknown)}")
+        if rule.get("during") is not None and rule["during"] not in (intervals or {}):
+            raise RuleError(f"{label} names an unknown interval {rule['during']!r}")
+    for i, rule in enumerate(routes):
+        if "tier" not in rule.get("match", {}):
+            continue
+        wanted = rule["match"]["tier"]
+        values = wanted if isinstance(wanted, (list, tuple)) else [wanted]
+        if not all(map(_is_tier, values)):
+            raise RuleError(f"rule {i} matches a tier that is not one of {TIERS}")
+
+
 def tier_of(
     notice: Notice,
     tiers: Sequence[Mapping[str, Any]] = (),
@@ -169,15 +204,11 @@ def tier_of(
     1
     """
     now = now or datetime.now().astimezone()
+    check_tier_rules(tiers, intervals=intervals)
     tier = DFLT_TIER_OF_URGENCY[notice.urgency]
     for i, rule in enumerate(tiers):
-        label = f"tier rule {i}"
-        if rule.get("tier") not in TIERS:
-            raise RuleError(f"{label} needs 'tier', one of {TIERS}: {dict(rule)}")
-        match = rule.get("match", {})
-        if "tier" in match:
-            raise RuleError(f"{label} cannot match on 'tier': it is what sets it")
-        if _applies(rule, label, intervals or {}, now) and matches(notice, match):
+        applies = _applies(rule, f"tier rule {i}", intervals or {}, now)
+        if applies and matches(notice, rule.get("match", {})):
             tier = rule["tier"]
             break
     if tier == 1 and not (notice.actions or notice.url):
@@ -197,6 +228,7 @@ def route(
     """The channel names for ``notice``, in order, without duplicates."""
     intervals = intervals or {}
     now = now or datetime.now().astimezone()
+    check_tier_rules(routes=rules)
     tier = tier_of(notice, tiers, intervals=intervals, now=now)
     chosen: list[str] = []
     for i, rule in enumerate(rules):
