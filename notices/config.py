@@ -1,4 +1,4 @@
-"""Settings: channels, routes, intervals and the reply inbox, from one TOML file.
+"""Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.
 
 The file is ``$NOTICES_HOME/config.toml`` (default ``~/.local/share/notices/config.toml``).
 Every part is optional; with no file at all, the default route is the ``ntfy`` channel
@@ -26,6 +26,10 @@ with its topic from ``$NTFY_TOPIC``. An example::
     match = { urgency = ["high", "urgent"] }
     channels = ["phone"]
 
+    [[tiers]]                              # how much it may interrupt (notices.rules)
+    match = { kind = "idle-prompt" }
+    tier = 0
+
     [intervals.work]
     times = ["09:00-18:00"]
     weekdays = ["mon", "tue", "wed", "thu", "fri"]
@@ -43,7 +47,7 @@ from typing import Any, Mapping
 from notices.ledger import data_dir
 
 DFLT_DEFAULT_ROUTE = ("ntfy",)
-SECTIONS = ("default", "channels", "routes", "intervals", "inbox")
+SECTIONS = ("default", "channels", "routes", "tiers", "intervals", "inbox")
 
 
 class ConfigError(ValueError):
@@ -72,6 +76,7 @@ def load(source: str | Path | Mapping[str, Any] | None = None) -> dict[str, Any]
         ),  # [] means: unmatched goes nowhere
         "channels": dict(raw.get("channels") or {}),
         "routes": list(raw.get("routes") or []),
+        "tiers": list(raw.get("tiers") or []),
         "intervals": dict(raw.get("intervals") or {}),
         "inbox": dict(raw.get("inbox") or {}),
     }

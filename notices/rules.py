@@ -11,14 +11,27 @@ A rule is a mapping (it comes from TOML or JSON)::
     {"match": {"urgency": ["high", "urgent"]}, "channels": ["phone"]}
     {"match": {"project": "client-*"}, "channels": ["slack"], "during": "work"}
 
-Matchers test the notice's ``kind``, ``project``, ``urgency`` and ``tags`` (a tag matcher
-matches when any tag matches). A value matches by equality, a list by any of
+Matchers test the notice's ``kind``, ``project``, ``urgency``, ``tags`` (a tag matcher
+matches when any tag matches) and its ``tier``. A value matches by equality, a list by any of
 its items, and a string with ``*`` as a glob. ``during`` names an interval: the rule
 applies only while the clock is inside it. Intervals are ``{"times": ["22:00-07:30"],
 "weekdays": ["sat", "sun"], "tz": "Europe/Paris"}``; a time range may cross midnight, and
 ``tz`` (an IANA zone; default: this machine's zone) says whose clock the times are on, which
 matters on a server running in UTC. The facade judges a route at the time the notice is
 meant to arrive, not when it was sent.
+
+A **tier** says how much a notice may interrupt (:func:`tier_of`): 1 interrupt, 2 inbox,
+3 digest, 0 drop. It only matters where a route matches on it. Without tier rules it follows
+urgency (``high``/``urgent`` 1, ``normal`` 2, ``low``/``min`` 3). Tier rules, shaped like
+routes, set it by what the notice is::
+
+    {"match": {"kind": "idle-prompt"}, "tier": 0}
+    {"match": {"kind": "deploy-alarm"}, "tier": 1}
+    {"match": {"project": "client-*"}, "tier": 3, "during": "night"}
+
+Tier 1 is only for something the person can act on: a notice with no action and no ``url``
+gets 2 instead, whatever asked for 1. The tier delivers nothing by itself: give each its
+route (``match = { tier = 1 }``), and ``channels = []`` for the tier to be dropped.
 
 >>> from notices.model import Notice
 >>> rules = [{"match": {"kind": "errand"}, "channels": ["reminders"], "continue": True},
@@ -27,6 +40,14 @@ meant to arrive, not when it was sent.
 ['reminders', 'phone']
 >>> route(Notice("b", "ping"), rules, default=["mac"])
 ['mac']
+>>> by_tier = [{"match": {"tier": 1}, "channels": ["phone"]},
+...            {"match": {"tier": 0}, "channels": []}]
+>>> quiet = [{"match": {"kind": "idle-prompt"}, "tier": 0}]
+>>> route(Notice("c", "Deploy failed", urgency="high", url="https://x.test/run"),
+...       by_tier, default=["mac"])
+['phone']
+>>> route(Notice("d", "waiting", kind="idle-prompt"), by_tier, tiers=quiet, default=["mac"])
+[]
 """
 
 from __future__ import annotations
@@ -38,7 +59,11 @@ from typing import Any, Iterable, Mapping, Sequence
 from notices.model import Notice
 
 #: The notice fields a matcher may test.
-MATCHABLE = ("kind", "project", "urgency", "tags")
+MATCHABLE = ("kind", "project", "urgency", "tags", "tier")
+#: How much a notice may interrupt: 1 interrupt, 2 inbox, 3 digest, 0 drop.
+TIERS = (0, 1, 2, 3)
+#: The tier of a notice no tier rule matched, by its urgency.
+DFLT_TIER_OF_URGENCY = {"urgent": 1, "high": 1, "normal": 2, "low": 3, "min": 3}
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 
@@ -55,12 +80,17 @@ def _value_matches(expected: Any, actual: Any) -> bool:
     return fnmatchcase(actual, expected) if "*" in expected else actual == expected
 
 
-def matches(notice: Notice, match: Mapping[str, Any]) -> bool:
-    """Whether every matcher in ``match`` holds for ``notice``."""
+def matches(
+    notice: Notice, match: Mapping[str, Any], *, tier: int | None = None
+) -> bool:
+    """Whether every matcher in ``match`` holds for ``notice`` (``tier``: its tier)."""
     for key, expected in match.items():
         if key not in MATCHABLE:
             raise RuleError(f"cannot match on {key!r}; matchable: {MATCHABLE}")
-        if key == "tags":
+        if key == "tier":
+            if not _value_matches(expected, tier):
+                return False
+        elif key == "tags":
             if not any(_value_matches(expected, t) for t in notice.tags):
                 return False
         elif not _value_matches(expected, getattr(notice, key)):
@@ -107,6 +137,54 @@ def in_interval(interval: Mapping[str, Any], when: datetime) -> bool:
     return False
 
 
+def _applies(
+    rule: Mapping[str, Any],
+    label: str,
+    intervals: Mapping[str, Mapping[str, Any]],
+    now: datetime,
+) -> bool:
+    """Whether the rule's ``during`` (if any) holds at ``now``."""
+    during = rule.get("during")
+    if during is None:
+        return True
+    if during not in intervals:
+        raise RuleError(f"{label} names an unknown interval {during!r}")
+    return in_interval(intervals[during], now)
+
+
+def tier_of(
+    notice: Notice,
+    tiers: Sequence[Mapping[str, Any]] = (),
+    *,
+    intervals: Mapping[str, Mapping[str, Any]] | None = None,
+    now: datetime | None = None,
+) -> int:
+    """The notice's tier: the first tier rule that matches, else by urgency.
+
+    >>> tier_of(Notice("a", "PR landed"))
+    2
+    >>> tier_of(Notice("b", "Look!", urgency="urgent"))  # nothing to act on
+    2
+    >>> tier_of(Notice.reminder("c", "Approve it", urgency="urgent"))
+    1
+    """
+    now = now or datetime.now().astimezone()
+    tier = DFLT_TIER_OF_URGENCY[notice.urgency]
+    for i, rule in enumerate(tiers):
+        label = f"tier rule {i}"
+        if rule.get("tier") not in TIERS:
+            raise RuleError(f"{label} needs 'tier', one of {TIERS}: {dict(rule)}")
+        match = rule.get("match", {})
+        if "tier" in match:
+            raise RuleError(f"{label} cannot match on 'tier': it is what sets it")
+        if _applies(rule, label, intervals or {}, now) and matches(notice, match):
+            tier = rule["tier"]
+            break
+    if tier == 1 and not (notice.actions or notice.url):
+        return 2
+    return tier
+
+
 def route(
     notice: Notice,
     rules: Sequence[Mapping[str, Any]] = (),
@@ -114,21 +192,19 @@ def route(
     default: Iterable[str] = (),
     intervals: Mapping[str, Mapping[str, Any]] | None = None,
     now: datetime | None = None,
+    tiers: Sequence[Mapping[str, Any]] = (),
 ) -> list[str]:
     """The channel names for ``notice``, in order, without duplicates."""
     intervals = intervals or {}
     now = now or datetime.now().astimezone()
+    tier = tier_of(notice, tiers, intervals=intervals, now=now)
     chosen: list[str] = []
     for i, rule in enumerate(rules):
         if "channels" not in rule:
             raise RuleError(f"rule {i} has no 'channels': {dict(rule)}")
-        during = rule.get("during")
-        if during is not None:
-            if during not in intervals:
-                raise RuleError(f"rule {i} names an unknown interval {during!r}")
-            if not in_interval(intervals[during], now):
-                continue
-        if not matches(notice, rule.get("match", {})):
+        if not _applies(rule, f"rule {i}", intervals, now):
+            continue
+        if not matches(notice, rule.get("match", {}), tier=tier):
             continue
         chosen += [c for c in rule["channels"] if c not in chosen]
         if not rule.get("continue", False):

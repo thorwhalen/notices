@@ -152,7 +152,12 @@ class Notifier:
             sent = [t for t in sent if t is not None]
             at = min(sent) if sent else now
         return _route(
-            notice, s["routes"], default=s["default"], intervals=s["intervals"], now=at
+            notice,
+            s["routes"],
+            default=s["default"],
+            intervals=s["intervals"],
+            now=at,
+            tiers=s["tiers"],
         )
 
     def _mode(self, channel: Channel, at: datetime | None, now: datetime) -> str:

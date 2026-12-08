@@ -75,12 +75,18 @@ match = { project = "client-*" }
 channels = ["slack"]
 during = "work"
 
+[[tiers]]                             # how much a notice may interrupt: 1, 2, 3, or 0
+match = { kind = "idle-prompt" }
+tier = 0
+
 [intervals.work]
 times = ["09:00-18:00"]
 weekdays = ["mon", "tue", "wed", "thu", "fri"]
 ```
 
-`notices route --kind errand --urgency high` shows which channels a notice would reach, without sending.
+**Tiers** rank a notice by how much it may interrupt: 1 interrupt, 2 inbox, 3 digest, 0 drop. Without `[[tiers]]` rules the tier follows urgency (`high`/`urgent` 1, `normal` 2, `low`/`min` 3), and tier 1 is kept for what can be acted on (an action or a `url`); anything else is 2. A tier does nothing until a route matches it, for example `match = { tier = 1 }` to the phone, or `match = { tier = 0 }` with `channels = []`.
+
+`notices route --kind errand --urgency high` shows which channels (and the tier, when your settings use tiers) a notice would reach, without sending.
 
 ## Command line
 
