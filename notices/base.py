@@ -276,14 +276,16 @@ class Notifier:
             if not r.live or ch in names:
                 continue
             pending = r.status == WITHDRAWING
+            # a deferred copy is still held here: cancelling it needs nothing from the channel
+            cancellable = r.status == DEFERRED or withdrawable(ch)
             if (
                 quieter
                 and not pending
-                and not withdrawable(ch)
+                and not cancellable
                 and not can(ch, "update")
             ):
                 continue  # neither withdrawn nor updated in place: a resend would interrupt again
-            if pending or (quieter and withdrawable(ch)):
+            if pending or (quieter and cancellable):
                 why = (
                     "retry of a withdrawal that failed"
                     if pending

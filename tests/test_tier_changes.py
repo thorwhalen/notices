@@ -137,3 +137,23 @@ def test_a_quieter_notice_is_not_sent_again_where_it_can_be_neither_withdrawn_no
     nf.settings["tiers"] = [{"match": {"kind": "idle"}, "tier": 0}]
     nf.send(Notice("a", "x", urgency="high", url=URL, kind="idle"))
     assert _ops(phone) == ["send"]
+
+
+def test_a_deferred_copy_is_cancelled_when_the_notice_ranks_quieter():
+    # the copy is still held here, so no retract or update is needed to stop it
+    now = [datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)]
+    phone, inbox = RecordingChannel("phone"), RecordingChannel("inbox")
+    phone.capabilities = Capabilities(
+        features=FEATURES - {"retract", "update", "schedule"}, exposure="local"
+    )
+    nf = Notifier(
+        SETTINGS, ledger={}, channels={"phone": phone, "inbox": inbox}, clock=lambda: now[0]
+    )
+    later = now[0] + timedelta(minutes=30)
+    nf.send(Notice("a", "x", urgency="high", url=URL, at=later))
+    assert _ops(phone) == []
+    nf.settings["tiers"] = [{"match": {"kind": "idle"}, "tier": 0}]
+    nf.send(Notice("a", "x", urgency="high", url=URL, kind="idle", at=later))
+    now[0] = later + timedelta(minutes=1)
+    nf.tick()
+    assert _ops(phone) == []
