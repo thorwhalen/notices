@@ -144,7 +144,7 @@ Sending a notice with the same `id` again is idempotent when nothing changed, an
 update of every copy when something did. `at` is when it should reach the person
 (`None`: now); `due` is a deadline, shown natively by channels that have one.
 `kind`, `project` and `tags` are what routing rules match on. `reveal=False`
-keeps the title and text off public relays (only “a reminder is due” goes out).
+keeps the title and text off public relays (only a neutral title goes out: see [`redacted()`](#notices.Notice.redacted)).
 `native` carries per-channel parameters by plugin name, passed through untranslated.
 `redacted_title` is the title a public relay shows instead (see [`redacted()`](#notices.Notice.redacted)); it is
 published as it is, so it must reveal nothing.
@@ -155,12 +155,36 @@ A hash of what a channel would show, so a re-send can tell “same” from “ch
 
 Only the fields in `FINGERPRINT_FIELDS` count (`meta` does not), times are
 compared as UTC instants, and the list is versioned: a field added in a later
-release joins it only with a new version, so stored fingerprints stay valid
-(`redacted_title` counts only when it is set, so a notice without one keeps its
-fingerprint).
+release joins it only with a new version, so stored fingerprints stay valid.
+
+`redacted_title` is not a field of its own: a public relay’s copy shows it as its
+title, so it counts there and nowhere else (a private channel’s copy is unchanged).
+Fingerprints earlier releases stored for the same copy are in
+[`legacy_fingerprints()`](#notices.Notice.legacy_fingerprints).
+
+```pycon
+>>> plain = Notice("a", "Disk full on db1")
+>>> plain.fingerprint() == Notice("a", "Disk full on db1", redacted_title="Done").fingerprint()
+True
+>>> plain.redacted().fingerprint() == plain.redacted().fingerprint()
+True
+>>> plain.redacted().fingerprint() != Notice("a", "x", redacted_title="Done").redacted().fingerprint()
+True
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### legacy_fingerprints(, redacted, before=None)
+
+Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
+
+`redacted`: whether this copy is the one [`redacted()`](#notices.Notice.redacted) made for a public relay.
+Releases 0.0.6 to 0.0.13 added `redacted_title` to every copy’s fingerprint; before
+them, a redacted copy without reply actions was titled “Something needs your attention”.
+
+* **Return type:**
+  [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### redacted()
 

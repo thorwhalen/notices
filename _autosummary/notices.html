@@ -492,7 +492,7 @@ action’s value (<code class="docutils literal notranslate"><span class="pre">{
 update of every copy when something did. <code class="docutils literal notranslate"><span class="pre">at</span></code> is when it should reach the person
 (<code class="docutils literal notranslate"><span class="pre">None</span></code>: now); <code class="docutils literal notranslate"><span class="pre">due</span></code> is a deadline, shown natively by channels that have one.
 <code class="docutils literal notranslate"><span class="pre">kind</span></code>, <code class="docutils literal notranslate"><span class="pre">project</span></code> and <code class="docutils literal notranslate"><span class="pre">tags</span></code> are what routing rules match on. <code class="docutils literal notranslate"><span class="pre">reveal=False</span></code>
-keeps the title and text off public relays (only “a reminder is due” goes out).
+keeps the title and text off public relays (only a neutral title goes out: see <a class="reference internal" href="#notices.Notice.redacted" title="notices.Notice.redacted"><code class="xref py py-meth docutils literal notranslate"><span class="pre">redacted()</span></code></a>).
 <code class="docutils literal notranslate"><span class="pre">native</span></code> carries per-channel parameters by plugin name, passed through untranslated.
 <code class="docutils literal notranslate"><span class="pre">redacted_title</span></code> is the title a public relay shows instead (see <a class="reference internal" href="#notices.Notice.redacted" title="notices.Notice.redacted"><code class="xref py py-meth docutils literal notranslate"><span class="pre">redacted()</span></code></a>); it is
 published as it is, so it must reveal nothing.</p>
@@ -504,12 +504,37 @@ published as it is, so it must reveal nothing.</p>
 <dd><p>A hash of what a channel would show, so a re-send can tell “same” from “changed”.</p>
 <p>Only the fields in <code class="xref py py-data docutils literal notranslate"><span class="pre">FINGERPRINT_FIELDS</span></code> count (<code class="docutils literal notranslate"><span class="pre">meta</span></code> does not), times are
 compared as UTC instants, and the list is versioned: a field added in a later
-release joins it only with a new version, so stored fingerprints stay valid
-(<code class="docutils literal notranslate"><span class="pre">redacted_title</span></code> counts only when it is set, so a notice without one keeps its
-fingerprint).</p>
+release joins it only with a new version, so stored fingerprints stay valid.</p>
+<p><code class="docutils literal notranslate"><span class="pre">redacted_title</span></code> is not a field of its own: a public relay’s copy shows it as its
+title, so it counts there and nowhere else (a private channel’s copy is unchanged).
+Fingerprints earlier releases stored for the same copy are in
+<a class="reference internal" href="#notices.Notice.legacy_fingerprints" title="notices.Notice.legacy_fingerprints"><code class="xref py py-meth docutils literal notranslate"><span class="pre">legacy_fingerprints()</span></code></a>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">plain</span> <span class="o">=</span> <span class="n">Notice</span><span class="p">(</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"Disk full on db1"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">plain</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span> <span class="o">==</span> <span class="n">Notice</span><span class="p">(</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"Disk full on db1"</span><span class="p">,</span> <span class="n">redacted_title</span><span class="o">=</span><span class="s2">"Done"</span><span class="p">)</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">plain</span><span class="o">.</span><span class="n">redacted</span><span class="p">()</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span> <span class="o">==</span> <span class="n">plain</span><span class="o">.</span><span class="n">redacted</span><span class="p">()</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">plain</span><span class="o">.</span><span class="n">redacted</span><span class="p">()</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span> <span class="o">!=</span> <span class="n">Notice</span><span class="p">(</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">,</span> <span class="n">redacted_title</span><span class="o">=</span><span class="s2">"Done"</span><span class="p">)</span><span class="o">.</span><span class="n">redacted</span><span class="p">()</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
+<span class="go">True</span>
+</pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.Notice.legacy_fingerprints">
+<span class="sig-name descname"><span class="pre">legacy_fingerprints</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">redacted</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">before</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/model.html#Notice.legacy_fingerprints"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Notice.legacy_fingerprints" title="Link to this definition">¶</a></dt>
+<dd><p>Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.</p>
+<p><code class="docutils literal notranslate"><span class="pre">redacted</span></code>: whether this copy is the one <a class="reference internal" href="#notices.Notice.redacted" title="notices.Notice.redacted"><code class="xref py py-meth docutils literal notranslate"><span class="pre">redacted()</span></code></a> made for a public relay.
+Releases 0.0.6 to 0.0.13 added <code class="docutils literal notranslate"><span class="pre">redacted_title</span></code> to every copy’s fingerprint; before
+them, a redacted copy without reply actions was titled “Something needs your attention”.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">frozenset</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -892,6 +917,7 @@ first copy arrived (so re-sending it unchanged never reaches new channels); else
 </li>
 <li><a class="reference internal" href="#notices.Notice"><code class="docutils literal notranslate"><span class="pre">Notice</span></code></a><ul>
 <li><a class="reference internal" href="#notices.Notice.fingerprint"><code class="docutils literal notranslate"><span class="pre">Notice.fingerprint()</span></code></a></li>
+<li><a class="reference internal" href="#notices.Notice.legacy_fingerprints"><code class="docutils literal notranslate"><span class="pre">Notice.legacy_fingerprints()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Notice.redacted"><code class="docutils literal notranslate"><span class="pre">Notice.redacted()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Notice.reminder"><code class="docutils literal notranslate"><span class="pre">Notice.reminder()</span></code></a></li>
 </ul>
@@ -931,7 +957,7 @@ first copy arrived (so re-sending it unchanged never reaches new channels); else
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=c249dd19"></script>
+</div><script src="../_static/documentation_options.js?v=6b09a97f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

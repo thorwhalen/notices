@@ -413,6 +413,7 @@
 <span class="c1">#: (unless the notice sets its own ``redacted_title``).</span>
 <span class="n">REDACTED_TITLE_REPLIES</span> <span class="o">=</span> <span class="s2">"A reminder is due"</span>
 <span class="n">REDACTED_TITLE</span> <span class="o">=</span> <span class="s2">"Update"</span>
+<span class="n">_LEGACY_REDACTED_TITLE</span> <span class="o">=</span> <span class="s2">"Something needs your attention"</span>  <span class="c1"># REDACTED_TITLE before #10</span>
 
 <span class="c1">#: The notice fields a fingerprint covers, and the version of that list.</span>
 <span class="n">FINGERPRINT_VERSION</span> <span class="o">=</span> <span class="mi">1</span>
@@ -443,7 +444,7 @@
 <span class="sd">    update of every copy when something did. ``at`` is when it should reach the person</span>
 <span class="sd">    (``None``: now); ``due`` is a deadline, shown natively by channels that have one.</span>
 <span class="sd">    ``kind``, ``project`` and ``tags`` are what routing rules match on. ``reveal=False``</span>
-<span class="sd">    keeps the title and text off public relays (only "a reminder is due" goes out).</span>
+<span class="sd">    keeps the title and text off public relays (only a neutral title goes out: see :meth:`redacted`).</span>
 <span class="sd">    ``native`` carries per-channel parameters by plugin name, passed through untranslated.</span>
 <span class="sd">    ``redacted_title`` is the title a public relay shows instead (see :meth:`redacted`); it is</span>
 <span class="sd">    published as it is, so it must reveal nothing.</span>
@@ -551,28 +552,64 @@
 
 <span class="sd">        Only the fields in :data:`FINGERPRINT_FIELDS` count (``meta`` does not), times are</span>
 <span class="sd">        compared as UTC instants, and the list is versioned: a field added in a later</span>
-<span class="sd">        release joins it only with a new version, so stored fingerprints stay valid</span>
-<span class="sd">        (``redacted_title`` counts only when it is set, so a notice without one keeps its</span>
-<span class="sd">        fingerprint).</span>
-<span class="sd">        """</span>
-        <span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
-        <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="sd">        release joins it only with a new version, so stored fingerprints stay valid.</span>
 
+<span class="sd">        ``redacted_title`` is not a field of its own: a public relay's copy shows it as its</span>
+<span class="sd">        title, so it counts there and nowhere else (a private channel's copy is unchanged).</span>
+<span class="sd">        Fingerprints earlier releases stored for the same copy are in</span>
+<span class="sd">        :meth:`legacy_fingerprints`.</span>
+
+<span class="sd">        &gt;&gt;&gt; plain = Notice("a", "Disk full on db1")</span>
+<span class="sd">        &gt;&gt;&gt; plain.fingerprint() == Notice("a", "Disk full on db1", redacted_title="Done").fingerprint()</span>
+<span class="sd">        True</span>
+<span class="sd">        &gt;&gt;&gt; plain.redacted().fingerprint() == plain.redacted().fingerprint()</span>
+<span class="sd">        True</span>
+<span class="sd">        &gt;&gt;&gt; plain.redacted().fingerprint() != Notice("a", "x", redacted_title="Done").redacted().fingerprint()</span>
+<span class="sd">        True</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">_hash</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shown</span><span class="p">())</span></div>
+
+
+<div class="viewcode-block" id="Notice.legacy_fingerprints">
+<a class="viewcode-back" href="../../_autosummary/notices.model.html#notices.Notice.legacy_fingerprints">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">legacy_fingerprints</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">redacted</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">before</span><span class="p">:</span> <span class="s2">"Notice | None"</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.</span>
+
+<span class="sd">        ``redacted``: whether this copy is the one :meth:`redacted` made for a public relay.</span>
+<span class="sd">        Releases 0.0.6 to 0.0.13 added ``redacted_title`` to every copy's fingerprint; before</span>
+<span class="sd">        them, a redacted copy without reply actions was titled "Something needs your attention".</span>
+<span class="sd">        """</span>
+        <span class="n">shown</span><span class="p">,</span> <span class="n">olds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown</span><span class="p">(),</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="n">prior</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">before</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">before</span><span class="o">.</span><span class="n">redacted_title</span>
+        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="p">{</span><span class="bp">self</span><span class="o">.</span><span class="n">redacted_title</span><span class="p">,</span> <span class="n">prior</span><span class="p">}</span> <span class="o">-</span> <span class="p">{</span><span class="kc">None</span><span class="p">}:</span>
+            <span class="n">olds</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">_hash</span><span class="p">({</span><span class="o">**</span><span class="n">shown</span><span class="p">,</span> <span class="s2">"redacted_title"</span><span class="p">:</span> <span class="n">r</span><span class="p">}))</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">redacted_title</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">prior</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">redacted</span>
+            <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">title</span> <span class="o">==</span> <span class="n">REDACTED_TITLE</span>
+        <span class="p">):</span>
+            <span class="n">olds</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">_hash</span><span class="p">({</span><span class="o">**</span><span class="n">shown</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">_LEGACY_REDACTED_TITLE</span><span class="p">}))</span>
+        <span class="k">return</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">olds</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_shown</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
         <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"at"</span><span class="p">,</span> <span class="s2">"due"</span><span class="p">):</span>
             <span class="n">when</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
             <span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">when</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">when</span><span class="o">.</span><span class="n">astimezone</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span>
-        <span class="n">shown</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">d</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">FINGERPRINT_FIELDS</span><span class="p">}</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">redacted_title</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">shown</span><span class="p">[</span><span class="s2">"redacted_title"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">redacted_title</span>
-        <span class="n">blob</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span>
-            <span class="p">[</span><span class="n">FINGERPRINT_VERSION</span><span class="p">,</span> <span class="n">shown</span><span class="p">],</span>
-            <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="n">default</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">blob</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span></div>
-</div>
+        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">d</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">FINGERPRINT_FIELDS</span><span class="p">}</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_hash</span><span class="p">(</span><span class="n">shown</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+    <span class="n">blob</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">([</span><span class="n">FINGERPRINT_VERSION</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">shown</span><span class="p">)],</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">blob</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="Capabilities">
@@ -724,7 +761,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=c249dd19"></script>
+</div><script src="../../_static/documentation_options.js?v=6b09a97f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

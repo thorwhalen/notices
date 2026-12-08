@@ -64,12 +64,13 @@ Which channels (and, when settings use tiers, which tier) a notice like this get
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### notices.tools.send(title, , id=None, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=None, url=None, channel=None, reminder=False, reveal=False, dry_run=False)
+### notices.tools.send(title, , id=None, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=None, url=None, channel=None, reminder=False, reveal=False, redacted_title=None, dry_run=False)
 
 Send a notice (or schedule it with `at`). Same `id` again: no-op, or an update.
 
 `channel`: comma-separated channel names; omitted, the routing rules choose.
 `reminder`: add Done / Snooze buttons. `reveal`: let a public relay show the title.
+`redacted_title`: the title a public relay shows instead (published as it is).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

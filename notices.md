@@ -1,4 +1,4 @@
-> built 2026-12-08 12:38 UTC from 856d425 (main) · notices 0.0.12. Details: build_info.json
+> built 2026-12-08 15:57 UTC from 1ed146f (main) · notices 0.0.13. Details: build_info.json
 
 # index.html.md
 
@@ -1500,7 +1500,7 @@ Sending a notice with the same `id` again is idempotent when nothing changed, an
 update of every copy when something did. `at` is when it should reach the person
 (`None`: now); `due` is a deadline, shown natively by channels that have one.
 `kind`, `project` and `tags` are what routing rules match on. `reveal=False`
-keeps the title and text off public relays (only “a reminder is due” goes out).
+keeps the title and text off public relays (only a neutral title goes out: see [`redacted()`](_autosummary/notices.html.md#notices.Notice.redacted)).
 `native` carries per-channel parameters by plugin name, passed through untranslated.
 `redacted_title` is the title a public relay shows instead (see [`redacted()`](_autosummary/notices.html.md#notices.Notice.redacted)); it is
 published as it is, so it must reveal nothing.
@@ -1511,12 +1511,36 @@ A hash of what a channel would show, so a re-send can tell “same” from “ch
 
 Only the fields in `FINGERPRINT_FIELDS` count (`meta` does not), times are
 compared as UTC instants, and the list is versioned: a field added in a later
-release joins it only with a new version, so stored fingerprints stay valid
-(`redacted_title` counts only when it is set, so a notice without one keeps its
-fingerprint).
+release joins it only with a new version, so stored fingerprints stay valid.
+
+`redacted_title` is not a field of its own: a public relay’s copy shows it as its
+title, so it counts there and nowhere else (a private channel’s copy is unchanged).
+Fingerprints earlier releases stored for the same copy are in
+[`legacy_fingerprints()`](_autosummary/notices.html.md#notices.Notice.legacy_fingerprints).
+
+```pycon
+>>> plain = Notice("a", "Disk full on db1")
+>>> plain.fingerprint() == Notice("a", "Disk full on db1", redacted_title="Done").fingerprint()
+True
+>>> plain.redacted().fingerprint() == plain.redacted().fingerprint()
+True
+>>> plain.redacted().fingerprint() != Notice("a", "x", redacted_title="Done").redacted().fingerprint()
+True
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### legacy_fingerprints(, redacted, before=None)
+
+Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
+
+`redacted`: whether this copy is the one [`redacted()`](_autosummary/notices.html.md#notices.Notice.redacted) made for a public relay.
+Releases 0.0.6 to 0.0.13 added `redacted_title` to every copy’s fingerprint; before
+them, a redacted copy without reply actions was titled “Something needs your attention”.
+
+* **Return type:**
+  [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### redacted()
 
@@ -2060,7 +2084,7 @@ Sending a notice with the same `id` again is idempotent when nothing changed, an
 update of every copy when something did. `at` is when it should reach the person
 (`None`: now); `due` is a deadline, shown natively by channels that have one.
 `kind`, `project` and `tags` are what routing rules match on. `reveal=False`
-keeps the title and text off public relays (only “a reminder is due” goes out).
+keeps the title and text off public relays (only a neutral title goes out: see [`redacted()`](_autosummary/notices.model.html.md#notices.model.Notice.redacted)).
 `native` carries per-channel parameters by plugin name, passed through untranslated.
 `redacted_title` is the title a public relay shows instead (see [`redacted()`](_autosummary/notices.model.html.md#notices.model.Notice.redacted)); it is
 published as it is, so it must reveal nothing.
@@ -2071,12 +2095,36 @@ A hash of what a channel would show, so a re-send can tell “same” from “ch
 
 Only the fields in `FINGERPRINT_FIELDS` count (`meta` does not), times are
 compared as UTC instants, and the list is versioned: a field added in a later
-release joins it only with a new version, so stored fingerprints stay valid
-(`redacted_title` counts only when it is set, so a notice without one keeps its
-fingerprint).
+release joins it only with a new version, so stored fingerprints stay valid.
+
+`redacted_title` is not a field of its own: a public relay’s copy shows it as its
+title, so it counts there and nowhere else (a private channel’s copy is unchanged).
+Fingerprints earlier releases stored for the same copy are in
+[`legacy_fingerprints()`](_autosummary/notices.model.html.md#notices.model.Notice.legacy_fingerprints).
+
+```pycon
+>>> plain = Notice("a", "Disk full on db1")
+>>> plain.fingerprint() == Notice("a", "Disk full on db1", redacted_title="Done").fingerprint()
+True
+>>> plain.redacted().fingerprint() == plain.redacted().fingerprint()
+True
+>>> plain.redacted().fingerprint() != Notice("a", "x", redacted_title="Done").redacted().fingerprint()
+True
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### legacy_fingerprints(, redacted, before=None)
+
+Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
+
+`redacted`: whether this copy is the one [`redacted()`](_autosummary/notices.model.html.md#notices.model.Notice.redacted) made for a public relay.
+Releases 0.0.6 to 0.0.13 added `redacted_title` to every copy’s fingerprint; before
+them, a redacted copy without reply actions was titled “Something needs your attention”.
+
+* **Return type:**
+  [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### redacted()
 
@@ -2625,12 +2673,13 @@ Which channels (and, when settings use tiers, which tier) a notice like this get
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### notices.tools.send(title, , id=None, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=None, url=None, channel=None, reminder=False, reveal=False, dry_run=False)
+### notices.tools.send(title, , id=None, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=None, url=None, channel=None, reminder=False, reveal=False, redacted_title=None, dry_run=False)
 
 Send a notice (or schedule it with `at`). Same `id` again: no-op, or an update.
 
 `channel`: comma-separated channel names; omitted, the routing rules choose.
 `reminder`: add Done / Snooze buttons. `reveal`: let a public relay show the title.
+`redacted_title`: the title a public relay shows instead (published as it is).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -2663,16 +2712,18 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-08 12:38 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/856d4251d05a547377fb1eec0c78d1fa7c161a20"><code>856d425</code></a> on branch <code>main</code>, for **notices 0.0.12** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 15:57 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/1ed146f41338d9ad20aba2f50d7f9552ce3b3b39"><code>1ed146f</code></a> on branch <code>main</code>, for **notices 0.0.13** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.13) is behind the latest release on PyPI (0.0.14): `pip install notices` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/856d4251d05a547377fb1eec0c78d1fa7c161a20"><code>856d4251d05a547377fb1eec0c78d1fa7c161a20</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/1ed146f41338d9ad20aba2f50d7f9552ce3b3b39"><code>1ed146f41338d9ad20aba2f50d7f9552ce3b3b39</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2683,9 +2734,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48061481817">48061481817</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48099594048">48099594048</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>856d4251d05a547377fb1eec0c78d1fa7c161a20</code> (in the history of the built commit) |
+| Event commit | <code>1ed146f41338d9ad20aba2f50d7f9552ce3b3b39</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2710,13 +2761,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.12/">0.0.12</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/notices/0.0.14/">0.0.14</a>, newer than the documented version (0.0.13).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 856d4251d05a547377fb1eec0c78d1fa7c161a20
+git checkout 1ed146f41338d9ad20aba2f50d7f9552ce3b3b39
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

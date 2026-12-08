@@ -358,12 +358,14 @@
     <span class="n">channel</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">reminder</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">reveal</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">redacted_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">dry_run</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Send a notice (or schedule it with ``at``). Same ``id`` again: no-op, or an update.</span>
 
 <span class="sd">    ``channel``: comma-separated channel names; omitted, the routing rules choose.</span>
 <span class="sd">    ``reminder``: add Done / Snooze buttons. ``reveal``: let a public relay show the title.</span>
+<span class="sd">    ``redacted_title``: the title a public relay shows instead (published as it is).</span>
 <span class="sd">    """</span>
     <span class="n">nf</span> <span class="o">=</span> <span class="n">_nf</span><span class="p">()</span>
     <span class="n">notice</span> <span class="o">=</span> <span class="p">(</span><span class="n">Notice</span><span class="o">.</span><span class="n">reminder</span> <span class="k">if</span> <span class="n">reminder</span> <span class="k">else</span> <span class="n">Notice</span><span class="p">)(</span>
@@ -378,6 +380,7 @@
         <span class="n">tags</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">_split</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()),</span>
         <span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">,</span>
         <span class="n">reveal</span><span class="o">=</span><span class="n">reveal</span><span class="p">,</span>
+        <span class="n">redacted_title</span><span class="o">=</span><span class="n">redacted_title</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">result</span> <span class="o">=</span> <span class="n">nf</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="n">_split</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="n">dry_run</span><span class="o">=</span><span class="n">dry_run</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
@@ -529,7 +532,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=c249dd19"></script>
+</div><script src="../../_static/documentation_options.js?v=6b09a97f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

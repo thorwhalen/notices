@@ -538,6 +538,7 @@
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>  <span class="c1"># a routed name must exist: fail before anything is sent</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
         <span class="n">existing</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
         <span class="c1"># A change must reach every live copy, except one a quieter tier no longer routes</span>
         <span class="c1"># to, where the channel can withdraw it: told again, it would interrupt again.</span>
         <span class="c1"># A copy already being withdrawn and no longer routed to stays on its way out.</span>
@@ -559,12 +560,7 @@
             <span class="n">pending</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span>
             <span class="c1"># a deferred copy is still held here: cancelling it needs nothing from the channel</span>
             <span class="n">cancellable</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">DEFERRED</span> <span class="ow">or</span> <span class="n">withdrawable</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
-            <span class="k">if</span> <span class="p">(</span>
-                <span class="n">quieter</span>
-                <span class="ow">and</span> <span class="ow">not</span> <span class="n">pending</span>
-                <span class="ow">and</span> <span class="ow">not</span> <span class="n">cancellable</span>
-                <span class="ow">and</span> <span class="ow">not</span> <span class="n">can</span><span class="p">(</span><span class="n">ch</span><span class="p">,</span> <span class="s2">"update"</span><span class="p">)</span>
-            <span class="p">):</span>
+            <span class="k">if</span> <span class="n">quieter</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">pending</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cancellable</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">can</span><span class="p">(</span><span class="n">ch</span><span class="p">,</span> <span class="s2">"update"</span><span class="p">):</span>
                 <span class="k">continue</span>  <span class="c1"># neither withdrawn nor updated in place: a resend would interrupt again</span>
             <span class="k">if</span> <span class="n">pending</span> <span class="ow">or</span> <span class="p">(</span><span class="n">quieter</span> <span class="ow">and</span> <span class="n">cancellable</span><span class="p">):</span>
                 <span class="n">why</span> <span class="o">=</span> <span class="p">(</span>
@@ -593,12 +589,17 @@
                 <span class="p">)</span>
                 <span class="k">continue</span>
             <span class="n">mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="p">,</span> <span class="n">now</span><span class="p">)</span>
-            <span class="n">fp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
+            <span class="n">copy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">redacted</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="o">.</span><span class="n">exposure</span> <span class="o">==</span> <span class="s2">"public"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">notice</span><span class="o">.</span><span class="n">reveal</span>
+            <span class="n">same</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="n">copy</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">(),</span>
+                <span class="o">*</span><span class="n">copy</span><span class="o">.</span><span class="n">legacy_fingerprints</span><span class="p">(</span><span class="n">redacted</span><span class="o">=</span><span class="n">redacted</span><span class="p">,</span> <span class="n">before</span><span class="o">=</span><span class="n">before</span><span class="p">),</span>
+            <span class="p">}</span>
             <span class="k">if</span> <span class="p">(</span>
                 <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
                 <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">live</span>
                 <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">WITHDRAWING</span>
-                <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">fingerprint</span> <span class="o">==</span> <span class="n">fp</span>
+                <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">fingerprint</span> <span class="ow">in</span> <span class="n">same</span>
             <span class="p">):</span>
                 <span class="n">op</span><span class="p">,</span> <span class="n">why</span> <span class="o">=</span> <span class="s2">"keep"</span><span class="p">,</span> <span class="s2">"this copy already says this"</span>
             <span class="k">elif</span> <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">live</span><span class="p">:</span>
@@ -623,7 +624,13 @@
                     <span class="p">}[</span><span class="n">mode</span><span class="p">],</span>
                 <span class="p">)</span>
             <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                <span class="p">{</span><span class="s2">"channel"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"op"</span><span class="p">:</span> <span class="n">op</span><span class="p">,</span> <span class="s2">"mode"</span><span class="p">:</span> <span class="n">mode</span><span class="p">,</span> <span class="s2">"why"</span><span class="p">:</span> <span class="n">why</span><span class="p">,</span> <span class="s2">"fingerprint"</span><span class="p">:</span> <span class="n">fp</span><span class="p">}</span>
+                <span class="p">{</span>
+                    <span class="s2">"channel"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+                    <span class="s2">"op"</span><span class="p">:</span> <span class="n">op</span><span class="p">,</span>
+                    <span class="s2">"mode"</span><span class="p">:</span> <span class="n">mode</span><span class="p">,</span>
+                    <span class="s2">"why"</span><span class="p">:</span> <span class="n">why</span><span class="p">,</span>
+                    <span class="s2">"fingerprint"</span><span class="p">:</span> <span class="n">copy</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">(),</span>
+                <span class="p">}</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="n">steps</span> <span class="o">+</span> <span class="n">withdrawals</span></div>
 
@@ -650,6 +657,12 @@
             <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">:</span>
                 <span class="n">name</span><span class="p">,</span> <span class="n">prev</span> <span class="o">=</span> <span class="n">step</span><span class="p">[</span><span class="s2">"channel"</span><span class="p">],</span> <span class="n">existing</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">step</span><span class="p">[</span><span class="s2">"channel"</span><span class="p">])</span>
                 <span class="k">if</span> <span class="n">step</span><span class="p">[</span><span class="s2">"op"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"keep"</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="p">(</span>
+                        <span class="n">prev</span><span class="o">.</span><span class="n">fingerprint</span> <span class="o">!=</span> <span class="n">step</span><span class="p">[</span><span class="s2">"fingerprint"</span><span class="p">]</span>
+                        <span class="ow">and</span> <span class="n">is_real_send_allowed</span><span class="p">()</span>
+                    <span class="p">):</span>
+                        <span class="n">prev</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">fingerprint</span><span class="o">=</span><span class="n">step</span><span class="p">[</span><span class="s2">"fingerprint"</span><span class="p">])</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">prev</span><span class="p">},</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span>
                     <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">prev</span><span class="p">)</span>
                     <span class="n">kept</span> <span class="o">=</span> <span class="kc">True</span>
                     <span class="k">continue</span>
@@ -1028,7 +1041,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=c249dd19"></script>
+</div><script src="../../_static/documentation_options.js?v=6b09a97f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
