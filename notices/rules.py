@@ -221,10 +221,7 @@ def tier_of(
     1
     """
     tier = asked_tier(notice, tiers, intervals=intervals, now=now)
-    actionable = notice.url or any(
-        a.kind == "view" or can_reply for a in notice.actions
-    )
-    return 2 if tier == 1 and not actionable else tier
+    return 2 if tier == 1 and not (notice.actions or notice.url) else tier
 
 
 def route(
