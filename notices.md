@@ -1,4 +1,4 @@
-> built 2026-12-08 09:35 UTC from b02fd8f (main) · notices 0.0.6. Details: build_info.json
+> built 2026-12-08 10:00 UTC from fbfa6cd (main) · notices 0.0.7. Details: build_info.json
 
 # index.html.md
 
@@ -38,14 +38,15 @@ A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger
 
 ## Channels
 
-| Channel            | Plugin            | Schedule               | Update   | Withdraw       | Buttons      | Reads back          | Setup                |
-|--------------------|-------------------|------------------------|----------|----------------|--------------|---------------------|----------------------|
-| ntfy (phone push)  | `ntfy`            | up to 3 days           | yes      | yes (see note) | up to 3      | via the reply topic | a topic name         |
-| Apple Reminders    | `apple_reminders` | yes (the device fires) | yes      | yes            | the checkbox | completion          | one macOS permission |
-| Apple Calendar     | `apple_calendar`  | yes                    | yes      | yes            | no           | no                  | one macOS permission |
-| macOS notification | `macos`           | no (held back)         | no       | no             | no           | no                  | none                 |
-| Slack              | `slack`           | up to 120 days         | yes      | yes            | yes          | via the reply topic | a bot token          |
-| Google Calendar    | `google_calendar` | yes                    | yes      | yes            | no           | deletion            | an OAuth client      |
+| Channel                                   | Plugin            | Schedule               | Update   | Withdraw       | Buttons      | Reads back          | Setup                |
+|-------------------------------------------|-------------------|------------------------|----------|----------------|--------------|---------------------|----------------------|
+| ntfy (phone push)                         | `ntfy`            | up to 3 days           | yes      | yes (see note) | up to 3      | via the reply topic | a topic name         |
+| Apple Reminders                           | `apple_reminders` | yes (the device fires) | yes      | yes            | the checkbox | completion          | one macOS permission |
+| Apple Calendar                            | `apple_calendar`  | yes                    | yes      | yes            | no           | no                  | one macOS permission |
+| macOS notification                        | `macos`           | no (held back)         | no       | no             | no           | no                  | none                 |
+| Slack                                     | `slack`           | up to 120 days         | yes      | yes            | yes          | via the reply topic | a bot token          |
+| Google Calendar                           | `google_calendar` | yes                    | yes      | yes            | no           | deletion            | an OAuth client      |
+| Daily digest (collects, delivers nothing) | `digest`          | no (held back)         | yes      | yes            | no           | no                  | none                 |
 
 `notices channels` shows what is configured and whether each channel is set up. On ntfy.sh, a scheduled message that was cancelled may still arrive; set `schedule = "tick"` on that channel to have `notices tick` send it at the time instead.
 
@@ -92,6 +93,8 @@ weekdays = ["mon", "tue", "wed", "thu", "fri"]
 
 **Tiers** rank a notice by how much it may interrupt: 1 interrupt, 2 inbox, 3 digest, 0 drop. Without `[[tiers]]` rules the tier follows urgency (`high`/`urgent` 1, `normal` 2, `low`/`min` 3), and tier 1 is kept for what can be acted on (an action or a `url`); anything else is 2. A tier does nothing until a route matches it, for example `match = { tier = 1 }` to the phone, or `match = { tier = 0 }` with `channels = []`. As with any route change, sending a changed notice still updates the copies already out, even on a channel its new tier would not pick; withdraw it with `retract`.
 
+**A daily digest** for what can wait: route a tier to the `digest` channel (`match = { tier = 3 }`, `channels = ["digest"]`) and run `notices digest NAME` once a day. It sends one notice listing what was collected to that channel. A notice that has since reached you on another channel is left out, and a public relay is refused unless every collected notice was sent with `reveal`.
+
 `notices route --kind errand --urgency high` shows which channels (and the tier, when your settings use tiers) a notice would reach, without sending.
 
 ## Command line
@@ -103,6 +106,7 @@ notices poll        # new events, as JSON
 notices tick        # send what is due; schedule it every minute
 notices status ID   # a notice and its copies
 notices channels    # configured channels, capabilities, setup check
+notices digest NAME   # one summary of what the digest channel collected; run daily
 ```
 
 ## Where your data goes
@@ -599,6 +603,87 @@ Run a helper command; return stdout, raise `RuntimeError` with stderr on failure
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
+# _autosummary/notices.channels.digest.html.md
+
+# notices.channels.digest
+
+The daily digest: a channel that collects notices, and one summary that delivers them.
+
+Route what can wait to it (`match = { tier = 3 }` with `channels = ["digest"]`); nothing
+reaches the person then. [`send_digest()`](_autosummary/notices.channels.digest.html.md#notices.channels.digest.send_digest) (`notices digest NAME`, run once a day by
+the same scheduler that runs `tick`) sends one notice listing what was collected to a real
+channel, and forgets what it sent. A notice withdrawn before that, or one that has since reached
+the person on another channel, is not mentioned.
+
+### Module Attributes
+
+| [`DIGEST_KIND`](_autosummary/notices.channels.digest.html.md#notices.channels.digest.DIGEST_KIND)   | What the summary notice is called and filed under (so routes and tiers can see it).   |
+|----------------------------------------------------------------|---------------------------------------------------------------------------------------|
+
+### Functions
+
+| [`send_digest`](_autosummary/notices.channels.digest.html.md#notices.channels.digest.send_digest)(notifier, to, \*[, channel])   | Send what `channel` collected as one notice on `to`; `[]` when nothing waits.   |
+|---------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+
+### Classes
+
+| [`DigestChannel`](_autosummary/notices.channels.digest.html.md#notices.channels.digest.DigestChannel)([name, store, path])   | Keeps each notice routed to it until [`send_digest()`](_autosummary/notices.channels.digest.html.md#notices.channels.digest.send_digest) lists them.   |
+|---------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+
+### notices.channels.digest.DIGEST_KIND *= 'digest'*
+
+What the summary notice is called and filed under (so routes and tiers can see it).
+
+### *class* notices.channels.digest.DigestChannel(name=None, , store=None, path=None, \*\*settings)
+
+Bases: [`Channel`](_autosummary/notices.channels.base.html.md#notices.channels.base.Channel)
+
+Keeps each notice routed to it until [`send_digest()`](_autosummary/notices.channels.digest.html.md#notices.channels.digest.send_digest) lists them.
+
+`store` is any `MutableMapping[str, dict]`; by default JSON files under the data folder
+(`path` moves them). With the default the channel counts as real, and as with the ledger a
+test run that did not say where (`path` or `$NOTICES_HOME`) keeps it in memory.
+
+#### items()
+
+What is waiting, oldest first.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]]
+
+#### retract(receipt, , reason='done')
+
+Withdraw the copy from the person’s attention (`reason`: done, cancel, replaced).
+
+* **Return type:**
+  [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
+
+#### send(notice, \*, at=None, links=<function no_links>)
+
+Deliver `notice` now, or schedule it for `at` (only if it can schedule).
+
+* **Return type:**
+  [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
+
+#### update(receipt, notice, \*, at=None, links=<function no_links>)
+
+Change the copy `receipt` points at to say `notice`.
+
+* **Return type:**
+  [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
+
+### notices.channels.digest.send_digest(notifier, to, , channel='digest')
+
+Send what `channel` collected as one notice on `to`; `[]` when nothing waits.
+
+The collected items are forgotten only once `to` has taken the summary: after a failure
+they are in the next one. A public relay is refused unless every collected notice was sent
+with `reveal=True`: each notice keeps its own choice.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)]
+
+
 # _autosummary/notices.channels.google_calendar.html.md
 
 # notices.channels.google_calendar
@@ -834,6 +919,7 @@ Add a plugin at run time, as `"module:Factory"` (the entry-point form).
 |----------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | [`apple_reminders`](_autosummary/notices.channels.apple_reminders.html.md#module-notices.channels.apple_reminders) | Apple Reminders channel (macOS, through AppleScript; iCloud carries it to the phone).  |
 | [`base`](_autosummary/notices.channels.base.html.md#module-notices.channels.base)                       | The plugin contract: what a channel implements, and the helpers every plugin shares.   |
+| [`digest`](_autosummary/notices.channels.digest.html.md#module-notices.channels.digest)                   | The daily digest: a channel that collects notices, and one summary that delivers them. |
 | [`google_calendar`](_autosummary/notices.channels.google_calendar.html.md#module-notices.channels.google_calendar) | Google Calendar channel: a notice becomes an event with a popup reminder at its start. |
 | [`macos`](_autosummary/notices.channels.macos.html.md#module-notices.channels.macos)                     | macOS notification-banner channel: send only, never leaves the machine.                |
 | [`ntfy`](_autosummary/notices.channels.ntfy.html.md#module-notices.channels.ntfy)                       | ntfy: push notifications to a phone through an ntfy server (ntfy.sh or self-hosted).   |
@@ -2414,10 +2500,18 @@ a parameter but a context ([`using()`](_autosummary/notices.tools.html.md#notice
 | [`status`](_autosummary/notices.tools.html.md#notices.tools.status)(id)                                        | A notice and its copies on every channel.                                                  |
 | [`channels`](_autosummary/notices.tools.html.md#notices.tools.channels)()                                        | The configured channels with their plugin, capabilities and setup check, and every plugin. |
 | [`route`](_autosummary/notices.tools.html.md#notices.tools.route)([title, kind, project, urgency, tags, ...]) | Which channels (and, when settings use tiers, which tier) a notice like this gets.         |
+| [`digest`](_autosummary/notices.tools.html.md#notices.tools.digest)(to, \*[, channel])                         | Send what the `digest` channel collected as one notice on `to`.                            |
 
 ### notices.tools.channels()
 
 The configured channels with their plugin, capabilities and setup check, and every plugin.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### notices.tools.digest(to, , channel='digest')
+
+Send what the `digest` channel collected as one notice on `to`. Run it daily.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -2488,18 +2582,16 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-08 09:35 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/b02fd8f0344211a008a8e2f889a21a16ee110686"><code>b02fd8f</code></a> on branch <code>main</code>, for **notices 0.0.6** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:00 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/fbfa6cd1fd83b28c9cff618ce7e1d1af01895723"><code>fbfa6cd</code></a> on branch <code>main</code>, for **notices 0.0.7** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.6) is behind the latest release on PyPI (0.0.7): `pip install notices` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/b02fd8f0344211a008a8e2f889a21a16ee110686"><code>b02fd8f0344211a008a8e2f889a21a16ee110686</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/fbfa6cd1fd83b28c9cff618ce7e1d1af01895723"><code>fbfa6cd1fd83b28c9cff618ce7e1d1af01895723</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2510,9 +2602,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48030809718">48030809718</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48034972062">48034972062</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b02fd8f0344211a008a8e2f889a21a16ee110686</code> (in the history of the built commit) |
+| Event commit | <code>fbfa6cd1fd83b28c9cff618ce7e1d1af01895723</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2537,13 +2629,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.7/">0.0.7</a>, newer than the documented version (0.0.6).
+Latest release: <a href="https://pypi.org/project/notices/0.0.7/">0.0.7</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout b02fd8f0344211a008a8e2f889a21a16ee110686
+git checkout fbfa6cd1fd83b28c9cff618ce7e1d1af01895723
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -13,6 +13,7 @@
 - [notices.channels.apple_calendar](_autosummary/notices.channels.apple_calendar.html.md): Apple Calendar channel (macOS, through AppleScript; iCloud carries it to the phone).
 - [notices.channels.apple_reminders](_autosummary/notices.channels.apple_reminders.html.md): Apple Reminders channel (macOS, through AppleScript; iCloud carries it to the phone).
 - [notices.channels.base](_autosummary/notices.channels.base.html.md): The plugin contract: what a channel implements, and the helpers every plugin shares.
+- [notices.channels.digest](_autosummary/notices.channels.digest.html.md): The daily digest: a channel that collects notices, and one summary that delivers them.
 - [notices.channels.google_calendar](_autosummary/notices.channels.google_calendar.html.md): Google Calendar channel: a notice becomes an event with a popup reminder at its start.
 - [notices.channels.macos](_autosummary/notices.channels.macos.html.md): macOS notification-banner channel: send only, never leaves the machine.
 - [notices.channels.ntfy](_autosummary/notices.channels.ntfy.html.md): ntfy: push notifications to a phone through an ntfy server (ntfy.sh or self-hosted).
@@ -28,7 +29,7 @@
 - [notices.testing](_autosummary/notices.testing.html.md): What a channel plugin must pass, and the fakes to test with, shipped with the core.
 - [notices.tools](_autosummary/notices.tools.html.md): The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.
 - [For AI agents](ai-agents.html.md): &#96;notices&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-08 09:35 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-08 10:00 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
 
 ## Optional
 

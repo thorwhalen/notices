@@ -20,10 +20,18 @@ a parameter but a context ([`using()`](#notices.tools.using)), so no surface can
 | [`status`](#notices.tools.status)(id)                                        | A notice and its copies on every channel.                                                  |
 | [`channels`](#notices.tools.channels)()                                        | The configured channels with their plugin, capabilities and setup check, and every plugin. |
 | [`route`](#notices.tools.route)([title, kind, project, urgency, tags, ...]) | Which channels (and, when settings use tiers, which tier) a notice like this gets.         |
+| [`digest`](#notices.tools.digest)(to, \*[, channel])                         | Send what the `digest` channel collected as one notice on `to`.                            |
 
 ### notices.tools.channels()
 
 The configured channels with their plugin, capabilities and setup check, and every plugin.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### notices.tools.digest(to, , channel='digest')
+
+Send what the `digest` channel collected as one notice on `to`. Run it daily.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

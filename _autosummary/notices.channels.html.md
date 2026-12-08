@@ -122,6 +122,7 @@ Add a plugin at run time, as `"module:Factory"` (the entry-point form).
 |----------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | [`apple_reminders`](notices.channels.apple_reminders.html.md#module-notices.channels.apple_reminders) | Apple Reminders channel (macOS, through AppleScript; iCloud carries it to the phone).  |
 | [`base`](notices.channels.base.html.md#module-notices.channels.base)                       | The plugin contract: what a channel implements, and the helpers every plugin shares.   |
+| [`digest`](notices.channels.digest.html.md#module-notices.channels.digest)                   | The daily digest: a channel that collects notices, and one summary that delivers them. |
 | [`google_calendar`](notices.channels.google_calendar.html.md#module-notices.channels.google_calendar) | Google Calendar channel: a notice becomes an event with a popup reminder at its start. |
 | [`macos`](notices.channels.macos.html.md#module-notices.channels.macos)                     | macOS notification-banner channel: send only, never leaves the machine.                |
 | [`ntfy`](notices.channels.ntfy.html.md#module-notices.channels.ntfy)                       | ntfy: push notifications to a phone through an ntfy server (ntfy.sh or self-hosted).   |

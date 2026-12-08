@@ -35,6 +35,7 @@ notices.channels
    apple_calendar
    apple_reminders
    base
+   digest
    google_calendar
    macos
    ntfy

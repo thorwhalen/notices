@@ -210,6 +210,7 @@
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.apple_calendar.html">notices.channels.apple_calendar</a></li>
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.apple_reminders.html">notices.channels.apple_reminders</a></li>
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.base.html">notices.channels.base</a></li>
+<li class="toctree-l4"><a class="reference internal" href="notices.channels.digest.html">notices.channels.digest</a></li>
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.google_calendar.html">notices.channels.google_calendar</a></li>
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.macos.html">notices.channels.macos</a></li>
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.ntfy.html">notices.channels.ntfy</a></li>
@@ -459,19 +460,22 @@ by the facade under a test run. <code class="docutils literal notranslate"><span
 <tr class="row-odd"><td><p><a class="reference internal" href="notices.channels.base.html#module-notices.channels.base" title="notices.channels.base"><code class="xref py py-obj docutils literal notranslate"><span class="pre">base</span></code></a></p></td>
 <td><p>The plugin contract: what a channel implements, and the helpers every plugin shares.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="notices.channels.google_calendar.html#module-notices.channels.google_calendar" title="notices.channels.google_calendar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">google_calendar</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="notices.channels.digest.html#module-notices.channels.digest" title="notices.channels.digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">digest</span></code></a></p></td>
+<td><p>The daily digest: a channel that collects notices, and one summary that delivers them.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="notices.channels.google_calendar.html#module-notices.channels.google_calendar" title="notices.channels.google_calendar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">google_calendar</span></code></a></p></td>
 <td><p>Google Calendar channel: a notice becomes an event with a popup reminder at its start.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="notices.channels.macos.html#module-notices.channels.macos" title="notices.channels.macos"><code class="xref py py-obj docutils literal notranslate"><span class="pre">macos</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="notices.channels.macos.html#module-notices.channels.macos" title="notices.channels.macos"><code class="xref py py-obj docutils literal notranslate"><span class="pre">macos</span></code></a></p></td>
 <td><p>macOS notification-banner channel: send only, never leaves the machine.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="notices.channels.ntfy.html#module-notices.channels.ntfy" title="notices.channels.ntfy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ntfy</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="notices.channels.ntfy.html#module-notices.channels.ntfy" title="notices.channels.ntfy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ntfy</span></code></a></p></td>
 <td><p>ntfy: push notifications to a phone through an ntfy server (ntfy.sh or self-hosted).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="notices.channels.recording.html#module-notices.channels.recording" title="notices.channels.recording"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recording</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="notices.channels.recording.html#module-notices.channels.recording" title="notices.channels.recording"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recording</span></code></a></p></td>
 <td><p>A channel that sends nothing and remembers everything: for tests, demos and dry runs.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="notices.channels.slack.html#module-notices.channels.slack" title="notices.channels.slack"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slack</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="notices.channels.slack.html#module-notices.channels.slack" title="notices.channels.slack"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slack</span></code></a></p></td>
 <td><p>Slack channel: a message in a channel or a DM, with link buttons, via the Web API.</p></td>
 </tr>
 </tbody>
@@ -556,7 +560,7 @@ by the facade under a test run. <code class="docutils literal notranslate"><span
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=1d1a88ea"></script>
+</div><script src="../_static/documentation_options.js?v=b45afc8c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

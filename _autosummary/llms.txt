@@ -11,6 +11,7 @@
 - [notices.channels.apple_calendar](notices.channels.apple_calendar.html.md): Apple Calendar channel (macOS, through AppleScript; iCloud carries it to the phone).
 - [notices.channels.apple_reminders](notices.channels.apple_reminders.html.md): Apple Reminders channel (macOS, through AppleScript; iCloud carries it to the phone).
 - [notices.channels.base](notices.channels.base.html.md): The plugin contract: what a channel implements, and the helpers every plugin shares.
+- [notices.channels.digest](notices.channels.digest.html.md): The daily digest: a channel that collects notices, and one summary that delivers them.
 - [notices.channels.google_calendar](notices.channels.google_calendar.html.md): Google Calendar channel: a notice becomes an event with a popup reminder at its start.
 - [notices.channels.macos](notices.channels.macos.html.md): macOS notification-banner channel: send only, never leaves the machine.
 - [notices.channels.ntfy](notices.channels.ntfy.html.md): ntfy: push notifications to a phone through an ntfy server (ntfy.sh or self-hosted).

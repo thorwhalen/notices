@@ -17,4 +17,5 @@ notices.tools
       status
       channels
       route
+      digest
    

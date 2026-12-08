@@ -206,6 +206,7 @@
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.apple_calendar.html">notices.channels.apple_calendar</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.apple_reminders.html">notices.channels.apple_reminders</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.base.html">notices.channels.base</a></li>
+<li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.digest.html">notices.channels.digest</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.google_calendar.html">notices.channels.google_calendar</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.macos.html">notices.channels.macos</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/notices.channels.ntfy.html">notices.channels.ntfy</a></li>
@@ -400,10 +401,10 @@
 </li>
         <li><a href="_autosummary/notices.openloops.html#notices.openloops.delivery">delivery() (in module notices.openloops)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/notices.base.html#notices.base.DFLT_GIVE_UP">DFLT_GIVE_UP (in module notices.base)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/notices.ledger.html#notices.ledger.DFLT_KEEP">DFLT_KEEP (in module notices.ledger)</a>
 </li>
         <li><a href="_autosummary/notices.ledger.html#notices.ledger.DFLT_LOCK_TIMEOUT">DFLT_LOCK_TIMEOUT (in module notices.ledger)</a>
@@ -411,6 +412,12 @@
         <li><a href="_autosummary/notices.model.html#notices.model.DFLT_REMINDER_ACTIONS">DFLT_REMINDER_ACTIONS (in module notices.model)</a>
 </li>
         <li><a href="_autosummary/notices.rules.html#notices.rules.DFLT_TIER_OF_URGENCY">DFLT_TIER_OF_URGENCY (in module notices.rules)</a>
+</li>
+        <li><a href="_autosummary/notices.tools.html#notices.tools.digest">digest() (in module notices.tools)</a>
+</li>
+        <li><a href="_autosummary/notices.channels.digest.html#notices.channels.digest.DIGEST_KIND">DIGEST_KIND (in module notices.channels.digest)</a>
+</li>
+        <li><a href="_autosummary/notices.channels.digest.html#notices.channels.digest.DigestChannel">DigestChannel (class in notices.channels.digest)</a>
 </li>
     </ul></td>
   </tr></table>
@@ -502,6 +509,8 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/notices.channels.base.html#notices.channels.base.is_real_send_allowed">is_real_send_allowed() (in module notices.channels.base)</a>
 </li>
+        <li><a href="_autosummary/notices.channels.digest.html#notices.channels.digest.DigestChannel.items">items() (notices.channels.digest.DigestChannel method)</a>
+</li>
     </ul></td>
   </tr></table>
 </section>
@@ -571,6 +580,8 @@
           <li><a href="_autosummary/notices.channels.apple_reminders.html#module-notices.channels.apple_reminders">notices.channels.apple_reminders</a>
 </li>
           <li><a href="_autosummary/notices.channels.base.html#module-notices.channels.base">notices.channels.base</a>
+</li>
+          <li><a href="_autosummary/notices.channels.digest.html#module-notices.channels.digest">notices.channels.digest</a>
 </li>
           <li><a href="_autosummary/notices.channels.google_calendar.html#module-notices.channels.google_calendar">notices.channels.google_calendar</a>
 </li>
@@ -657,6 +668,13 @@
 
         <ul>
           <li><a href="_autosummary/notices.channels.base.html#module-notices.channels.base">module</a>
+</li>
+        </ul></li>
+        <li>
+    notices.channels.digest
+
+        <ul>
+          <li><a href="_autosummary/notices.channels.digest.html#module-notices.channels.digest">module</a>
 </li>
         </ul></li>
         <li>
@@ -896,6 +914,8 @@
 </li>
           <li><a href="_autosummary/notices.channels.html#notices.channels.Channel.retract">(notices.channels.Channel method)</a>
 </li>
+          <li><a href="_autosummary/notices.channels.digest.html#notices.channels.digest.DigestChannel.retract">(notices.channels.digest.DigestChannel method)</a>
+</li>
           <li><a href="_autosummary/notices.channels.google_calendar.html#notices.channels.google_calendar.GoogleCalendarChannel.retract">(notices.channels.google_calendar.GoogleCalendarChannel method)</a>
 </li>
           <li><a href="_autosummary/notices.channels.ntfy.html#notices.channels.ntfy.NtfyChannel.retract">(notices.channels.ntfy.NtfyChannel method)</a>
@@ -956,6 +976,8 @@
 </li>
           <li><a href="_autosummary/notices.channels.html#notices.channels.Channel.send">(notices.channels.Channel method)</a>
 </li>
+          <li><a href="_autosummary/notices.channels.digest.html#notices.channels.digest.DigestChannel.send">(notices.channels.digest.DigestChannel method)</a>
+</li>
           <li><a href="_autosummary/notices.channels.google_calendar.html#notices.channels.google_calendar.GoogleCalendarChannel.send">(notices.channels.google_calendar.GoogleCalendarChannel method)</a>
 </li>
           <li><a href="_autosummary/notices.channels.macos.html#notices.channels.macos.MacosChannel.send">(notices.channels.macos.MacosChannel method)</a>
@@ -971,6 +993,8 @@
         </ul></li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/notices.channels.digest.html#notices.channels.digest.send_digest">send_digest() (in module notices.channels.digest)</a>
+</li>
         <li><a href="_autosummary/notices.model.html#notices.model.SENT">SENT (in module notices.model)</a>
 </li>
         <li><a href="_autosummary/notices.channels.ntfy.html#notices.channels.ntfy.sequence_id">sequence_id() (in module notices.channels.ntfy)</a>
@@ -1046,6 +1070,8 @@
 </li>
           <li><a href="_autosummary/notices.channels.html#notices.channels.Channel.update">(notices.channels.Channel method)</a>
 </li>
+          <li><a href="_autosummary/notices.channels.digest.html#notices.channels.digest.DigestChannel.update">(notices.channels.digest.DigestChannel method)</a>
+</li>
           <li><a href="_autosummary/notices.channels.google_calendar.html#notices.channels.google_calendar.GoogleCalendarChannel.update">(notices.channels.google_calendar.GoogleCalendarChannel method)</a>
 </li>
           <li><a href="_autosummary/notices.channels.ntfy.html#notices.channels.ntfy.NtfyChannel.update">(notices.channels.ntfy.NtfyChannel method)</a>
@@ -1111,7 +1137,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=1d1a88ea"></script>
+</div><script src="_static/documentation_options.js?v=b45afc8c"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

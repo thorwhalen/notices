@@ -1,0 +1,24 @@
+notices.channels.digest
+=======================
+
+.. automodule:: notices.channels.digest
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DIGEST_KIND
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      send_digest
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      DigestChannel
+   

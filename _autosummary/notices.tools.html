@@ -210,6 +210,7 @@
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.apple_calendar.html">notices.channels.apple_calendar</a></li>
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.apple_reminders.html">notices.channels.apple_reminders</a></li>
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.base.html">notices.channels.base</a></li>
+<li class="toctree-l4"><a class="reference internal" href="notices.channels.digest.html">notices.channels.digest</a></li>
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.google_calendar.html">notices.channels.google_calendar</a></li>
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.macos.html">notices.channels.macos</a></li>
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.ntfy.html">notices.channels.ntfy</a></li>
@@ -308,6 +309,9 @@ a parameter but a context (<a class="reference internal" href="#notices.tools.us
 <tr class="row-odd"><td><p><a class="reference internal" href="#notices.tools.route" title="notices.tools.route"><code class="xref py py-obj docutils literal notranslate"><span class="pre">route</span></code></a>([title, kind, project, urgency, tags, ...])</p></td>
 <td><p>Which channels (and, when settings use tiers, which tier) a notice like this gets.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.tools.digest" title="notices.tools.digest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">digest</span></code></a>(to, *[, channel])</p></td>
+<td><p>Send what the <code class="docutils literal notranslate"><span class="pre">digest</span></code> channel collected as one notice on <code class="docutils literal notranslate"><span class="pre">to</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -315,6 +319,17 @@ a parameter but a context (<a class="reference internal" href="#notices.tools.us
 <dt class="sig sig-object py" id="notices.tools.channels">
 <span class="sig-prename descclassname"><span class="pre">notices.tools.</span></span><span class="sig-name descname"><span class="pre">channels</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/tools.html#channels"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.tools.channels" title="Link to this definition">¶</a></dt>
 <dd><p>The configured channels with their plugin, capabilities and setup check, and every plugin.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="notices.tools.digest">
+<span class="sig-prename descclassname"><span class="pre">notices.tools.</span></span><span class="sig-name descname"><span class="pre">digest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">to</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'digest'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/tools.html#digest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.tools.digest" title="Link to this definition">¶</a></dt>
+<dd><p>Send what the <code class="docutils literal notranslate"><span class="pre">digest</span></code> channel collected as one notice on <code class="docutils literal notranslate"><span class="pre">to</span></code>. Run it daily.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
@@ -467,6 +482,7 @@ a parameter but a context (<a class="reference internal" href="#notices.tools.us
             <ul>
 <li><a class="reference internal" href="#">notices.tools</a><ul>
 <li><a class="reference internal" href="#notices.tools.channels"><code class="docutils literal notranslate"><span class="pre">channels()</span></code></a></li>
+<li><a class="reference internal" href="#notices.tools.digest"><code class="docutils literal notranslate"><span class="pre">digest()</span></code></a></li>
 <li><a class="reference internal" href="#notices.tools.parse_time"><code class="docutils literal notranslate"><span class="pre">parse_time()</span></code></a></li>
 <li><a class="reference internal" href="#notices.tools.poll"><code class="docutils literal notranslate"><span class="pre">poll()</span></code></a></li>
 <li><a class="reference internal" href="#notices.tools.retract"><code class="docutils literal notranslate"><span class="pre">retract()</span></code></a></li>
@@ -486,7 +502,7 @@ a parameter but a context (<a class="reference internal" href="#notices.tools.us
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=1d1a88ea"></script>
+</div><script src="../_static/documentation_options.js?v=b45afc8c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
