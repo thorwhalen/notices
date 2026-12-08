@@ -87,7 +87,7 @@ weekdays = ["mon", "tue", "wed", "thu", "fri"]
 
 **Tiers** rank a notice by how much it may interrupt: 1 interrupt, 2 inbox, 3 digest, 0 drop. Without `[[tiers]]` rules the tier follows urgency (`high`/`urgent` 1, `normal` 2, `low`/`min` 3), and tier 1 is kept for what can be acted on (an action or a `url`); anything else is 2. A tier does nothing until a route matches it, for example `match = { tier = 1 }` to the phone, or `match = { tier = 0 }` with `channels = []`. As with any route change, sending a changed notice still updates the copies already out, even on a channel its new tier would not pick; withdraw it with `retract`.
 
-**A daily digest** for what can wait: route a tier to the `digest` channel (`match = { tier = 3 }`, `channels = ["digest"]`) and run `notices digest NAME` once a day. It sends one notice listing what was collected to that channel; A notice that has since reached you on another channel is left out, and a public relay is refused unless every collected notice was sent with `reveal`.
+**A daily digest** for what can wait: route a tier to the `digest` channel (`match = { tier = 3 }`, `channels = ["digest"]`) and run `notices digest NAME` once a day. It sends one notice listing what was collected to that channel. A notice that has since reached you on another channel is left out, and a public relay is refused unless every collected notice was sent with `reveal`.
 
 `notices route --kind errand --urgency high` shows which channels (and the tier, when your settings use tiers) a notice would reach, without sending.
 
