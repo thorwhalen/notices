@@ -689,20 +689,33 @@ def test_redacted_title_round_trips_and_changes_only_the_public_copy():
         assert Notice("a", "t", redacted_title=same).redacted().fingerprint() == a.redacted().fingerprint()
 
 
-def test_a_public_copy_sent_before_the_neutral_title_is_not_sent_again():
+def _hash_as(d, *, extra=None):
     import hashlib
     import json
 
     from notices.model import FINGERPRINT_FIELDS, FINGERPRINT_VERSION
 
-    copy = Notice("loop-1", "CI recovered on db1").redacted()
-    d = copy.to_dict()
-    d["title"] = "Something needs your attention"  # the copy as 0.0.11 redacted and hashed it
-    legacy = hashlib.sha256(
-        json.dumps([FINGERPRINT_VERSION, {k: d[k] for k in FINGERPRINT_FIELDS}], sort_keys=True, default=str).encode()
-    ).hexdigest()[:16]
-    assert copy.fingerprint() == legacy
+    shown = {k: d[k] for k in FINGERPRINT_FIELDS}
+    shown.update(extra or {})
+    blob = json.dumps([FINGERPRINT_VERSION, shown], sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
+
+def test_fingerprints_stored_by_earlier_releases_are_recognised():
+    copy = Notice("loop-1", "CI recovered on db1").redacted()
+    before_10 = _hash_as({**copy.to_dict(), "title": "Something needs your attention"})
+    assert before_10 in copy.legacy_fingerprints(redacted=True)  # <= 0.0.5: public copy
+    assert copy.fingerprint() not in copy.legacy_fingerprints(redacted=True)
+    assert Notice("x", "Update").legacy_fingerprints(redacted=False) == frozenset()  # a real title
+    named = Notice("loop-2", "Deploy done", description="v3 live", redacted_title="Ops")
+    for c, red in ((named, False), (named.redacted(), True)):  # 0.0.6-0.0.13 added the key
+        assert _hash_as(c.to_dict(), extra={"redacted_title": "Ops"}) in c.legacy_fingerprints(redacted=red)
+
+
+def test_a_real_title_update_is_not_mistaken_for_the_old_redacted_one():
+    a, b = Notice("x", "Something needs your attention"), Notice("x", "Update")
+    assert a.fingerprint() != b.fingerprint()
+    assert a.fingerprint() not in b.legacy_fingerprints(redacted=False)
 
 def test_send_takes_a_redacted_title():
     from notices import tools

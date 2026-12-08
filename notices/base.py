@@ -307,12 +307,14 @@ class Notifier:
                 )
                 continue
             mode = self._mode(channel, notice.at, now)
-            fp = self._prepare(channel, notice)[0].fingerprint()
+            copy = self._prepare(channel, notice)[0]
+            redacted = channel.capabilities.exposure == "public" and not notice.reveal
+            same = {copy.fingerprint(), *copy.legacy_fingerprints(redacted=redacted)}
             if (
                 prev is not None
                 and prev.live
                 and prev.status != WITHDRAWING
-                and prev.fingerprint == fp
+                and prev.fingerprint in same
             ):
                 op, why = "keep", "this copy already says this"
             elif prev is not None and prev.live:
@@ -337,7 +339,7 @@ class Notifier:
                     }[mode],
                 )
             steps.append(
-                {"channel": name, "op": op, "mode": mode, "why": why, "fingerprint": fp}
+                {"channel": name, "op": op, "mode": mode, "why": why, "fingerprint": copy.fingerprint()}
             )
         return steps + withdrawals
 

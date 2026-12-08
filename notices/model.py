@@ -253,12 +253,6 @@ class Notice:
             meta={},
         )
 
-    def _looks_redacted(self) -> bool:
-        """Whether this is shaped like a copy :meth:`redacted` made (nothing that says what)."""
-        return not (self.description or self.url or self.tags or self.kind or self.project) and all(
-            a.kind != "view" for a in self.actions
-        )
-
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["at"], d["due"] = _iso(self.at), _iso(self.due)
@@ -281,8 +275,8 @@ class Notice:
 
         ``redacted_title`` is not a field of its own: a public relay's copy shows it as its
         title, so it counts there and nowhere else (a private channel's copy is unchanged).
-        The default redacted title is hashed as the one it replaced, so a copy sent before
-        the change is not sent again for its new wording alone.
+        Fingerprints earlier releases stored for the same copy are in
+        :meth:`legacy_fingerprints`.
 
         >>> plain = Notice("a", "Disk full on db1")
         >>> plain.fingerprint() == Notice("a", "Disk full on db1", redacted_title="Done").fingerprint()
@@ -292,22 +286,36 @@ class Notice:
         >>> plain.redacted().fingerprint() != Notice("a", "x", redacted_title="Done").redacted().fingerprint()
         True
         """
-        import hashlib
-        import json
+        return _hash(self._shown())
 
+    def legacy_fingerprints(self, *, redacted: bool) -> frozenset[str]:
+        """Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
+
+        ``redacted``: whether this copy is the one :meth:`redacted` made for a public relay.
+        Releases 0.0.6 to 0.0.13 added ``redacted_title`` to every copy's fingerprint; before
+        them, a redacted copy without reply actions was titled "Something needs your attention".
+        """
+        shown, olds = self._shown(), set()
+        if self.redacted_title is not None:
+            olds.add(_hash({**shown, "redacted_title": self.redacted_title}))
+        elif redacted and self.title == REDACTED_TITLE:
+            olds.add(_hash({**shown, "title": _LEGACY_REDACTED_TITLE}))
+        return frozenset(olds)
+
+    def _shown(self) -> dict[str, Any]:
         d = self.to_dict()
         for key in ("at", "due"):
             when = getattr(self, key)
             d[key] = None if when is None else when.astimezone(timezone.utc).isoformat()
-        shown = {k: d[k] for k in FINGERPRINT_FIELDS}
-        if shown["title"] == REDACTED_TITLE and self._looks_redacted():
-            shown["title"] = _LEGACY_REDACTED_TITLE  # what copies sent before #10 hashed
-        blob = json.dumps(
-            [FINGERPRINT_VERSION, shown],
-            sort_keys=True,
-            default=str,
-        )
-        return hashlib.sha256(blob.encode()).hexdigest()[:16]
+        return {k: d[k] for k in FINGERPRINT_FIELDS}
+
+
+def _hash(shown: Mapping[str, Any]) -> str:
+    import hashlib
+    import json
+
+    blob = json.dumps([FINGERPRINT_VERSION, dict(shown)], sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
 @dataclass(frozen=True)
