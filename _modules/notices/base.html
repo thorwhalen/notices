@@ -557,14 +557,16 @@
             <span class="k">if</span> <span class="ow">not</span> <span class="n">r</span><span class="o">.</span><span class="n">live</span> <span class="ow">or</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
                 <span class="k">continue</span>
             <span class="n">pending</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span>
+            <span class="c1"># a deferred copy is still held here: cancelling it needs nothing from the channel</span>
+            <span class="n">cancellable</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">DEFERRED</span> <span class="ow">or</span> <span class="n">withdrawable</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
             <span class="k">if</span> <span class="p">(</span>
                 <span class="n">quieter</span>
                 <span class="ow">and</span> <span class="ow">not</span> <span class="n">pending</span>
-                <span class="ow">and</span> <span class="ow">not</span> <span class="n">withdrawable</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="ow">not</span> <span class="n">cancellable</span>
                 <span class="ow">and</span> <span class="ow">not</span> <span class="n">can</span><span class="p">(</span><span class="n">ch</span><span class="p">,</span> <span class="s2">"update"</span><span class="p">)</span>
             <span class="p">):</span>
                 <span class="k">continue</span>  <span class="c1"># neither withdrawn nor updated in place: a resend would interrupt again</span>
-            <span class="k">if</span> <span class="n">pending</span> <span class="ow">or</span> <span class="p">(</span><span class="n">quieter</span> <span class="ow">and</span> <span class="n">withdrawable</span><span class="p">(</span><span class="n">ch</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="n">pending</span> <span class="ow">or</span> <span class="p">(</span><span class="n">quieter</span> <span class="ow">and</span> <span class="n">cancellable</span><span class="p">):</span>
                 <span class="n">why</span> <span class="o">=</span> <span class="p">(</span>
                     <span class="s2">"retry of a withdrawal that failed"</span>
                     <span class="k">if</span> <span class="n">pending</span>
@@ -1026,7 +1028,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e2f847f2"></script>
+</div><script src="../../_static/documentation_options.js?v=c249dd19"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

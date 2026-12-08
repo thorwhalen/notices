@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-12-08 11:37 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/4cc06b100cc8bfd827f3cc1b323de33bb08e2f03"><code>4cc06b1</code></a> on branch <code>main</code>, for **notices 0.0.11** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 12:38 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/856d4251d05a547377fb1eec0c78d1fa7c161a20"><code>856d425</code></a> on branch <code>main</code>, for **notices 0.0.12** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,7 +11,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/4cc06b100cc8bfd827f3cc1b323de33bb08e2f03"><code>4cc06b100cc8bfd827f3cc1b323de33bb08e2f03</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/856d4251d05a547377fb1eec0c78d1fa7c161a20"><code>856d4251d05a547377fb1eec0c78d1fa7c161a20</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -22,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48051406925">48051406925</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48061481817">48061481817</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>4cc06b100cc8bfd827f3cc1b323de33bb08e2f03</code> (in the history of the built commit) |
+| Event commit | <code>856d4251d05a547377fb1eec0c78d1fa7c161a20</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.11/">0.0.11</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/notices/0.0.12/">0.0.12</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 4cc06b100cc8bfd827f3cc1b323de33bb08e2f03
+git checkout 856d4251d05a547377fb1eec0c78d1fa7c161a20
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
