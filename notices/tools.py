@@ -141,11 +141,11 @@ def tick() -> dict[str, Any]:
     return {"sent": [r.to_dict() for r in sent], "errors": nf.errors}
 
 
-def digest(to: str, *, channel: str = "digest", reveal: bool = False) -> dict[str, Any]:
+def digest(to: str, *, channel: str = "digest") -> dict[str, Any]:
     """Send what the ``digest`` channel collected as one notice on ``to``. Run it daily."""
     from notices.channels.digest import send_digest
 
-    receipts = send_digest(_nf(), to, channel=channel, reveal=reveal)
+    receipts = send_digest(_nf(), to, channel=channel)
     return {"receipts": [r.to_dict() for r in receipts]}
 
 
