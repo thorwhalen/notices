@@ -258,25 +258,33 @@ class Notifier:
             self.channel(name)
         existing = self.ledger.receipts(notice.id)
         # A change must reach every live copy, except one a quieter tier no longer routes
-        # to: that one is withdrawn rather than told again.
+        # to, where the channel can withdraw it: told again, it would interrupt again.
+        # A copy already being withdrawn and no longer routed to stays on its way out.
         quieter = channels is None and self._quieter(notice)
-        withdraw = []
+
+        def withdrawable(name: str) -> bool:
+            try:
+                return "retract" in self.channel(name).capabilities
+            except UnknownChannel:
+                return False
+
+        withdrawals = []
         for ch, r in existing.items():
             if not r.live or ch in names:
                 continue
-            if quieter or (r.status == WITHDRAWING and self._uses_tiers()):
-                withdraw.append(ch)
+            pending = r.status == WITHDRAWING
+            if pending or (quieter and withdrawable(ch)):
+                why = (
+                    "retry of a withdrawal that failed"
+                    if pending
+                    else "ranks quieter now and its route no longer picks this channel"
+                )
+                withdrawals.append(
+                    {"channel": ch, "op": "retract", "mode": None, "why": why}
+                )
             else:
                 names.append(ch)
-        steps = [
-            {
-                "channel": ch,
-                "op": "retract",
-                "mode": None,
-                "why": "ranks quieter now and its route no longer picks this channel",
-            }
-            for ch in withdraw
-        ]
+        steps = []
         for name in names:
             prev = existing.get(name)
             try:
@@ -324,7 +332,7 @@ class Notifier:
             steps.append(
                 {"channel": name, "op": op, "mode": mode, "why": why, "fingerprint": fp}
             )
-        return steps
+        return steps + withdrawals
 
     # --- the operations ----------------------------------------------------------------
     def send(
@@ -354,7 +362,8 @@ class Notifier:
                         prev, status=ORPHANED, notes=("channel no longer configured",)
                     )
                 elif step["op"] == "retract":
-                    got = self._withdraw(name, prev, reason="replaced")
+                    reason = prev.raw.get("withdraw_reason", "replaced")
+                    got = self._withdraw(name, prev, reason=reason)
                 else:
                     got = self._execute(self.channel(name), notice, step, prev, token)
                     got = replace(got, notes=(*got.notes, *demotion))
@@ -449,6 +458,8 @@ class Notifier:
                 error=error,
                 attempts=prev.attempts + 1,
                 notes=tuple(notes),
+                # a retry must withdraw for the same reason ("done" completes a to-do)
+                raw={**prev.raw, "withdraw_reason": reason},
             )
         return replace(
             got, status=RETRACTED, error=None, notes=tuple(notes) + tuple(got.notes)
@@ -516,7 +527,8 @@ class Notifier:
         token = self.ledger.token(notice_id)
         for name, prev in self.ledger.receipts(notice_id).items():
             if prev.status == WITHDRAWING:
-                got = self._withdraw(name, prev, reason="done")
+                reason = prev.raw.get("withdraw_reason", "done")
+                got = self._withdraw(name, prev, reason=reason)
             elif prev.status == DEFERRED:
                 got = self._send_deferred(name, prev, notice, now, token)
             else:

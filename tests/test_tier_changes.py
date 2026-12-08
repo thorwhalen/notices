@@ -1,7 +1,10 @@
 """A notice whose tier changes between sends, and the note on a demotion."""
 
+from datetime import datetime, timedelta, timezone
+
 from notices import Notice, Notifier
 from notices.channels.recording import RecordingChannel
+from notices.model import FEATURES, Capabilities
 
 SETTINGS = {
     "default": ["inbox"],
@@ -58,6 +61,56 @@ def test_the_demotion_is_said_on_the_receipt():
     assert any("ranked tier 2" in note for note in receipt.notes)
     (receipt,) = nf.send(Notice("b", "Look!", urgency="urgent", url=URL))
     assert not any("ranked" in note for note in receipt.notes)
+
+
+def test_a_channel_that_cannot_withdraw_is_updated_instead():
+    nf, phone, inbox = _setup()
+    phone.capabilities = Capabilities(features=FEATURES - {"retract"}, exposure="local")
+    nf.send(Notice("a", "Deploy failed", urgency="high", url=URL))
+    nf.send(Notice("a", "Deploy recovered", url=URL))
+    assert _ops(phone) == ["send", "update"]
+
+
+def test_a_failed_withdrawal_is_retried_for_the_same_reason():
+    nf, phone, inbox = _setup()
+    nf.send(Notice("a", "x", urgency="high", url=URL))
+    real = phone.retract
+
+    def down(receipt, *, reason="done"):
+        raise RuntimeError("down")
+
+    phone.retract = down
+    nf.send(Notice("a", "y", url=URL))
+    (retry,) = [s for s in nf.plan(Notice("a", "y", url=URL)) if s["op"] == "retract"]
+    assert retry["why"].startswith("retry")
+    phone.retract = real
+    nf.tick()
+    assert phone.outbox[-1]["reason"] == "replaced"
+    assert _ops(phone) == ["send", "retract"]
+
+
+def test_a_copy_not_yet_sent_is_simply_never_sent():
+    nf, phone, inbox = _setup()
+    phone.capabilities = Capabilities(
+        features=FEATURES - {"schedule"}, exposure="local"
+    )
+    later = nf.clock() + timedelta(days=2)
+    nf.send(Notice("a", "x", urgency="high", url=URL, at=later))
+    nf.send(Notice("a", "x", url=URL, at=later))
+    assert phone.outbox == []
+
+
+def test_a_time_dependent_tier_does_not_withdraw_on_an_unchanged_send():
+    nf, phone, inbox = _setup()
+    noon = datetime(2030, 1, 1, 12, 0, tzinfo=timezone.utc)
+    nf.settings["tiers"] = [{"match": {}, "tier": 3, "during": "night"}]
+    nf.settings["intervals"] = {"night": {"times": ["22:00-07:00"], "tz": "UTC"}}
+    nf.clock = lambda: noon
+    notice = Notice("a", "x", urgency="high", url=URL)
+    nf.send(notice)
+    nf.clock = lambda: noon + timedelta(hours=12)
+    nf.send(notice)
+    assert _ops(phone) == ["send"]
 
 
 def test_without_tiers_nothing_changes():
