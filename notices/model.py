@@ -18,6 +18,7 @@ round-trip through JSON.
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping
@@ -82,7 +83,8 @@ def aware(when: datetime | str | None) -> datetime | None:
     if when is None:
         return None
     if isinstance(when, str):
-        when = datetime.fromisoformat(when)
+        # Python 3.10 does not read the "Z" suffix itself
+        when = datetime.fromisoformat(re.sub(r"[Zz]$", "+00:00", when))
     if when.tzinfo is None:
         when = when.astimezone()  # interpret as local wall time
     return when

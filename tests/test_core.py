@@ -727,3 +727,10 @@ def test_tiers_route_demote_without_an_action_and_drop():
     )
     with using(quiet):
         assert route(urgency="high", reminder=True)["tier"] == 3
+
+
+def test_a_time_with_a_z_suffix_reads_on_every_python():
+    from notices.model import aware
+    from notices.tools import parse_time
+
+    assert aware("2026-01-02T03:04:05Z") == parse_time("2026-01-02T03:04:05+00:00")
