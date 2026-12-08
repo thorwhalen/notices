@@ -1,4 +1,4 @@
-> built 2026-12-08 10:43 UTC from 0073337 (main) · notices 0.0.10. Details: build_info.json
+> built 2026-12-08 11:37 UTC from 4cc06b1 (main) · notices 0.0.11. Details: build_info.json
 
 # index.html.md
 
@@ -1244,10 +1244,22 @@ bot token for those). So a changed notice is posted again, and withdrawing one l
 message in Slack. The URL is itself the credential, so it is only ever sent to Slack’s
 webhook host and never appears in an error or a receipt.
 
+### Module Attributes
+
+| [`MAX_SECTIONS`](_autosummary/notices.channels.slack_webhook.html.md#notices.channels.slack_webhook.MAX_SECTIONS)   | the text's sections plus the one row of buttons.   |
+|-----------------------------------------------------------------|----------------------------------------------------|
+
 ### Classes
 
 | [`SlackWebhookChannel`](_autosummary/notices.channels.slack_webhook.html.md#notices.channels.slack_webhook.SlackWebhookChannel)([name])   | Posts notices to the channel an incoming webhook belongs to.   |
 |--------------------------------------------------------------------------------|----------------------------------------------------------------|
+
+### notices.channels.slack_webhook.MAX_SECTIONS *= 49*
+
+the text’s sections plus the one row of buttons.
+
+* **Type:**
+  Slack allows 50 blocks in a message
 
 ### *class* notices.channels.slack_webhook.SlackWebhookChannel(name=None, \*\*settings)
 
@@ -2651,7 +2663,7 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-08 10:43 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/00733379deb15c9cc18c88ca91818a03b3d14989"><code>0073337</code></a> on branch <code>main</code>, for **notices 0.0.10** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 11:37 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/4cc06b100cc8bfd827f3cc1b323de33bb08e2f03"><code>4cc06b1</code></a> on branch <code>main</code>, for **notices 0.0.11** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2660,7 +2672,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/00733379deb15c9cc18c88ca91818a03b3d14989"><code>00733379deb15c9cc18c88ca91818a03b3d14989</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/4cc06b100cc8bfd827f3cc1b323de33bb08e2f03"><code>4cc06b100cc8bfd827f3cc1b323de33bb08e2f03</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2671,9 +2683,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48042342190">48042342190</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48051406925">48051406925</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>00733379deb15c9cc18c88ca91818a03b3d14989</code> (in the history of the built commit) |
+| Event commit | <code>4cc06b100cc8bfd827f3cc1b323de33bb08e2f03</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2698,13 +2710,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.10/">0.0.10</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/notices/0.0.11/">0.0.11</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 00733379deb15c9cc18c88ca91818a03b3d14989
+git checkout 4cc06b100cc8bfd827f3cc1b323de33bb08e2f03
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

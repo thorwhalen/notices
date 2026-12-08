@@ -4,6 +4,12 @@ notices.channels.slack\_webhook
 .. automodule:: notices.channels.slack_webhook
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      MAX_SECTIONS
+   
    .. rubric:: Classes
 
    .. autosummary::

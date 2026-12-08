@@ -282,6 +282,16 @@ seam for the HTTP transport).</p>
 bot token for those). So a changed notice is posted again, and withdrawing one leaves the
 message in Slack. The URL is itself the credential, so it is only ever sent to Slack’s
 webhook host and never appears in an error or a receipt.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.slack_webhook.MAX_SECTIONS" title="notices.channels.slack_webhook.MAX_SECTIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_SECTIONS</span></code></a></p></td>
+<td><p>the text's sections plus the one row of buttons.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Classes</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
@@ -292,6 +302,17 @@ webhook host and never appears in an error or a receipt.</p>
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.channels.slack_webhook.MAX_SECTIONS">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.slack_webhook.</span></span><span class="sig-name descname"><span class="pre">MAX_SECTIONS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">49</span></span><a class="headerlink" href="#notices.channels.slack_webhook.MAX_SECTIONS" title="Link to this definition">¶</a></dt>
+<dd><p>the text’s sections plus the one row of buttons.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Slack allows 50 blocks in a message</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="notices.channels.slack_webhook.SlackWebhookChannel">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.channels.slack_webhook.</span></span><span class="sig-name descname"><span class="pre">SlackWebhookChannel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">settings</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/slack_webhook.html#SlackWebhookChannel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.slack_webhook.SlackWebhookChannel" title="Link to this definition">¶</a></dt>
@@ -377,6 +398,7 @@ webhook host and never appears in an error or a receipt.</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">notices.channels.slack_webhook</a><ul>
+<li><a class="reference internal" href="#notices.channels.slack_webhook.MAX_SECTIONS"><code class="docutils literal notranslate"><span class="pre">MAX_SECTIONS</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.slack_webhook.SlackWebhookChannel"><code class="docutils literal notranslate"><span class="pre">SlackWebhookChannel</span></code></a><ul>
 <li><a class="reference internal" href="#notices.channels.slack_webhook.SlackWebhookChannel.check"><code class="docutils literal notranslate"><span class="pre">SlackWebhookChannel.check()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.slack_webhook.SlackWebhookChannel.send"><code class="docutils literal notranslate"><span class="pre">SlackWebhookChannel.send()</span></code></a></li>
@@ -393,7 +415,7 @@ webhook host and never appears in an error or a receipt.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=4bb83394"></script>
+</div><script src="../_static/documentation_options.js?v=e2f847f2"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

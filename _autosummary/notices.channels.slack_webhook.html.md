@@ -13,10 +13,22 @@ bot token for those). So a changed notice is posted again, and withdrawing one l
 message in Slack. The URL is itself the credential, so it is only ever sent to Slack’s
 webhook host and never appears in an error or a receipt.
 
+### Module Attributes
+
+| [`MAX_SECTIONS`](#notices.channels.slack_webhook.MAX_SECTIONS)   | the text's sections plus the one row of buttons.   |
+|-----------------------------------------------------------------|----------------------------------------------------|
+
 ### Classes
 
 | [`SlackWebhookChannel`](#notices.channels.slack_webhook.SlackWebhookChannel)([name])   | Posts notices to the channel an incoming webhook belongs to.   |
 |--------------------------------------------------------------------------------|----------------------------------------------------------------|
+
+### notices.channels.slack_webhook.MAX_SECTIONS *= 49*
+
+the text’s sections plus the one row of buttons.
+
+* **Type:**
+  Slack allows 50 blocks in a message
 
 ### *class* notices.channels.slack_webhook.SlackWebhookChannel(name=None, \*\*settings)
 

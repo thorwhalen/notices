@@ -280,6 +280,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices</span><span class="w"> </span><span class="kn">import</span> <span class="n">secrets</span>
@@ -301,6 +302,31 @@
             <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># the 3xx answer is then raised as an HTTPError</span>
 
     <span class="k">return</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">build_opener</span><span class="p">(</span><span class="n">_NoRedirect</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
+
+
+<span class="c1">#: Slack allows 50 blocks in a message: the text's sections plus the one row of buttons.</span>
+<span class="n">MAX_SECTIONS</span> <span class="o">=</span> <span class="mi">49</span>
+<span class="n">_ENTITY_TAIL</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"&amp;[a-z]{0,4}$"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_sections</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``text`` (already escaped) in pieces of at most ``SECTION_MAX`` characters, cut at a</span>
+<span class="sd">    line end or a space where there is one, and never inside an ``&amp;amp;``-style entity.</span>
+
+<span class="sd">    &gt;&gt;&gt; [len(p) for p in _sections("a" * 2995 + " &amp;amp;" + "b" * 10)]</span>
+<span class="sd">    [2995, 16]</span>
+<span class="sd">    """</span>
+    <span class="n">pieces</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">SECTION_MAX</span><span class="p">:</span>
+        <span class="n">cut</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">SECTION_MAX</span><span class="p">),</span> <span class="n">text</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">SECTION_MAX</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">cut</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">cut</span> <span class="o">=</span> <span class="n">SECTION_MAX</span>
+            <span class="n">tail</span> <span class="o">=</span> <span class="n">_ENTITY_TAIL</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">text</span><span class="p">[:</span><span class="n">cut</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">tail</span><span class="p">:</span>
+                <span class="n">cut</span> <span class="o">=</span> <span class="n">tail</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+        <span class="n">pieces</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">[:</span><span class="n">cut</span><span class="p">])</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="n">cut</span><span class="p">:]</span>
+    <span class="k">return</span> <span class="n">pieces</span> <span class="o">+</span> <span class="p">[</span><span class="n">text</span><span class="p">]</span> <span class="k">if</span> <span class="n">text</span> <span class="k">else</span> <span class="n">pieces</span>
 
 
 <div class="viewcode-block" id="SlackWebhookChannel">
@@ -332,9 +358,10 @@
         <span class="n">text</span> <span class="o">=</span> <span class="n">section</span><span class="p">[</span><span class="s2">"text"</span><span class="p">][</span><span class="s2">"text"</span><span class="p">]</span>
         <span class="n">payload</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"text"</span><span class="p">:</span> <span class="n">text</span><span class="p">}</span>  <span class="c1"># a long message needs no blocks</span>
         <span class="k">if</span> <span class="n">buttons</span><span class="p">:</span>
-            <span class="n">chunks</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">text</span><span class="p">[</span><span class="n">i</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="n">SECTION_MAX</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="n">SECTION_MAX</span><span class="p">)</span>
-            <span class="p">)</span>
+            <span class="n">chunks</span> <span class="o">=</span> <span class="n">_sections</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunks</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_SECTIONS</span><span class="p">:</span>
+                <span class="n">chunks</span> <span class="o">=</span> <span class="n">chunks</span><span class="p">[:</span><span class="n">MAX_SECTIONS</span><span class="p">]</span>
+                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"text cut: longer than a Slack message holds"</span><span class="p">)</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"blocks"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
                 <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"section"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"mrkdwn"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="n">chunk</span><span class="p">}}</span>
                 <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunks</span>
@@ -409,7 +436,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=4bb83394"></script>
+</div><script src="../../../_static/documentation_options.js?v=e2f847f2"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
