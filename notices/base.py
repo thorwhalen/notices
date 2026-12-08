@@ -257,6 +257,7 @@ class Notifier:
         for name in names:  # a routed name must exist: fail before anything is sent
             self.channel(name)
         existing = self.ledger.receipts(notice.id)
+        before = self.ledger.notice(notice.id)
         # A change must reach every live copy, except one a quieter tier no longer routes
         # to, where the channel can withdraw it: told again, it would interrupt again.
         # A copy already being withdrawn and no longer routed to stays on its way out.
@@ -307,12 +308,17 @@ class Notifier:
                 )
                 continue
             mode = self._mode(channel, notice.at, now)
-            fp = self._prepare(channel, notice)[0].fingerprint()
+            copy = self._prepare(channel, notice)[0]
+            redacted = channel.capabilities.exposure == "public" and not notice.reveal
+            same = {
+                copy.fingerprint(),
+                *copy.legacy_fingerprints(redacted=redacted, before=before),
+            }
             if (
                 prev is not None
                 and prev.live
                 and prev.status != WITHDRAWING
-                and prev.fingerprint == fp
+                and prev.fingerprint in same
             ):
                 op, why = "keep", "this copy already says this"
             elif prev is not None and prev.live:
@@ -337,7 +343,13 @@ class Notifier:
                     }[mode],
                 )
             steps.append(
-                {"channel": name, "op": op, "mode": mode, "why": why, "fingerprint": fp}
+                {
+                    "channel": name,
+                    "op": op,
+                    "mode": mode,
+                    "why": why,
+                    "fingerprint": copy.fingerprint(),
+                }
             )
         return steps + withdrawals
 
@@ -361,6 +373,12 @@ class Notifier:
             for step in steps:
                 name, prev = step["channel"], existing.get(step["channel"])
                 if step["op"] == "keep":
+                    if (
+                        prev.fingerprint != step["fingerprint"]
+                        and is_real_send_allowed()
+                    ):
+                        prev = replace(prev, fingerprint=step["fingerprint"])
+                        self.ledger.record(notice, {name: prev}, token=token)
                     out.append(prev)
                     kept = True
                     continue

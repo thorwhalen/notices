@@ -142,6 +142,7 @@ DFLT_REMINDER_ACTIONS = (
 #: (unless the notice sets its own ``redacted_title``).
 REDACTED_TITLE_REPLIES = "A reminder is due"
 REDACTED_TITLE = "Update"
+_LEGACY_REDACTED_TITLE = "Something needs your attention"  # REDACTED_TITLE before #10
 
 #: The notice fields a fingerprint covers, and the version of that list.
 FINGERPRINT_VERSION = 1
@@ -170,7 +171,7 @@ class Notice:
     update of every copy when something did. ``at`` is when it should reach the person
     (``None``: now); ``due`` is a deadline, shown natively by channels that have one.
     ``kind``, ``project`` and ``tags`` are what routing rules match on. ``reveal=False``
-    keeps the title and text off public relays (only "a reminder is due" goes out).
+    keeps the title and text off public relays (only a neutral title goes out: see :meth:`redacted`).
     ``native`` carries per-channel parameters by plugin name, passed through untranslated.
     ``redacted_title`` is the title a public relay shows instead (see :meth:`redacted`); it is
     published as it is, so it must reveal nothing.
@@ -270,26 +271,59 @@ class Notice:
 
         Only the fields in :data:`FINGERPRINT_FIELDS` count (``meta`` does not), times are
         compared as UTC instants, and the list is versioned: a field added in a later
-        release joins it only with a new version, so stored fingerprints stay valid
-        (``redacted_title`` counts only when it is set, so a notice without one keeps its
-        fingerprint).
-        """
-        import hashlib
-        import json
+        release joins it only with a new version, so stored fingerprints stay valid.
 
+        ``redacted_title`` is not a field of its own: a public relay's copy shows it as its
+        title, so it counts there and nowhere else (a private channel's copy is unchanged).
+        Fingerprints earlier releases stored for the same copy are in
+        :meth:`legacy_fingerprints`.
+
+        >>> plain = Notice("a", "Disk full on db1")
+        >>> plain.fingerprint() == Notice("a", "Disk full on db1", redacted_title="Done").fingerprint()
+        True
+        >>> plain.redacted().fingerprint() == plain.redacted().fingerprint()
+        True
+        >>> plain.redacted().fingerprint() != Notice("a", "x", redacted_title="Done").redacted().fingerprint()
+        True
+        """
+        return _hash(self._shown())
+
+    def legacy_fingerprints(
+        self, *, redacted: bool, before: "Notice | None" = None
+    ) -> frozenset[str]:
+        """Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
+
+        ``redacted``: whether this copy is the one :meth:`redacted` made for a public relay.
+        Releases 0.0.6 to 0.0.13 added ``redacted_title`` to every copy's fingerprint; before
+        them, a redacted copy without reply actions was titled "Something needs your attention".
+        """
+        shown, olds = self._shown(), set()
+        prior = None if before is None else before.redacted_title
+        for r in {self.redacted_title, prior} - {None}:
+            olds.add(_hash({**shown, "redacted_title": r}))
+        if (
+            self.redacted_title is None
+            and prior is None
+            and redacted
+            and self.title == REDACTED_TITLE
+        ):
+            olds.add(_hash({**shown, "title": _LEGACY_REDACTED_TITLE}))
+        return frozenset(olds)
+
+    def _shown(self) -> dict[str, Any]:
         d = self.to_dict()
         for key in ("at", "due"):
             when = getattr(self, key)
             d[key] = None if when is None else when.astimezone(timezone.utc).isoformat()
-        shown = {k: d[k] for k in FINGERPRINT_FIELDS}
-        if self.redacted_title is not None:
-            shown["redacted_title"] = self.redacted_title
-        blob = json.dumps(
-            [FINGERPRINT_VERSION, shown],
-            sort_keys=True,
-            default=str,
-        )
-        return hashlib.sha256(blob.encode()).hexdigest()[:16]
+        return {k: d[k] for k in FINGERPRINT_FIELDS}
+
+
+def _hash(shown: Mapping[str, Any]) -> str:
+    import hashlib
+    import json
+
+    blob = json.dumps([FINGERPRINT_VERSION, dict(shown)], sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
 @dataclass(frozen=True)

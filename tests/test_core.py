@@ -677,14 +677,51 @@ def test_redacted_title_is_neutral_without_replies_and_can_be_chosen():
     assert reminder.redacted().title == "Due"  # the caller's title wins over the default
 
 
-def test_redacted_title_round_trips_and_joins_the_fingerprint_only_when_set():
+def test_redacted_title_round_trips_and_changes_only_the_public_copy():
     a = Notice("a", "t")
     assert Notice.from_dict(Notice("a", "t", redacted_title="R").to_dict()).redacted_title == "R"
     assert Notice.from_dict(a.to_dict()).redacted_title is None
     b = Notice("a", "t", redacted_title="R")
-    assert a.fingerprint() != b.fingerprint()  # a changed public copy is an update
-    assert Notice("a", "t", redacted_title="S").fingerprint() != b.fingerprint()
-    assert a.fingerprint() == Notice("a", "t").fingerprint()
+    assert a.redacted().fingerprint() != b.redacted().fingerprint()  # a changed public copy is an update
+    assert Notice("a", "t", redacted_title="S").redacted().fingerprint() != b.redacted().fingerprint()
+    assert a.fingerprint() == b.fingerprint()  # a private channel's copy did not change
+    for same in ("", "Update"):  # both show "Update": nothing to send again
+        assert Notice("a", "t", redacted_title=same).redacted().fingerprint() == a.redacted().fingerprint()
+
+
+def _hash_as(d, *, extra=None):
+    import hashlib
+    import json
+
+    from notices.model import FINGERPRINT_FIELDS, FINGERPRINT_VERSION
+
+    shown = {k: d[k] for k in FINGERPRINT_FIELDS}
+    shown.update(extra or {})
+    blob = json.dumps([FINGERPRINT_VERSION, shown], sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+
+def test_fingerprints_stored_by_earlier_releases_are_recognised():
+    copy = Notice("loop-1", "CI recovered on db1").redacted()
+    before_10 = _hash_as({**copy.to_dict(), "title": "Something needs your attention"})
+    assert before_10 in copy.legacy_fingerprints(redacted=True)  # <= 0.0.5: public copy
+    assert copy.fingerprint() not in copy.legacy_fingerprints(redacted=True)
+    assert Notice("x", "Update").legacy_fingerprints(redacted=False) == frozenset()  # a real title
+    named = Notice("loop-2", "Deploy done", description="v3 live", redacted_title="Ops")
+    for c, red in ((named, False), (named.redacted(), True)):  # 0.0.6-0.0.13 added the key
+        assert _hash_as(c.to_dict(), extra={"redacted_title": "Ops"}) in c.legacy_fingerprints(redacted=red)
+
+
+def test_a_real_title_update_is_not_mistaken_for_the_old_redacted_one():
+    a, b = Notice("x", "Something needs your attention"), Notice("x", "Update")
+    assert a.fingerprint() != b.fingerprint()
+    assert a.fingerprint() not in b.legacy_fingerprints(redacted=False)
+
+def test_send_takes_a_redacted_title():
+    from notices import tools
+
+    plan = tools.send("Disk full", id="x", redacted_title="Ops", dry_run=True)["plan"]
+    assert plan  # the CLI and dispatch surface accept it
 
 
 def test_tiers_route_demote_without_an_action_and_drop():
@@ -734,3 +771,82 @@ def test_a_time_with_a_z_suffix_reads_on_every_python():
     from notices.tools import parse_time
 
     assert aware("2026-01-02T03:04:05Z") == parse_time("2026-01-02T03:04:05+00:00")
+
+
+@pytest.fixture
+def _faked_transport(monkeypatch):
+    monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")  # the transport is FakeHttp
+
+
+def _two_relays():
+    from notices import Notifier
+    from notices.channels.ntfy import NtfyChannel
+    from notices.testing import FakeHttp
+
+    fake, store = FakeHttp(), {}
+    chs = {
+        "priv": NtfyChannel("priv", topic="p", exposure="private", opener=fake),
+        "pub": NtfyChannel("pub", topic="q", opener=fake),
+    }
+    return Notifier({"default": ["priv", "pub"]}, ledger=store, channels=chs), fake, store
+
+
+def _as_stored_by(store, notice_id, fingerprint_of):
+    """Rewrite the stored fingerprints as an earlier release computed them."""
+    rec = store[notice_id]
+    for ch, r in rec["receipts"].items():
+        r["fingerprint"] = fingerprint_of(ch, rec)
+
+
+def _legacy_fp(ch, rec, *, notice, pre10=False):
+    copy = notice.redacted() if ch == "pub" else notice
+    d = copy.to_dict()
+    if pre10 and ch == "pub":
+        d["title"] = "Something needs your attention"
+    extra = None if pre10 or notice.redacted_title is None else {"redacted_title": notice.redacted_title}
+    return _hash_as(d, extra=extra)
+
+
+@pytest.mark.parametrize("pre10", [True, False])
+def test_upgrading_re_sends_nothing(pre10, _faked_transport):
+    nf, fake, store = _two_relays()
+    n = Notice("loop-1", "CI recovered on db1", description="all clear")
+    nf.send(n)
+    _as_stored_by(store, "loop-1", lambda ch, rec: _legacy_fp(ch, rec, notice=n, pre10=pre10))
+    sent = len(fake.requests)
+    assert [s["op"] for s in nf.plan(n)] == ["keep", "keep"]
+    nf.send(n)
+    assert len(fake.requests) == sent
+    stored = {ch: r["fingerprint"] for ch, r in store["loop-1"]["receipts"].items()}
+    assert stored == {"priv": n.fingerprint(), "pub": n.redacted().fingerprint()}  # migrated on keep
+
+
+@pytest.mark.parametrize("then", [None, "Ops2", "Update"])
+def test_changing_a_redacted_title_stored_by_0_0_13_leaves_private_copies_alone(then, _faked_transport):
+    nf, fake, store = _two_relays()
+    n = Notice("loop-2", "Deploy done", description="v3 live", redacted_title="Ops")
+    nf.send(n)
+    _as_stored_by(store, "loop-2", lambda ch, rec: _legacy_fp(ch, rec, notice=n))
+    ops = {s["channel"]: s["op"] for s in nf.plan(replace(n, redacted_title=then))}
+    assert ops["priv"] == "keep"  # a private copy never showed the redacted title
+    assert ops["pub"] == "update"  # the public one did: it changes
+
+
+def test_removing_a_redacted_title_that_was_the_old_default_is_an_update(_faked_transport):
+    nf, fake, store = _two_relays()
+    n = Notice("x", "t", redacted_title="Something needs your attention")
+    nf.send(n)
+    ops = {s["channel"]: s["op"] for s in nf.plan(replace(n, redacted_title=None))}
+    assert ops == {"priv": "keep", "pub": "update"}  # the relay must now show "Update"
+
+
+def test_after_a_redacted_title_change_the_next_send_sends_nothing(_faked_transport):
+    nf, fake, store = _two_relays()
+    n = Notice("loop-2", "Deploy done", description="v3 live", redacted_title="Ops")
+    nf.send(n)
+    _as_stored_by(store, "loop-2", lambda ch, rec: _legacy_fp(ch, rec, notice=n))
+    changed = replace(n, redacted_title="Ops2")
+    nf.send(changed)  # the public copy updates; the private one is kept and migrated
+    sent = len(fake.requests)
+    nf.send(changed)
+    assert len(fake.requests) == sent
