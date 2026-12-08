@@ -349,7 +349,7 @@ Send what is due (see [`Notifier.tick()`](#notices.Notifier.tick)).
 | [`base`](notices.base.html.md#module-notices.base)           | The facade: [`Notifier`](#notices.Notifier), the one path every send, update, retract and poll takes.   |
 |-------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
 | [`channels`](notices.channels.html.md#module-notices.channels)   | The channel registry: built-in plugins by name, plus any installed through entry points.                                          |
-| [`config`](notices.config.html.md#module-notices.config)       | Settings: channels, routes, intervals and the reply inbox, from one TOML file.                                                    |
+| [`config`](notices.config.html.md#module-notices.config)       | Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.                                             |
 | [`inbox`](notices.inbox.html.md#module-notices.inbox)         | The reply inbox: how a tap in any channel comes back, with no server of our own.                                                  |
 | [`ledger`](notices.ledger.html.md#module-notices.ledger)       | The projections ledger: which copies of which notice exist where.                                                                 |
 | [`model`](notices.model.html.md#module-notices.model)         | The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.                                      |

@@ -10,16 +10,16 @@ a parameter but a context ([`using()`](#notices.tools.using)), so no surface can
 
 ### Functions
 
-| [`parse_time`](#notices.tools.parse_time)(text, \*[, now])                      | An aware datetime from ISO 8601 (naive is local time) or a relative `10m`/`2h`/`1d`.       |
-|---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
-| [`using`](#notices.tools.using)(notifier)                                  | Within this block, the tools use `notifier` (tests, hosts with their own settings).        |
-| [`send`](#notices.tools.send)(title, \*[, id, description, at, due, ...]) | Send a notice (or schedule it with `at`).                                                  |
-| [`retract`](#notices.tools.retract)(id, \*[, reason, channel])               | Withdraw every live copy of notice `id` (`reason`: done, cancel, snoozed).                 |
-| [`poll`](#notices.tools.poll)()                                           | New Done / Snooze / dismissed events from the reply inbox and readable channels.           |
-| [`tick`](#notices.tools.tick)()                                           | Send what was held back and is now due.                                                    |
-| [`status`](#notices.tools.status)(id)                                       | A notice and its copies on every channel.                                                  |
-| [`channels`](#notices.tools.channels)()                                       | The configured channels with their plugin, capabilities and setup check, and every plugin. |
-| [`route`](#notices.tools.route)([title, kind, project, urgency, tags])     | Which channels the rules pick for a notice like this one (sends nothing).                  |
+| [`parse_time`](#notices.tools.parse_time)(text, \*[, now])                       | An aware datetime from ISO 8601 (naive is local time) or a relative `10m`/`2h`/`1d`.       |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
+| [`using`](#notices.tools.using)(notifier)                                   | Within this block, the tools use `notifier` (tests, hosts with their own settings).        |
+| [`send`](#notices.tools.send)(title, \*[, id, description, at, due, ...])  | Send a notice (or schedule it with `at`).                                                  |
+| [`retract`](#notices.tools.retract)(id, \*[, reason, channel])                | Withdraw every live copy of notice `id` (`reason`: done, cancel, snoozed).                 |
+| [`poll`](#notices.tools.poll)()                                            | New Done / Snooze / dismissed events from the reply inbox and readable channels.           |
+| [`tick`](#notices.tools.tick)()                                            | Send what was held back and is now due.                                                    |
+| [`status`](#notices.tools.status)(id)                                        | A notice and its copies on every channel.                                                  |
+| [`channels`](#notices.tools.channels)()                                        | The configured channels with their plugin, capabilities and setup check, and every plugin. |
+| [`route`](#notices.tools.route)([title, kind, project, urgency, tags, ...]) | Which channels (and, when settings use tiers, which tier) a notice like this gets.         |
 
 ### notices.tools.channels()
 
@@ -49,9 +49,9 @@ Withdraw every live copy of notice `id` (`reason`: done, cancel, snoozed).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### notices.tools.route(title='routing test', , kind=None, project=None, urgency='normal', tags=None)
+### notices.tools.route(title='routing test', , kind=None, project=None, urgency='normal', tags=None, url=None, reminder=False)
 
-Which channels the rules pick for a notice like this one (sends nothing).
+Which channels (and, when settings use tiers, which tier) a notice like this gets.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

@@ -9,14 +9,18 @@ notices.rules
    .. autosummary::
    
       MATCHABLE
+      TIERS
+      DFLT_TIER_OF_URGENCY
    
    .. rubric:: Functions
 
    .. autosummary::
    
+      check_tier_rules
       in_interval
       matches
       route
+      tier_of
    
    .. rubric:: Exceptions
 

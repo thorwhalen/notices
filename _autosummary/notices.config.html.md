@@ -1,6 +1,6 @@
 # notices.config
 
-Settings: channels, routes, intervals and the reply inbox, from one TOML file.
+Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.
 
 The file is `$NOTICES_HOME/config.toml` (default `~/.local/share/notices/config.toml`).
 Every part is optional; with no file at all, the default route is the `ntfy` channel
@@ -28,6 +28,10 @@ continue = true
 [[routes]]
 match = { urgency = ["high", "urgent"] }
 channels = ["phone"]
+
+[[tiers]]                              # how much it may interrupt (notices.rules)
+match = { kind = "idle-prompt" }
+tier = 0
 
 [intervals.work]
 times = ["09:00-18:00"]

@@ -282,6 +282,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notifier</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels</span><span class="w"> </span><span class="kn">import</span> <span class="n">plugins</span> <span class="k">as</span> <span class="n">_plugins</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">now_utc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.rules</span><span class="w"> </span><span class="kn">import</span> <span class="n">tier_of</span>
 
 <span class="n">_RELATIVE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\+?(\d+)\s*([smhdw])$"</span><span class="p">)</span>
 <span class="n">_UNIT</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"s"</span><span class="p">:</span> <span class="s2">"seconds"</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">:</span> <span class="s2">"minutes"</span><span class="p">,</span> <span class="s2">"h"</span><span class="p">:</span> <span class="s2">"hours"</span><span class="p">,</span> <span class="s2">"d"</span><span class="p">:</span> <span class="s2">"days"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">:</span> <span class="s2">"weeks"</span><span class="p">}</span>
@@ -463,18 +464,28 @@
     <span class="n">project</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">urgency</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"normal"</span><span class="p">,</span>
     <span class="n">tags</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">reminder</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Which channels the rules pick for a notice like this one (sends nothing)."""</span>
+<span class="w">    </span><span class="sd">"""Which channels (and, when settings use tiers, which tier) a notice like this gets."""</span>
     <span class="n">nf</span> <span class="o">=</span> <span class="n">_nf</span><span class="p">()</span>
-    <span class="n">notice</span> <span class="o">=</span> <span class="n">Notice</span><span class="p">(</span>
+    <span class="n">notice</span> <span class="o">=</span> <span class="p">(</span><span class="n">Notice</span><span class="o">.</span><span class="n">reminder</span> <span class="k">if</span> <span class="n">reminder</span> <span class="k">else</span> <span class="n">Notice</span><span class="p">)(</span>
         <span class="nb">id</span><span class="o">=</span><span class="s2">"route-test"</span><span class="p">,</span>
         <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
-        <span class="n">kind</span><span class="o">=</span><span class="n">kind</span><span class="p">,</span>
-        <span class="n">project</span><span class="o">=</span><span class="n">project</span><span class="p">,</span>
         <span class="n">urgency</span><span class="o">=</span><span class="n">urgency</span><span class="p">,</span>
         <span class="n">tags</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">_split</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()),</span>
+        <span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">,</span>
+        <span class="n">project</span><span class="o">=</span><span class="n">project</span><span class="p">,</span>
+        <span class="c1"># left out when not given, so a reminder previews with its own default kind</span>
+        <span class="o">**</span><span class="p">({}</span> <span class="k">if</span> <span class="n">kind</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="n">kind</span><span class="p">}),</span>
     <span class="p">)</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"channels"</span><span class="p">:</span> <span class="n">nf</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="n">notice</span><span class="p">)}</span></div>
+    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"channels"</span><span class="p">:</span> <span class="n">nf</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="n">notice</span><span class="p">)}</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">nf</span><span class="o">.</span><span class="n">settings</span>
+    <span class="k">if</span> <span class="n">s</span><span class="p">[</span><span class="s2">"tiers"</span><span class="p">]</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="s2">"tier"</span> <span class="ow">in</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"match"</span><span class="p">,</span> <span class="p">{})</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">s</span><span class="p">[</span><span class="s2">"routes"</span><span class="p">]):</span>
+        <span class="n">out</span><span class="p">[</span><span class="s2">"tier"</span><span class="p">]</span> <span class="o">=</span> <span class="n">tier_of</span><span class="p">(</span>
+            <span class="n">notice</span><span class="p">,</span> <span class="n">s</span><span class="p">[</span><span class="s2">"tiers"</span><span class="p">],</span> <span class="n">intervals</span><span class="o">=</span><span class="n">s</span><span class="p">[</span><span class="s2">"intervals"</span><span class="p">],</span> <span class="n">now</span><span class="o">=</span><span class="n">nf</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">out</span></div>
 
 
 
@@ -509,7 +520,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=3dab1201"></script>
+</div><script src="../../_static/documentation_options.js?v=1d1a88ea"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

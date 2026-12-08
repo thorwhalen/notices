@@ -261,7 +261,7 @@
         </div>
         <article role="main" id="furo-main-content">
           <h1>Source code for notices.config</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""Settings: channels, routes, intervals and the reply inbox, from one TOML file.</span>
+<span></span><span class="sd">"""Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.</span>
 
 <span class="sd">The file is ``$NOTICES_HOME/config.toml`` (default ``~/.local/share/notices/config.toml``).</span>
 <span class="sd">Every part is optional; with no file at all, the default route is the ``ntfy`` channel</span>
@@ -289,6 +289,10 @@
 <span class="sd">    match = { urgency = ["high", "urgent"] }</span>
 <span class="sd">    channels = ["phone"]</span>
 
+<span class="sd">    [[tiers]]                              # how much it may interrupt (notices.rules)</span>
+<span class="sd">    match = { kind = "idle-prompt" }</span>
+<span class="sd">    tier = 0</span>
+
 <span class="sd">    [intervals.work]</span>
 <span class="sd">    times = ["09:00-18:00"]</span>
 <span class="sd">    weekdays = ["mon", "tue", "wed", "thu", "fri"]</span>
@@ -306,7 +310,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.ledger</span><span class="w"> </span><span class="kn">import</span> <span class="n">data_dir</span>
 
 <span class="n">DFLT_DEFAULT_ROUTE</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"ntfy"</span><span class="p">,)</span>
-<span class="n">SECTIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"default"</span><span class="p">,</span> <span class="s2">"channels"</span><span class="p">,</span> <span class="s2">"routes"</span><span class="p">,</span> <span class="s2">"intervals"</span><span class="p">,</span> <span class="s2">"inbox"</span><span class="p">)</span>
+<span class="n">SECTIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"default"</span><span class="p">,</span> <span class="s2">"channels"</span><span class="p">,</span> <span class="s2">"routes"</span><span class="p">,</span> <span class="s2">"tiers"</span><span class="p">,</span> <span class="s2">"intervals"</span><span class="p">,</span> <span class="s2">"inbox"</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="ConfigError">
@@ -340,6 +344,7 @@
         <span class="p">),</span>  <span class="c1"># [] means: unmatched goes nowhere</span>
         <span class="s2">"channels"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"channels"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
         <span class="s2">"routes"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"routes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span>
+        <span class="s2">"tiers"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tiers"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span>
         <span class="s2">"intervals"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"intervals"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
         <span class="s2">"inbox"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"inbox"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
     <span class="p">}</span></div>
@@ -372,7 +377,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=3dab1201"></script>
+</div><script src="../../_static/documentation_options.js?v=1d1a88ea"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

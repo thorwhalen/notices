@@ -1,4 +1,4 @@
-> built 2026-12-06 22:51 UTC from eba73b5 (main) · notices 0.0.5. Details: build_info.json
+> built 2026-12-08 09:35 UTC from b02fd8f (main) · notices 0.0.6. Details: build_info.json
 
 # index.html.md
 
@@ -81,12 +81,18 @@ match = { project = "client-*" }
 channels = ["slack"]
 during = "work"
 
+[[tiers]]                             # how much a notice may interrupt: 1, 2, 3, or 0
+match = { kind = "idle-prompt" }
+tier = 0
+
 [intervals.work]
 times = ["09:00-18:00"]
 weekdays = ["mon", "tue", "wed", "thu", "fri"]
 ```
 
-`notices route --kind errand --urgency high` shows which channels a notice would reach, without sending.
+**Tiers** rank a notice by how much it may interrupt: 1 interrupt, 2 inbox, 3 digest, 0 drop. Without `[[tiers]]` rules the tier follows urgency (`high`/`urgent` 1, `normal` 2, `low`/`min` 3), and tier 1 is kept for what can be acted on (an action or a `url`); anything else is 2. A tier does nothing until a route matches it, for example `match = { tier = 1 }` to the phone, or `match = { tier = 0 }` with `channels = []`. As with any route change, sending a changed notice still updates the copies already out, even on a channel its new tier would not pick; withdraw it with `retract`.
+
+`notices route --kind errand --urgency high` shows which channels (and the tier, when your settings use tiers) a notice would reach, without sending.
 
 ## Command line
 
@@ -1128,7 +1134,7 @@ Urgency levels that get a marker; none of them pings anyone.
 
 # notices.config
 
-Settings: channels, routes, intervals and the reply inbox, from one TOML file.
+Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.
 
 The file is `$NOTICES_HOME/config.toml` (default `~/.local/share/notices/config.toml`).
 Every part is optional; with no file at all, the default route is the `ntfy` channel
@@ -1156,6 +1162,10 @@ continue = true
 [[routes]]
 match = { urgency = ["high", "urgent"] }
 channels = ["phone"]
+
+[[tiers]]                              # how much it may interrupt (notices.rules)
+match = { kind = "idle-prompt" }
+tier = 0
 
 [intervals.work]
 times = ["09:00-18:00"]
@@ -1543,7 +1553,7 @@ Send what is due (see [`Notifier.tick()`](_autosummary/notices.html.md#notices.N
 | [`base`](_autosummary/notices.base.html.md#module-notices.base)           | The facade: [`Notifier`](_autosummary/notices.html.md#notices.Notifier), the one path every send, update, retract and poll takes.   |
 |-------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
 | [`channels`](_autosummary/notices.channels.html.md#module-notices.channels)   | The channel registry: built-in plugins by name, plus any installed through entry points.                                          |
-| [`config`](_autosummary/notices.config.html.md#module-notices.config)       | Settings: channels, routes, intervals and the reply inbox, from one TOML file.                                                    |
+| [`config`](_autosummary/notices.config.html.md#module-notices.config)       | Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.                                             |
 | [`inbox`](_autosummary/notices.inbox.html.md#module-notices.inbox)         | The reply inbox: how a tap in any channel comes back, with no server of our own.                                                  |
 | [`ledger`](_autosummary/notices.ledger.html.md#module-notices.ledger)       | The projections ledger: which copies of which notice exist where.                                                                 |
 | [`model`](_autosummary/notices.model.html.md#module-notices.model)         | The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.                                      |
@@ -2126,14 +2136,29 @@ A rule is a mapping (it comes from TOML or JSON):
 {"match": {"project": "client-*"}, "channels": ["slack"], "during": "work"}
 ```
 
-Matchers test the notice’s `kind`, `project`, `urgency` and `tags` (a tag matcher
-matches when any tag matches). A value matches by equality, a list by any of
+Matchers test the notice’s `kind`, `project`, `urgency`, `tags` (a tag matcher
+matches when any tag matches) and its `tier`. A value matches by equality, a list by any of
 its items, and a string with `*` as a glob. `during` names an interval: the rule
 applies only while the clock is inside it. Intervals are `{"times": ["22:00-07:30"],
 "weekdays": ["sat", "sun"], "tz": "Europe/Paris"}`; a time range may cross midnight, and
 `tz` (an IANA zone; default: this machine’s zone) says whose clock the times are on, which
 matters on a server running in UTC. The facade judges a route at the time the notice is
 meant to arrive, not when it was sent.
+
+A **tier** says how much a notice may interrupt ([`tier_of()`](_autosummary/notices.rules.html.md#notices.rules.tier_of)): 1 interrupt, 2 inbox,
+3 digest, 0 drop. It only matters where a route matches on it. Without tier rules it follows
+urgency (`high`/`urgent` 1, `normal` 2, `low`/`min` 3). Tier rules, shaped like
+routes, set it by what the notice is:
+
+```default
+{"match": {"kind": "idle-prompt"}, "tier": 0}
+{"match": {"kind": "deploy-alarm"}, "tier": 1}
+{"match": {"project": "client-*"}, "tier": 3, "during": "night"}
+```
+
+Tier 1 is only for something the person can act on: a notice with no action and no `url`
+gets 2 instead, whatever asked for 1. The tier delivers nothing by itself: give each its
+route (`match = { tier = 1 }`), and `channels = []` for the tier to be dropped.
 
 ```pycon
 >>> from notices.model import Notice
@@ -2143,26 +2168,42 @@ meant to arrive, not when it was sent.
 ['reminders', 'phone']
 >>> route(Notice("b", "ping"), rules, default=["mac"])
 ['mac']
+>>> by_tier = [{"match": {"tier": 1}, "channels": ["phone"]},
+...            {"match": {"tier": 0}, "channels": []}]
+>>> quiet = [{"match": {"kind": "idle-prompt"}, "tier": 0}]
+>>> route(Notice("c", "Deploy failed", urgency="high", url="https://x.test/run"),
+...       by_tier, default=["mac"])
+['phone']
+>>> route(Notice("d", "waiting", kind="idle-prompt"), by_tier, tiers=quiet, default=["mac"])
+[]
 ```
 
 ### Module Attributes
 
-| [`MATCHABLE`](_autosummary/notices.rules.html.md#notices.rules.MATCHABLE)   | The notice fields a matcher may test.   |
-|--------------------------------------------------------------|-----------------------------------------|
+| [`MATCHABLE`](_autosummary/notices.rules.html.md#notices.rules.MATCHABLE)            | The notice fields a matcher may test.                      |
+|-----------------------------------------------------------------------|------------------------------------------------------------|
+| [`TIERS`](_autosummary/notices.rules.html.md#notices.rules.TIERS)                | 1 interrupt, 2 inbox, 3 digest, 0 drop.                    |
+| [`DFLT_TIER_OF_URGENCY`](_autosummary/notices.rules.html.md#notices.rules.DFLT_TIER_OF_URGENCY) | The tier of a notice no tier rule matched, by its urgency. |
 
 ### Functions
 
-| [`in_interval`](_autosummary/notices.rules.html.md#notices.rules.in_interval)(interval, when)                     | Whether `when` falls inside a named interval, read on the interval's `tz` clock.   |
-|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| [`matches`](_autosummary/notices.rules.html.md#notices.rules.matches)(notice, match)                          | Whether every matcher in `match` holds for `notice`.                               |
-| [`route`](_autosummary/notices.rules.html.md#notices.rules.route)(notice[, rules, default, intervals, now]) | The channel names for `notice`, in order, without duplicates.                      |
+| [`check_tier_rules`](_autosummary/notices.rules.html.md#notices.rules.check_tier_rules)([tiers, routes, intervals])    | Raise [`RuleError`](_autosummary/notices.rules.html.md#notices.rules.RuleError) for any tier rule, or route tier matcher, that cannot work.   |
+|--------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| [`in_interval`](_autosummary/notices.rules.html.md#notices.rules.in_interval)(interval, when)                     | Whether `when` falls inside a named interval, read on the interval's `tz` clock.                                               |
+| [`matches`](_autosummary/notices.rules.html.md#notices.rules.matches)(notice, match, \*[, tier])              | Whether every matcher in `match` holds for `notice` (`tier`: its tier).                                                        |
+| [`route`](_autosummary/notices.rules.html.md#notices.rules.route)(notice[, rules, default, intervals, ...]) | The channel names for `notice`, in order, without duplicates.                                                                  |
+| [`tier_of`](_autosummary/notices.rules.html.md#notices.rules.tier_of)(notice[, tiers, intervals, now])        | The notice's tier: the first tier rule that matches, else by urgency.                                                          |
 
 ### Exceptions
 
 | [`RuleError`](_autosummary/notices.rules.html.md#notices.rules.RuleError)   | A rule or interval that cannot be read; raised before anything is sent.   |
 |--------------------------------------------------------------|---------------------------------------------------------------------------|
 
-### notices.rules.MATCHABLE *= ('kind', 'project', 'urgency', 'tags')*
+### notices.rules.DFLT_TIER_OF_URGENCY *= {'high': 1, 'low': 3, 'min': 3, 'normal': 2, 'urgent': 1}*
+
+The tier of a notice no tier rule matched, by its urgency.
+
+### notices.rules.MATCHABLE *= ('kind', 'project', 'urgency', 'tags', 'tier')*
 
 The notice fields a matcher may test.
 
@@ -2172,6 +2213,22 @@ Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueEr
 
 A rule or interval that cannot be read; raised before anything is sent.
 
+### notices.rules.TIERS *= (0, 1, 2, 3)*
+
+1 interrupt, 2 inbox, 3 digest, 0 drop.
+
+* **Type:**
+  How much a notice may interrupt
+
+### notices.rules.check_tier_rules(tiers=(), routes=(), , intervals=None)
+
+Raise [`RuleError`](_autosummary/notices.rules.html.md#notices.rules.RuleError) for any tier rule, or route tier matcher, that cannot work.
+
+Every rule is checked, not only the ones a notice happens to reach.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### notices.rules.in_interval(interval, when)
 
 Whether `when` falls inside a named interval, read on the interval’s `tz` clock.
@@ -2179,19 +2236,35 @@ Whether `when` falls inside a named interval, read on the interval’s `tz` cloc
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### notices.rules.matches(notice, match)
+### notices.rules.matches(notice, match, , tier=None)
 
-Whether every matcher in `match` holds for `notice`.
+Whether every matcher in `match` holds for `notice` (`tier`: its tier).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### notices.rules.route(notice, rules=(), , default=(), intervals=None, now=None)
+### notices.rules.route(notice, rules=(), , default=(), intervals=None, now=None, tiers=())
 
 The channel names for `notice`, in order, without duplicates.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### notices.rules.tier_of(notice, tiers=(), , intervals=None, now=None)
+
+The notice’s tier: the first tier rule that matches, else by urgency.
+
+```pycon
+>>> tier_of(Notice("a", "PR landed"))
+2
+>>> tier_of(Notice("b", "Look!", urgency="urgent"))  # nothing to act on
+2
+>>> tier_of(Notice.reminder("c", "Approve it", urgency="urgent"))
+1
+```
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 
 # _autosummary/notices.secrets.html.md
@@ -2331,16 +2404,16 @@ a parameter but a context ([`using()`](_autosummary/notices.tools.html.md#notice
 
 ### Functions
 
-| [`parse_time`](_autosummary/notices.tools.html.md#notices.tools.parse_time)(text, \*[, now])                      | An aware datetime from ISO 8601 (naive is local time) or a relative `10m`/`2h`/`1d`.       |
-|---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
-| [`using`](_autosummary/notices.tools.html.md#notices.tools.using)(notifier)                                  | Within this block, the tools use `notifier` (tests, hosts with their own settings).        |
-| [`send`](_autosummary/notices.tools.html.md#notices.tools.send)(title, \*[, id, description, at, due, ...]) | Send a notice (or schedule it with `at`).                                                  |
-| [`retract`](_autosummary/notices.tools.html.md#notices.tools.retract)(id, \*[, reason, channel])               | Withdraw every live copy of notice `id` (`reason`: done, cancel, snoozed).                 |
-| [`poll`](_autosummary/notices.tools.html.md#notices.tools.poll)()                                           | New Done / Snooze / dismissed events from the reply inbox and readable channels.           |
-| [`tick`](_autosummary/notices.tools.html.md#notices.tools.tick)()                                           | Send what was held back and is now due.                                                    |
-| [`status`](_autosummary/notices.tools.html.md#notices.tools.status)(id)                                       | A notice and its copies on every channel.                                                  |
-| [`channels`](_autosummary/notices.tools.html.md#notices.tools.channels)()                                       | The configured channels with their plugin, capabilities and setup check, and every plugin. |
-| [`route`](_autosummary/notices.tools.html.md#notices.tools.route)([title, kind, project, urgency, tags])     | Which channels the rules pick for a notice like this one (sends nothing).                  |
+| [`parse_time`](_autosummary/notices.tools.html.md#notices.tools.parse_time)(text, \*[, now])                       | An aware datetime from ISO 8601 (naive is local time) or a relative `10m`/`2h`/`1d`.       |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
+| [`using`](_autosummary/notices.tools.html.md#notices.tools.using)(notifier)                                   | Within this block, the tools use `notifier` (tests, hosts with their own settings).        |
+| [`send`](_autosummary/notices.tools.html.md#notices.tools.send)(title, \*[, id, description, at, due, ...])  | Send a notice (or schedule it with `at`).                                                  |
+| [`retract`](_autosummary/notices.tools.html.md#notices.tools.retract)(id, \*[, reason, channel])                | Withdraw every live copy of notice `id` (`reason`: done, cancel, snoozed).                 |
+| [`poll`](_autosummary/notices.tools.html.md#notices.tools.poll)()                                            | New Done / Snooze / dismissed events from the reply inbox and readable channels.           |
+| [`tick`](_autosummary/notices.tools.html.md#notices.tools.tick)()                                            | Send what was held back and is now due.                                                    |
+| [`status`](_autosummary/notices.tools.html.md#notices.tools.status)(id)                                        | A notice and its copies on every channel.                                                  |
+| [`channels`](_autosummary/notices.tools.html.md#notices.tools.channels)()                                        | The configured channels with their plugin, capabilities and setup check, and every plugin. |
+| [`route`](_autosummary/notices.tools.html.md#notices.tools.route)([title, kind, project, urgency, tags, ...]) | Which channels (and, when settings use tiers, which tier) a notice like this gets.         |
 
 ### notices.tools.channels()
 
@@ -2370,9 +2443,9 @@ Withdraw every live copy of notice `id` (`reason`: done, cancel, snoozed).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### notices.tools.route(title='routing test', , kind=None, project=None, urgency='normal', tags=None)
+### notices.tools.route(title='routing test', , kind=None, project=None, urgency='normal', tags=None, url=None, reminder=False)
 
-Which channels the rules pick for a notice like this one (sends nothing).
+Which channels (and, when settings use tiers, which tier) a notice like this gets.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -2415,16 +2488,18 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-06 22:51 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/eba73b502e7d9115cae1a59250a1d1c3fdc449be"><code>eba73b5</code></a> on branch <code>main</code>, for **notices 0.0.5** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 09:35 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/b02fd8f0344211a008a8e2f889a21a16ee110686"><code>b02fd8f</code></a> on branch <code>main</code>, for **notices 0.0.6** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.6) is behind the latest release on PyPI (0.0.7): `pip install notices` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/eba73b502e7d9115cae1a59250a1d1c3fdc449be"><code>eba73b502e7d9115cae1a59250a1d1c3fdc449be</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/b02fd8f0344211a008a8e2f889a21a16ee110686"><code>b02fd8f0344211a008a8e2f889a21a16ee110686</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2435,9 +2510,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/47712511356">47712511356</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48030809718">48030809718</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>eba73b502e7d9115cae1a59250a1d1c3fdc449be</code> (in the history of the built commit) |
+| Event commit | <code>b02fd8f0344211a008a8e2f889a21a16ee110686</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2462,13 +2537,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.5/">0.0.5</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/notices/0.0.7/">0.0.7</a>, newer than the documented version (0.0.6).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout eba73b502e7d9115cae1a59250a1d1c3fdc449be
+git checkout b02fd8f0344211a008a8e2f889a21a16ee110686
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

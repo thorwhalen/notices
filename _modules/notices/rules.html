@@ -274,14 +274,27 @@
 <span class="sd">    {"match": {"urgency": ["high", "urgent"]}, "channels": ["phone"]}</span>
 <span class="sd">    {"match": {"project": "client-*"}, "channels": ["slack"], "during": "work"}</span>
 
-<span class="sd">Matchers test the notice's ``kind``, ``project``, ``urgency`` and ``tags`` (a tag matcher</span>
-<span class="sd">matches when any tag matches). A value matches by equality, a list by any of</span>
+<span class="sd">Matchers test the notice's ``kind``, ``project``, ``urgency``, ``tags`` (a tag matcher</span>
+<span class="sd">matches when any tag matches) and its ``tier``. A value matches by equality, a list by any of</span>
 <span class="sd">its items, and a string with ``*`` as a glob. ``during`` names an interval: the rule</span>
 <span class="sd">applies only while the clock is inside it. Intervals are ``{"times": ["22:00-07:30"],</span>
 <span class="sd">"weekdays": ["sat", "sun"], "tz": "Europe/Paris"}``; a time range may cross midnight, and</span>
 <span class="sd">``tz`` (an IANA zone; default: this machine's zone) says whose clock the times are on, which</span>
 <span class="sd">matters on a server running in UTC. The facade judges a route at the time the notice is</span>
 <span class="sd">meant to arrive, not when it was sent.</span>
+
+<span class="sd">A **tier** says how much a notice may interrupt (:func:`tier_of`): 1 interrupt, 2 inbox,</span>
+<span class="sd">3 digest, 0 drop. It only matters where a route matches on it. Without tier rules it follows</span>
+<span class="sd">urgency (``high``/``urgent`` 1, ``normal`` 2, ``low``/``min`` 3). Tier rules, shaped like</span>
+<span class="sd">routes, set it by what the notice is::</span>
+
+<span class="sd">    {"match": {"kind": "idle-prompt"}, "tier": 0}</span>
+<span class="sd">    {"match": {"kind": "deploy-alarm"}, "tier": 1}</span>
+<span class="sd">    {"match": {"project": "client-*"}, "tier": 3, "during": "night"}</span>
+
+<span class="sd">Tier 1 is only for something the person can act on: a notice with no action and no ``url``</span>
+<span class="sd">gets 2 instead, whatever asked for 1. The tier delivers nothing by itself: give each its</span>
+<span class="sd">route (``match = { tier = 1 }``), and ``channels = []`` for the tier to be dropped.</span>
 
 <span class="sd">&gt;&gt;&gt; from notices.model import Notice</span>
 <span class="sd">&gt;&gt;&gt; rules = [{"match": {"kind": "errand"}, "channels": ["reminders"], "continue": True},</span>
@@ -290,6 +303,14 @@
 <span class="sd">['reminders', 'phone']</span>
 <span class="sd">&gt;&gt;&gt; route(Notice("b", "ping"), rules, default=["mac"])</span>
 <span class="sd">['mac']</span>
+<span class="sd">&gt;&gt;&gt; by_tier = [{"match": {"tier": 1}, "channels": ["phone"]},</span>
+<span class="sd">...            {"match": {"tier": 0}, "channels": []}]</span>
+<span class="sd">&gt;&gt;&gt; quiet = [{"match": {"kind": "idle-prompt"}, "tier": 0}]</span>
+<span class="sd">&gt;&gt;&gt; route(Notice("c", "Deploy failed", urgency="high", url="https://x.test/run"),</span>
+<span class="sd">...       by_tier, default=["mac"])</span>
+<span class="sd">['phone']</span>
+<span class="sd">&gt;&gt;&gt; route(Notice("d", "waiting", kind="idle-prompt"), by_tier, tiers=quiet, default=["mac"])</span>
+<span class="sd">[]</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
@@ -301,7 +322,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notice</span>
 
 <span class="c1">#: The notice fields a matcher may test.</span>
-<span class="n">MATCHABLE</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"project"</span><span class="p">,</span> <span class="s2">"urgency"</span><span class="p">,</span> <span class="s2">"tags"</span><span class="p">)</span>
+<span class="n">MATCHABLE</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"project"</span><span class="p">,</span> <span class="s2">"urgency"</span><span class="p">,</span> <span class="s2">"tags"</span><span class="p">,</span> <span class="s2">"tier"</span><span class="p">)</span>
+<span class="c1">#: How much a notice may interrupt: 1 interrupt, 2 inbox, 3 digest, 0 drop.</span>
+<span class="n">TIERS</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="c1">#: The tier of a notice no tier rule matched, by its urgency.</span>
+<span class="n">DFLT_TIER_OF_URGENCY</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"urgent"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"high"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"normal"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"low"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"min"</span><span class="p">:</span> <span class="mi">3</span><span class="p">}</span>
 <span class="n">WEEKDAYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"mon"</span><span class="p">,</span> <span class="s2">"tue"</span><span class="p">,</span> <span class="s2">"wed"</span><span class="p">,</span> <span class="s2">"thu"</span><span class="p">,</span> <span class="s2">"fri"</span><span class="p">,</span> <span class="s2">"sat"</span><span class="p">,</span> <span class="s2">"sun"</span><span class="p">)</span>
 
 
@@ -323,12 +348,17 @@
 
 <div class="viewcode-block" id="matches">
 <a class="viewcode-back" href="../../_autosummary/notices.rules.html#notices.rules.matches">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">matches</span><span class="p">(</span><span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">match</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Whether every matcher in ``match`` holds for ``notice``."""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">matches</span><span class="p">(</span>
+    <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">match</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">tier</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether every matcher in ``match`` holds for ``notice`` (``tier``: its tier)."""</span>
     <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">expected</span> <span class="ow">in</span> <span class="n">match</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">MATCHABLE</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">RuleError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot match on </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">; matchable: </span><span class="si">{</span><span class="n">MATCHABLE</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"tags"</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"tier"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">_value_matches</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span> <span class="n">tier</span><span class="p">):</span>
+                <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">elif</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"tags"</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">_value_matches</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">notice</span><span class="o">.</span><span class="n">tags</span><span class="p">):</span>
                 <span class="k">return</span> <span class="kc">False</span>
         <span class="k">elif</span> <span class="ow">not</span> <span class="n">_value_matches</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">key</span><span class="p">)):</span>
@@ -379,6 +409,91 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_applies</span><span class="p">(</span>
+    <span class="n">rule</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+    <span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">intervals</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+    <span class="n">now</span><span class="p">:</span> <span class="n">datetime</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether the rule's ``during`` (if any) holds at ``now``."""</span>
+    <span class="n">during</span> <span class="o">=</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"during"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">during</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">during</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">intervals</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">RuleError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> names an unknown interval </span><span class="si">{</span><span class="n">during</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">in_interval</span><span class="p">(</span><span class="n">intervals</span><span class="p">[</span><span class="n">during</span><span class="p">],</span> <span class="n">now</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_tier</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">int</span> <span class="ow">and</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">TIERS</span>  <span class="c1"># not True, not 1.0</span>
+
+
+<div class="viewcode-block" id="check_tier_rules">
+<a class="viewcode-back" href="../../_autosummary/notices.rules.html#notices.rules.check_tier_rules">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_tier_rules</span><span class="p">(</span>
+    <span class="n">tiers</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(),</span>
+    <span class="n">routes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(),</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">intervals</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Raise :class:`RuleError` for any tier rule, or route tier matcher, that cannot work.</span>
+
+<span class="sd">    Every rule is checked, not only the ones a notice happens to reach.</span>
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">rule</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tiers</span><span class="p">):</span>
+        <span class="n">label</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"tier rule </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_tier</span><span class="p">(</span><span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tier"</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="n">RuleError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> needs 'tier', one of </span><span class="si">{</span><span class="n">TIERS</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">dict</span><span class="p">(</span><span class="n">rule</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">match</span> <span class="o">=</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"match"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="k">if</span> <span class="s2">"tier"</span> <span class="ow">in</span> <span class="n">match</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">RuleError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> cannot match on 'tier': it is what sets it"</span><span class="p">)</span>
+        <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">match</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">MATCHABLE</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">RuleError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> cannot match on </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"during"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">rule</span><span class="p">[</span><span class="s2">"during"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">intervals</span> <span class="ow">or</span> <span class="p">{}):</span>
+            <span class="k">raise</span> <span class="n">RuleError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> names an unknown interval </span><span class="si">{</span><span class="n">rule</span><span class="p">[</span><span class="s1">'during'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">rule</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">routes</span><span class="p">):</span>
+        <span class="k">if</span> <span class="s2">"tier"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"match"</span><span class="p">,</span> <span class="p">{}):</span>
+            <span class="k">continue</span>
+        <span class="n">wanted</span> <span class="o">=</span> <span class="n">rule</span><span class="p">[</span><span class="s2">"match"</span><span class="p">][</span><span class="s2">"tier"</span><span class="p">]</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">wanted</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">wanted</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="k">else</span> <span class="p">[</span><span class="n">wanted</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">_is_tier</span><span class="p">,</span> <span class="n">values</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="n">RuleError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"rule </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> matches a tier that is not one of </span><span class="si">{</span><span class="n">TIERS</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="tier_of">
+<a class="viewcode-back" href="../../_autosummary/notices.rules.html#notices.rules.tier_of">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">tier_of</span><span class="p">(</span>
+    <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span>
+    <span class="n">tiers</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(),</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">intervals</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">now</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The notice's tier: the first tier rule that matches, else by urgency.</span>
+
+<span class="sd">    &gt;&gt;&gt; tier_of(Notice("a", "PR landed"))</span>
+<span class="sd">    2</span>
+<span class="sd">    &gt;&gt;&gt; tier_of(Notice("b", "Look!", urgency="urgent"))  # nothing to act on</span>
+<span class="sd">    2</span>
+<span class="sd">    &gt;&gt;&gt; tier_of(Notice.reminder("c", "Approve it", urgency="urgent"))</span>
+<span class="sd">    1</span>
+<span class="sd">    """</span>
+    <span class="n">now</span> <span class="o">=</span> <span class="n">now</span> <span class="ow">or</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">astimezone</span><span class="p">()</span>
+    <span class="n">check_tier_rules</span><span class="p">(</span><span class="n">tiers</span><span class="p">,</span> <span class="n">intervals</span><span class="o">=</span><span class="n">intervals</span><span class="p">)</span>
+    <span class="n">tier</span> <span class="o">=</span> <span class="n">DFLT_TIER_OF_URGENCY</span><span class="p">[</span><span class="n">notice</span><span class="o">.</span><span class="n">urgency</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">rule</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tiers</span><span class="p">):</span>
+        <span class="n">applies</span> <span class="o">=</span> <span class="n">_applies</span><span class="p">(</span><span class="n">rule</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"tier rule </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">intervals</span> <span class="ow">or</span> <span class="p">{},</span> <span class="n">now</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">applies</span> <span class="ow">and</span> <span class="n">matches</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"match"</span><span class="p">,</span> <span class="p">{})):</span>
+            <span class="n">tier</span> <span class="o">=</span> <span class="n">rule</span><span class="p">[</span><span class="s2">"tier"</span><span class="p">]</span>
+            <span class="k">break</span>
+    <span class="k">if</span> <span class="n">tier</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">actions</span> <span class="ow">or</span> <span class="n">notice</span><span class="o">.</span><span class="n">url</span><span class="p">):</span>
+        <span class="k">return</span> <span class="mi">2</span>
+    <span class="k">return</span> <span class="n">tier</span></div>
+
+
+
 <div class="viewcode-block" id="route">
 <a class="viewcode-back" href="../../_autosummary/notices.rules.html#notices.rules.route">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span>
@@ -388,21 +503,20 @@
     <span class="n">default</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
     <span class="n">intervals</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">now</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tiers</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(),</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""The channel names for ``notice``, in order, without duplicates."""</span>
     <span class="n">intervals</span> <span class="o">=</span> <span class="n">intervals</span> <span class="ow">or</span> <span class="p">{}</span>
     <span class="n">now</span> <span class="o">=</span> <span class="n">now</span> <span class="ow">or</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">astimezone</span><span class="p">()</span>
+    <span class="n">check_tier_rules</span><span class="p">(</span><span class="n">routes</span><span class="o">=</span><span class="n">rules</span><span class="p">)</span>
+    <span class="n">tier</span> <span class="o">=</span> <span class="n">tier_of</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">tiers</span><span class="p">,</span> <span class="n">intervals</span><span class="o">=</span><span class="n">intervals</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="n">now</span><span class="p">)</span>
     <span class="n">chosen</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">rule</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">rules</span><span class="p">):</span>
         <span class="k">if</span> <span class="s2">"channels"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">rule</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">RuleError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"rule </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> has no 'channels': </span><span class="si">{</span><span class="nb">dict</span><span class="p">(</span><span class="n">rule</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="n">during</span> <span class="o">=</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"during"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">during</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">during</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">intervals</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="n">RuleError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"rule </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> names an unknown interval </span><span class="si">{</span><span class="n">during</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">in_interval</span><span class="p">(</span><span class="n">intervals</span><span class="p">[</span><span class="n">during</span><span class="p">],</span> <span class="n">now</span><span class="p">):</span>
-                <span class="k">continue</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">matches</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"match"</span><span class="p">,</span> <span class="p">{})):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_applies</span><span class="p">(</span><span class="n">rule</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"rule </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">intervals</span><span class="p">,</span> <span class="n">now</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">matches</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"match"</span><span class="p">,</span> <span class="p">{}),</span> <span class="n">tier</span><span class="o">=</span><span class="n">tier</span><span class="p">):</span>
             <span class="k">continue</span>
         <span class="n">chosen</span> <span class="o">+=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">rule</span><span class="p">[</span><span class="s2">"channels"</span><span class="p">]</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">chosen</span><span class="p">]</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"continue"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
@@ -439,7 +553,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=3dab1201"></script>
+</div><script src="../../_static/documentation_options.js?v=1d1a88ea"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

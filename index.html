@@ -404,12 +404,17 @@ notices<span class="w"> </span>send<span class="w"> </span><span class="s2">"Ket
 <span class="n">channels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"slack"</span><span class="p">]</span>
 <span class="n">during</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"work"</span>
 
+<span class="k">[[tiers]]</span><span class="w">                             </span><span class="c1"># how much a notice may interrupt: 1, 2, 3, or 0</span>
+<span class="n">match</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"idle-prompt"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">tier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
+
 <span class="k">[intervals.work]</span>
 <span class="n">times</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"09:00-18:00"</span><span class="p">]</span>
 <span class="n">weekdays</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mon"</span><span class="p">,</span><span class="w"> </span><span class="s2">"tue"</span><span class="p">,</span><span class="w"> </span><span class="s2">"wed"</span><span class="p">,</span><span class="w"> </span><span class="s2">"thu"</span><span class="p">,</span><span class="w"> </span><span class="s2">"fri"</span><span class="p">]</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">notices</span> <span class="pre">route</span> <span class="pre">--kind</span> <span class="pre">errand</span> <span class="pre">--urgency</span> <span class="pre">high</span></code> shows which channels a notice would reach, without sending.</p>
+<p><strong>Tiers</strong> rank a notice by how much it may interrupt: 1 interrupt, 2 inbox, 3 digest, 0 drop. Without <code class="docutils literal notranslate"><span class="pre">[[tiers]]</span></code> rules the tier follows urgency (<code class="docutils literal notranslate"><span class="pre">high</span></code>/<code class="docutils literal notranslate"><span class="pre">urgent</span></code> 1, <code class="docutils literal notranslate"><span class="pre">normal</span></code> 2, <code class="docutils literal notranslate"><span class="pre">low</span></code>/<code class="docutils literal notranslate"><span class="pre">min</span></code> 3), and tier 1 is kept for what can be acted on (an action or a <code class="docutils literal notranslate"><span class="pre">url</span></code>); anything else is 2. A tier does nothing until a route matches it, for example <code class="docutils literal notranslate"><span class="pre">match</span> <span class="pre">=</span> <span class="pre">{</span> <span class="pre">tier</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">}</span></code> to the phone, or <code class="docutils literal notranslate"><span class="pre">match</span> <span class="pre">=</span> <span class="pre">{</span> <span class="pre">tier</span> <span class="pre">=</span> <span class="pre">0</span> <span class="pre">}</span></code> with <code class="docutils literal notranslate"><span class="pre">channels</span> <span class="pre">=</span> <span class="pre">[]</span></code>. As with any route change, sending a changed notice still updates the copies already out, even on a channel its new tier would not pick; withdraw it with <code class="docutils literal notranslate"><span class="pre">retract</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">notices</span> <span class="pre">route</span> <span class="pre">--kind</span> <span class="pre">errand</span> <span class="pre">--urgency</span> <span class="pre">high</span></code> shows which channels (and the tier, when your settings use tiers) a notice would reach, without sending.</p>
 </section>
 <section id="command-line">
 <h2>Command line<a class="headerlink" href="#command-line" title="Link to this heading">¶</a></h2>
@@ -446,7 +451,7 @@ notices<span class="w"> </span>channels<span class="w">    </span><span class="c
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 22:51 UTC from <a href="https://github.com/thorwhalen/notices/commit/eba73b502e7d9115cae1a59250a1d1c3fdc449be">eba73b5</a> (main) · notices 0.0.5 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-08 09:35 UTC from <a href="https://github.com/thorwhalen/notices/commit/b02fd8f0344211a008a8e2f889a21a16ee110686">b02fd8f</a> (main) · notices 0.0.6 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -506,7 +511,7 @@ notices<span class="w"> </span>channels<span class="w">    </span><span class="c
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=3dab1201"></script>
+</div><script src="_static/documentation_options.js?v=1d1a88ea"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

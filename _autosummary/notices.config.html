@@ -271,7 +271,7 @@
         <article role="main" id="furo-main-content">
           <section id="module-notices.config">
 <span id="notices-config"></span><h1>notices.config<a class="headerlink" href="#module-notices.config" title="Link to this heading">¶</a></h1>
-<p>Settings: channels, routes, intervals and the reply inbox, from one TOML file.</p>
+<p>Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.</p>
 <p>The file is <code class="docutils literal notranslate"><span class="pre">$NOTICES_HOME/config.toml</span></code> (default <code class="docutils literal notranslate"><span class="pre">~/.local/share/notices/config.toml</span></code>).
 Every part is optional; with no file at all, the default route is the <code class="docutils literal notranslate"><span class="pre">ntfy</span></code> channel
 with its topic from <code class="docutils literal notranslate"><span class="pre">$NTFY_TOPIC</span></code>. An example:</p>
@@ -296,6 +296,10 @@ with its topic from <code class="docutils literal notranslate"><span class="pre"
 <span class="p">[[</span><span class="n">routes</span><span class="p">]]</span>
 <span class="n">match</span> <span class="o">=</span> <span class="p">{</span> <span class="n">urgency</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"high"</span><span class="p">,</span> <span class="s2">"urgent"</span><span class="p">]</span> <span class="p">}</span>
 <span class="n">channels</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"phone"</span><span class="p">]</span>
+
+<span class="p">[[</span><span class="n">tiers</span><span class="p">]]</span>                              <span class="c1"># how much it may interrupt (notices.rules)</span>
+<span class="n">match</span> <span class="o">=</span> <span class="p">{</span> <span class="n">kind</span> <span class="o">=</span> <span class="s2">"idle-prompt"</span> <span class="p">}</span>
+<span class="n">tier</span> <span class="o">=</span> <span class="mi">0</span>
 
 <span class="p">[</span><span class="n">intervals</span><span class="o">.</span><span class="n">work</span><span class="p">]</span>
 <span class="n">times</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"09:00-18:00"</span><span class="p">]</span>
@@ -412,7 +416,7 @@ mapping (<code class="docutils literal notranslate"><span class="pre">settings=<
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=3dab1201"></script>
+</div><script src="../_static/documentation_options.js?v=1d1a88ea"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
