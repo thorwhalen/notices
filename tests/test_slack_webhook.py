@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import traceback
 import urllib.error
 
 import pytest
@@ -62,7 +63,8 @@ def test_a_failure_never_shows_the_url(error):
     with pytest.raises(Exception) as caught:
         SlackWebhookChannel("hook", opener=opener).send(sample_notice())
     assert "s3cr3t" not in str(caught.value)
-    assert caught.value.__cause__ is None and caught.value.__suppress_context__
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+    assert "s3cr3t" not in "".join(traceback.format_exception(caught.value))
 
 
 def test_refuses_another_host_without_sending_or_showing_it():
@@ -75,3 +77,12 @@ def test_refuses_another_host_without_sending_or_showing_it():
 
 def test_is_a_builtin_plugin():
     assert isinstance(make_channel("slack_webhook"), SlackWebhookChannel)
+
+
+def test_a_hostile_url_cannot_ping_the_channel():
+    channel, http = make()
+    channel.send(sample_notice(url="https://x.example/><!channel"))
+    assert "<!channel" not in json.loads(http.requests[0]["data"])["text"]
+    receipt = channel.send(sample_notice(url="!channel"))
+    assert "!channel" not in json.loads(http.requests[1]["data"])["text"]
+    assert any("url left out" in note for note in receipt.notes)

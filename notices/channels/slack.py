@@ -29,6 +29,7 @@ from __future__ import annotations
 import json
 from datetime import timedelta
 from typing import Any
+from urllib.parse import quote
 
 from notices import secrets
 from notices.channels.base import Channel, LinkMaker, http, no_links
@@ -49,6 +50,19 @@ DONE_MARK = ":white_check_mark:"
 def _escape(text: str) -> str:
     """Slack mrkdwn escaping: ``&``, ``<``, ``>`` only (so no accidental ``<!channel>``)."""
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _link(url: str) -> str | None:
+    """``url`` fit for the inside of ``<url|label>``, or ``None`` if it is not a web link.
+
+    >>> _link("https://x.example/a|b> <!channel")
+    'https://x.example/a%7Cb%3E%20%3C!channel'
+    >>> _link("!channel") is None
+    True
+    """
+    if not url.lower().startswith(("https://", "http://")):
+        return None
+    return "".join(quote(c, safe="") if c in "<>|" or c.isspace() else c for c in url)
 
 
 def _encode_handle(
@@ -140,8 +154,9 @@ class SlackChannel(Channel):
             lines.append(_escape(notice.description))
         if notice.due:
             lines.append(f"Due {notice.due.strftime('%a %d %b %H:%M')}")
-        if notice.url:
-            lines.append(f"<{notice.url}|Open>")
+        link = _link(notice.url) if notice.url else None
+        if link:
+            lines.append(f"<{link}|Open>")
         blocks: list[dict] = [
             {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(lines)}}
         ]
@@ -164,7 +179,9 @@ class SlackChannel(Channel):
                     ],
                 }
             )
-        return f"{prefix}{notice.title}", blocks, notes
+        if notice.url and not link:
+            notes.append("url left out: not an http(s) link")
+        return f"{prefix}{_escape(notice.title)}", blocks, notes
 
     # --- operations --------------------------------------------------------------------
     def send(self, notice: Notice, *, at=None, links: LinkMaker = no_links) -> Receipt:
