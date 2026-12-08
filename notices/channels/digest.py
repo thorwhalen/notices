@@ -104,10 +104,15 @@ def send_digest(notifier: Any, to: str, *, channel: str = "digest") -> list[Rece
     # A test run may read a store it was pointed at, but never empties the person's.
     may_forget = not source.real or is_real_send_allowed()
 
+    def reached(name: str) -> bool:  # a channel removed from the config reaches no one
+        try:
+            return not isinstance(notifier.channel(name), DigestChannel)
+        except LookupError:  # UnknownChannel
+            return False
+
     def reached_elsewhere(notice_id: str) -> bool:
         return any(
-            receipt.status == SENT
-            and not isinstance(notifier.channel(name), DigestChannel)
+            receipt.status == SENT and reached(name)
             for name, receipt in notifier.ledger.receipts(notice_id).items()
         )
 

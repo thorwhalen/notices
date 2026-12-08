@@ -262,17 +262,27 @@ class Notifier:
         # A copy already being withdrawn and no longer routed to stays on its way out.
         quieter = channels is None and self._quieter(notice)
 
-        def withdrawable(name: str) -> bool:
+        def can(name: str, feature: str) -> bool:
             try:
-                return "retract" in self.channel(name).capabilities
+                return feature in self.channel(name).capabilities
             except UnknownChannel:
                 return False
+
+        def withdrawable(name: str) -> bool:
+            return can(name, "retract")
 
         withdrawals = []
         for ch, r in existing.items():
             if not r.live or ch in names:
                 continue
             pending = r.status == WITHDRAWING
+            if (
+                quieter
+                and not pending
+                and not withdrawable(ch)
+                and not can(ch, "update")
+            ):
+                continue  # neither withdrawn nor updated in place: a resend would interrupt again
             if pending or (quieter and withdrawable(ch)):
                 why = (
                     "retry of a withdrawal that failed"

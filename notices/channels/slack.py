@@ -161,6 +161,14 @@ class SlackChannel(Channel):
             {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(lines)}}
         ]
         buttons, notes = self.action_buttons(notice, links, limit=MAX_ACTIONS)
+        web = [
+            (a, u)
+            for a, u in buttons
+            if str(u).lower().startswith(("https://", "http://"))
+        ]
+        if len(web) < len(buttons):
+            notes.append("a button left out: not an http(s) link")
+        buttons = web
         if buttons:
             blocks.append(
                 {
