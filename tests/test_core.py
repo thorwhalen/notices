@@ -838,3 +838,15 @@ def test_removing_a_redacted_title_that_was_the_old_default_is_an_update(_faked_
     nf.send(n)
     ops = {s["channel"]: s["op"] for s in nf.plan(replace(n, redacted_title=None))}
     assert ops == {"priv": "keep", "pub": "update"}  # the relay must now show "Update"
+
+
+def test_after_a_redacted_title_change_the_next_send_sends_nothing(_faked_transport):
+    nf, fake, store = _two_relays()
+    n = Notice("loop-2", "Deploy done", description="v3 live", redacted_title="Ops")
+    nf.send(n)
+    _as_stored_by(store, "loop-2", lambda ch, rec: _legacy_fp(ch, rec, notice=n))
+    changed = replace(n, redacted_title="Ops2")
+    nf.send(changed)  # the public copy updates; the private one is kept and migrated
+    sent = len(fake.requests)
+    nf.send(changed)
+    assert len(fake.requests) == sent
