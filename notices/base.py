@@ -278,12 +278,7 @@ class Notifier:
             pending = r.status == WITHDRAWING
             # a deferred copy is still held here: cancelling it needs nothing from the channel
             cancellable = r.status == DEFERRED or withdrawable(ch)
-            if (
-                quieter
-                and not pending
-                and not cancellable
-                and not can(ch, "update")
-            ):
+            if quieter and not pending and not cancellable and not can(ch, "update"):
                 continue  # neither withdrawn nor updated in place: a resend would interrupt again
             if pending or (quieter and cancellable):
                 why = (
