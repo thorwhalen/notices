@@ -126,3 +126,14 @@ def test_without_tiers_nothing_changes():
     nf.send(Notice("a", "x", urgency="high"))
     nf.send(Notice("a", "y"))
     assert _ops(phone) == ["send", "update"]
+
+
+def test_a_quieter_notice_is_not_sent_again_where_it_can_be_neither_withdrawn_nor_updated():
+    nf, phone, inbox = _setup()
+    phone.capabilities = Capabilities(
+        features=FEATURES - {"retract", "update"}, exposure="local"
+    )
+    nf.send(Notice("a", "x", urgency="high", url=URL))
+    nf.settings["tiers"] = [{"match": {"kind": "idle"}, "tier": 0}]
+    nf.send(Notice("a", "x", urgency="high", url=URL, kind="idle"))
+    assert _ops(phone) == ["send"]

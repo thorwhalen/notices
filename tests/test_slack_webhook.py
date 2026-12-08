@@ -86,3 +86,13 @@ def test_a_hostile_url_cannot_ping_the_channel():
     receipt = channel.send(sample_notice(url="!channel"))
     assert "!channel" not in json.loads(http.requests[1]["data"])["text"]
     assert any("url left out" in note for note in receipt.notes)
+
+
+def test_long_text_is_never_cut_inside_an_entity_and_stays_within_slack_limits():
+    from notices.channels.slack_webhook import MAX_SECTIONS, SECTION_MAX, _sections
+
+    text = ("&amp;" * 700) + "x"
+    pieces = _sections(text)
+    assert "".join(pieces) == text and all(len(p) <= SECTION_MAX for p in pieces)
+    assert all(not p.endswith(("&", "&a", "&am", "&amp")) for p in pieces)
+    assert MAX_SECTIONS == 49

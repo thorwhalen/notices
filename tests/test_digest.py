@@ -29,7 +29,9 @@ def _setup():
 
 def test_low_tier_waits_and_arrives_as_one_summary():
     nf, store, phone = _setup()
-    nf.send(Notice("a", "PR landed", urgency="low", project="x", url="https://x.test/1"))
+    nf.send(
+        Notice("a", "PR landed", urgency="low", project="x", url="https://x.test/1")
+    )
     nf.send(Notice("b", "Build done", urgency="low"))
     nf.send(Notice("c", "Gone", urgency="low"))
     nf.retract("c")
@@ -103,3 +105,24 @@ def test_a_test_run_does_not_touch_the_persons_digest(tmp_path, monkeypatch):
     )
     send_digest(nf, "phone")
     assert list(channel.store) == ["a"]
+
+
+def test_a_channel_removed_from_the_config_does_not_break_the_digest():
+    store, ledger = {}, {}
+    phone, mail = RecordingChannel("phone"), RecordingChannel("mail")
+    settings = {
+        "default": ["phone"],
+        "routes": [{"match": {"tier": 3}, "channels": ["digest"]}],
+    }
+    nf = Notifier(
+        settings,
+        ledger=ledger,
+        channels={"digest": DigestChannel("digest", store=store), "phone": phone},
+    )
+    nf.send(Notice("a", "x", urgency="low"), channels=["phone", "digest"])
+    nf2 = Notifier(
+        {**settings, "default": ["mail"]},
+        ledger=ledger,
+        channels={"digest": DigestChannel("digest", store=store), "mail": mail},
+    )
+    assert [r.status for r in send_digest(nf2, "mail")] == ["sent"]
