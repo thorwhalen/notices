@@ -425,6 +425,7 @@ notices<span class="w"> </span>send<span class="w"> </span><span class="s2">"Ket
 </div>
 <p><strong>Tiers</strong> rank a notice by how much it may interrupt: 1 interrupt, 2 inbox, 3 digest, 0 drop. Without <code class="docutils literal notranslate"><span class="pre">[[tiers]]</span></code> rules the tier follows urgency (<code class="docutils literal notranslate"><span class="pre">high</span></code>/<code class="docutils literal notranslate"><span class="pre">urgent</span></code> 1, <code class="docutils literal notranslate"><span class="pre">normal</span></code> 2, <code class="docutils literal notranslate"><span class="pre">low</span></code>/<code class="docutils literal notranslate"><span class="pre">min</span></code> 3), and tier 1 is kept for what can be acted on (an action or a <code class="docutils literal notranslate"><span class="pre">url</span></code>); anything else is 2. A tier does nothing until a route matches it, for example <code class="docutils literal notranslate"><span class="pre">match</span> <span class="pre">=</span> <span class="pre">{</span> <span class="pre">tier</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">}</span></code> to the phone, or <code class="docutils literal notranslate"><span class="pre">match</span> <span class="pre">=</span> <span class="pre">{</span> <span class="pre">tier</span> <span class="pre">=</span> <span class="pre">0</span> <span class="pre">}</span></code> with <code class="docutils literal notranslate"><span class="pre">channels</span> <span class="pre">=</span> <span class="pre">[]</span></code>. As with any route change, sending a changed notice still updates the copies already out, even on a channel its new tier would not pick; withdraw it with <code class="docutils literal notranslate"><span class="pre">retract</span></code>.</p>
 <p><strong>A daily digest</strong> for what can wait: route a tier to the <code class="docutils literal notranslate"><span class="pre">digest</span></code> channel (<code class="docutils literal notranslate"><span class="pre">match</span> <span class="pre">=</span> <span class="pre">{</span> <span class="pre">tier</span> <span class="pre">=</span> <span class="pre">3</span> <span class="pre">}</span></code>, <code class="docutils literal notranslate"><span class="pre">channels</span> <span class="pre">=</span> <span class="pre">[&quot;digest&quot;]</span></code>) and run <code class="docutils literal notranslate"><span class="pre">notices</span> <span class="pre">digest</span> <span class="pre">NAME</span></code> once a day. It sends one notice listing what was collected to that channel. A notice that has since reached you on another channel is left out, and a public relay is refused unless every collected notice was sent with <code class="docutils literal notranslate"><span class="pre">reveal</span></code>.</p>
+<p>When a notice is re-sent with a quieter tier, copies on channels its new route no longer picks are withdrawn rather than updated.</p>
 <p><code class="docutils literal notranslate"><span class="pre">notices</span> <span class="pre">route</span> <span class="pre">--kind</span> <span class="pre">errand</span> <span class="pre">--urgency</span> <span class="pre">high</span></code> shows which channels (and the tier, when your settings use tiers) a notice would reach, without sending.</p>
 </section>
 <section id="command-line">
@@ -463,7 +464,7 @@ notices<span class="w"> </span>digest<span class="w"> </span>NAME<span class="w"
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-08 10:00 UTC from <a href="https://github.com/thorwhalen/notices/commit/fbfa6cd1fd83b28c9cff618ce7e1d1af01895723">fbfa6cd</a> (main) · notices 0.0.7 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-08 10:27 UTC from <a href="https://github.com/thorwhalen/notices/commit/b499288097304968758563b1b93270c542ae178e">b499288</a> (main) · notices 0.0.8 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -523,7 +524,7 @@ notices<span class="w"> </span>digest<span class="w"> </span>NAME<span class="w"
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=b45afc8c"></script>
+</div><script src="_static/documentation_options.js?v=162d0dcb"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

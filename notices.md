@@ -1,4 +1,4 @@
-> built 2026-12-08 10:00 UTC from fbfa6cd (main) · notices 0.0.7. Details: build_info.json
+> built 2026-12-08 10:27 UTC from b499288 (main) · notices 0.0.8. Details: build_info.json
 
 # index.html.md
 
@@ -94,6 +94,8 @@ weekdays = ["mon", "tue", "wed", "thu", "fri"]
 **Tiers** rank a notice by how much it may interrupt: 1 interrupt, 2 inbox, 3 digest, 0 drop. Without `[[tiers]]` rules the tier follows urgency (`high`/`urgent` 1, `normal` 2, `low`/`min` 3), and tier 1 is kept for what can be acted on (an action or a `url`); anything else is 2. A tier does nothing until a route matches it, for example `match = { tier = 1 }` to the phone, or `match = { tier = 0 }` with `channels = []`. As with any route change, sending a changed notice still updates the copies already out, even on a channel its new tier would not pick; withdraw it with `retract`.
 
 **A daily digest** for what can wait: route a tier to the `digest` channel (`match = { tier = 3 }`, `channels = ["digest"]`) and run `notices digest NAME` once a day. It sends one notice listing what was collected to that channel. A notice that has since reached you on another channel is left out, and a public relay is refused unless every collected notice was sent with `reveal`.
+
+When a notice is re-sent with a quieter tier, copies on channels its new route no longer picks are withdrawn rather than updated.
 
 `notices route --kind errand --urgency high` shows which channels (and the tier, when your settings use tiers) a notice would reach, without sending.
 
@@ -277,6 +279,13 @@ A notice or channel that fails is reported in `errors`; the others go on.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)]
+
+#### tier(notice, , at=None)
+
+The tier `notice` is routed with (see [`notices.rules.tier_of()`](_autosummary/notices.rules.html.md#notices.rules.tier_of)).
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 ### *exception* notices.base.UnknownChannel
 
@@ -1572,6 +1581,13 @@ A notice or channel that fails is reported in `errors`; the others go on.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)]
 
+#### tier(notice, , at=None)
+
+The tier `notice` is routed with (see [`notices.rules.tier_of()`](_autosummary/notices.rules.html.md#notices.rules.tier_of)).
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
 ### *class* notices.Receipt(notice_id, channel, status, handle=None, at=None, fingerprint=None, notes=(), error=None, attempts=0, raw=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -2273,12 +2289,13 @@ route (`match = { tier = 1 }`), and `channels = []` for the tier to be dropped.
 
 ### Functions
 
-| [`check_tier_rules`](_autosummary/notices.rules.html.md#notices.rules.check_tier_rules)([tiers, routes, intervals])    | Raise [`RuleError`](_autosummary/notices.rules.html.md#notices.rules.RuleError) for any tier rule, or route tier matcher, that cannot work.   |
-|--------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
-| [`in_interval`](_autosummary/notices.rules.html.md#notices.rules.in_interval)(interval, when)                     | Whether `when` falls inside a named interval, read on the interval's `tz` clock.                                               |
-| [`matches`](_autosummary/notices.rules.html.md#notices.rules.matches)(notice, match, \*[, tier])              | Whether every matcher in `match` holds for `notice` (`tier`: its tier).                                                        |
-| [`route`](_autosummary/notices.rules.html.md#notices.rules.route)(notice[, rules, default, intervals, ...]) | The channel names for `notice`, in order, without duplicates.                                                                  |
-| [`tier_of`](_autosummary/notices.rules.html.md#notices.rules.tier_of)(notice[, tiers, intervals, now])        | The notice's tier: the first tier rule that matches, else by urgency.                                                          |
+| [`asked_tier`](_autosummary/notices.rules.html.md#notices.rules.asked_tier)(notice[, tiers, intervals, now])     | The tier the rules (or the urgency) ask for, before asking whether one could act on it.                                      |
+|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| [`check_tier_rules`](_autosummary/notices.rules.html.md#notices.rules.check_tier_rules)([tiers, routes, intervals])    | Raise [`RuleError`](_autosummary/notices.rules.html.md#notices.rules.RuleError) for any tier rule, or route tier matcher, that cannot work. |
+| [`in_interval`](_autosummary/notices.rules.html.md#notices.rules.in_interval)(interval, when)                     | Whether `when` falls inside a named interval, read on the interval's `tz` clock.                                             |
+| [`matches`](_autosummary/notices.rules.html.md#notices.rules.matches)(notice, match, \*[, tier])              | Whether every matcher in `match` holds for `notice` (`tier`: its tier).                                                      |
+| [`route`](_autosummary/notices.rules.html.md#notices.rules.route)(notice[, rules, default, intervals, ...]) | The channel names for `notice`, in order, without duplicates.                                                                |
+| [`tier_of`](_autosummary/notices.rules.html.md#notices.rules.tier_of)(notice[, tiers, intervals, now])        | The notice's tier: the first tier rule that matches, else by urgency.                                                        |
 
 ### Exceptions
 
@@ -2305,6 +2322,13 @@ A rule or interval that cannot be read; raised before anything is sent.
 
 * **Type:**
   How much a notice may interrupt
+
+### notices.rules.asked_tier(notice, tiers=(), , intervals=None, now=None)
+
+The tier the rules (or the urgency) ask for, before asking whether one could act on it.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 ### notices.rules.check_tier_rules(tiers=(), routes=(), , intervals=None)
 
@@ -2582,16 +2606,18 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-08 10:00 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/fbfa6cd1fd83b28c9cff618ce7e1d1af01895723"><code>fbfa6cd</code></a> on branch <code>main</code>, for **notices 0.0.7** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:27 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/b499288097304968758563b1b93270c542ae178e"><code>b499288</code></a> on branch <code>main</code>, for **notices 0.0.8** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.8) is behind the latest release on PyPI (0.0.9): `pip install notices` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/fbfa6cd1fd83b28c9cff618ce7e1d1af01895723"><code>fbfa6cd1fd83b28c9cff618ce7e1d1af01895723</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/b499288097304968758563b1b93270c542ae178e"><code>b499288097304968758563b1b93270c542ae178e</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2602,9 +2628,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48034972062">48034972062</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48039608969">48039608969</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>fbfa6cd1fd83b28c9cff618ce7e1d1af01895723</code> (in the history of the built commit) |
+| Event commit | <code>b499288097304968758563b1b93270c542ae178e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2629,13 +2655,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.7/">0.0.7</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/notices/0.0.9/">0.0.9</a>, newer than the documented version (0.0.8).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout fbfa6cd1fd83b28c9cff618ce7e1d1af01895723
+git checkout b499288097304968758563b1b93270c542ae178e
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

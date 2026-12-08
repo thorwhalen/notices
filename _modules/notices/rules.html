@@ -463,6 +463,26 @@
 
 
 
+<div class="viewcode-block" id="asked_tier">
+<a class="viewcode-back" href="../../_autosummary/notices.rules.html#notices.rules.asked_tier">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">asked_tier</span><span class="p">(</span>
+    <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span>
+    <span class="n">tiers</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(),</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">intervals</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">now</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The tier the rules (or the urgency) ask for, before asking whether one could act on it."""</span>
+    <span class="n">now</span> <span class="o">=</span> <span class="n">now</span> <span class="ow">or</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">astimezone</span><span class="p">()</span>
+    <span class="n">check_tier_rules</span><span class="p">(</span><span class="n">tiers</span><span class="p">,</span> <span class="n">intervals</span><span class="o">=</span><span class="n">intervals</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">rule</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tiers</span><span class="p">):</span>
+        <span class="n">applies</span> <span class="o">=</span> <span class="n">_applies</span><span class="p">(</span><span class="n">rule</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"tier rule </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">intervals</span> <span class="ow">or</span> <span class="p">{},</span> <span class="n">now</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">applies</span> <span class="ow">and</span> <span class="n">matches</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"match"</span><span class="p">,</span> <span class="p">{})):</span>
+            <span class="k">return</span> <span class="n">rule</span><span class="p">[</span><span class="s2">"tier"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">DFLT_TIER_OF_URGENCY</span><span class="p">[</span><span class="n">notice</span><span class="o">.</span><span class="n">urgency</span><span class="p">]</span></div>
+
+
+
 <div class="viewcode-block" id="tier_of">
 <a class="viewcode-back" href="../../_autosummary/notices.rules.html#notices.rules.tier_of">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">tier_of</span><span class="p">(</span>
@@ -481,17 +501,8 @@
 <span class="sd">    &gt;&gt;&gt; tier_of(Notice.reminder("c", "Approve it", urgency="urgent"))</span>
 <span class="sd">    1</span>
 <span class="sd">    """</span>
-    <span class="n">now</span> <span class="o">=</span> <span class="n">now</span> <span class="ow">or</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">astimezone</span><span class="p">()</span>
-    <span class="n">check_tier_rules</span><span class="p">(</span><span class="n">tiers</span><span class="p">,</span> <span class="n">intervals</span><span class="o">=</span><span class="n">intervals</span><span class="p">)</span>
-    <span class="n">tier</span> <span class="o">=</span> <span class="n">DFLT_TIER_OF_URGENCY</span><span class="p">[</span><span class="n">notice</span><span class="o">.</span><span class="n">urgency</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">rule</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tiers</span><span class="p">):</span>
-        <span class="n">applies</span> <span class="o">=</span> <span class="n">_applies</span><span class="p">(</span><span class="n">rule</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"tier rule </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">intervals</span> <span class="ow">or</span> <span class="p">{},</span> <span class="n">now</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">applies</span> <span class="ow">and</span> <span class="n">matches</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"match"</span><span class="p">,</span> <span class="p">{})):</span>
-            <span class="n">tier</span> <span class="o">=</span> <span class="n">rule</span><span class="p">[</span><span class="s2">"tier"</span><span class="p">]</span>
-            <span class="k">break</span>
-    <span class="k">if</span> <span class="n">tier</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">actions</span> <span class="ow">or</span> <span class="n">notice</span><span class="o">.</span><span class="n">url</span><span class="p">):</span>
-        <span class="k">return</span> <span class="mi">2</span>
-    <span class="k">return</span> <span class="n">tier</span></div>
+    <span class="n">tier</span> <span class="o">=</span> <span class="n">asked_tier</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">tiers</span><span class="p">,</span> <span class="n">intervals</span><span class="o">=</span><span class="n">intervals</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="n">now</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mi">2</span> <span class="k">if</span> <span class="n">tier</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">actions</span> <span class="ow">or</span> <span class="n">notice</span><span class="o">.</span><span class="n">url</span><span class="p">)</span> <span class="k">else</span> <span class="n">tier</span></div>
 
 
 
@@ -554,7 +565,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=b45afc8c"></script>
+</div><script src="../../_static/documentation_options.js?v=162d0dcb"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

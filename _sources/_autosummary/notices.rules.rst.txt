@@ -16,6 +16,7 @@ notices.rules
 
    .. autosummary::
    
+      asked_tier
       check_tier_rules
       in_interval
       matches

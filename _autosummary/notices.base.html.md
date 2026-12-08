@@ -143,6 +143,13 @@ A notice or channel that fails is reported in `errors`; the others go on.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)]
 
+#### tier(notice, , at=None)
+
+The tier `notice` is routed with (see [`notices.rules.tier_of()`](notices.rules.html.md#notices.rules.tier_of)).
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
 ### *exception* notices.base.UnknownChannel
 
 Bases: [`LookupError`](https://docs.python.org/3/builtins/exceptions.html#LookupError)

@@ -66,12 +66,13 @@ route (`match = { tier = 1 }`), and `channels = []` for the tier to be dropped.
 
 ### Functions
 
-| [`check_tier_rules`](#notices.rules.check_tier_rules)([tiers, routes, intervals])    | Raise [`RuleError`](#notices.rules.RuleError) for any tier rule, or route tier matcher, that cannot work.   |
-|--------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
-| [`in_interval`](#notices.rules.in_interval)(interval, when)                     | Whether `when` falls inside a named interval, read on the interval's `tz` clock.                                               |
-| [`matches`](#notices.rules.matches)(notice, match, \*[, tier])              | Whether every matcher in `match` holds for `notice` (`tier`: its tier).                                                        |
-| [`route`](#notices.rules.route)(notice[, rules, default, intervals, ...]) | The channel names for `notice`, in order, without duplicates.                                                                  |
-| [`tier_of`](#notices.rules.tier_of)(notice[, tiers, intervals, now])        | The notice's tier: the first tier rule that matches, else by urgency.                                                          |
+| [`asked_tier`](#notices.rules.asked_tier)(notice[, tiers, intervals, now])     | The tier the rules (or the urgency) ask for, before asking whether one could act on it.                                      |
+|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| [`check_tier_rules`](#notices.rules.check_tier_rules)([tiers, routes, intervals])    | Raise [`RuleError`](#notices.rules.RuleError) for any tier rule, or route tier matcher, that cannot work. |
+| [`in_interval`](#notices.rules.in_interval)(interval, when)                     | Whether `when` falls inside a named interval, read on the interval's `tz` clock.                                             |
+| [`matches`](#notices.rules.matches)(notice, match, \*[, tier])              | Whether every matcher in `match` holds for `notice` (`tier`: its tier).                                                      |
+| [`route`](#notices.rules.route)(notice[, rules, default, intervals, ...]) | The channel names for `notice`, in order, without duplicates.                                                                |
+| [`tier_of`](#notices.rules.tier_of)(notice[, tiers, intervals, now])        | The notice's tier: the first tier rule that matches, else by urgency.                                                        |
 
 ### Exceptions
 
@@ -98,6 +99,13 @@ A rule or interval that cannot be read; raised before anything is sent.
 
 * **Type:**
   How much a notice may interrupt
+
+### notices.rules.asked_tier(notice, tiers=(), , intervals=None, now=None)
+
+The tier the rules (or the urgency) ask for, before asking whether one could act on it.
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 ### notices.rules.check_tier_rules(tiers=(), routes=(), , intervals=None)
 

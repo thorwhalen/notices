@@ -282,6 +282,13 @@ A notice or channel that fails is reported in `errors`; the others go on.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)]
 
+#### tier(notice, , at=None)
+
+The tier `notice` is routed with (see [`notices.rules.tier_of()`](notices.rules.html.md#notices.rules.tier_of)).
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
 ### *class* notices.Receipt(notice_id, channel, status, handle=None, at=None, fingerprint=None, notes=(), error=None, attempts=0, raw=dict())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)

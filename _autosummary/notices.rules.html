@@ -340,19 +340,22 @@ route (<code class="docutils literal notranslate"><span class="pre">match</span>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.rules.check_tier_rules" title="notices.rules.check_tier_rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_tier_rules</span></code></a>([tiers, routes, intervals])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.rules.asked_tier" title="notices.rules.asked_tier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">asked_tier</span></code></a>(notice[, tiers, intervals, now])</p></td>
+<td><p>The tier the rules (or the urgency) ask for, before asking whether one could act on it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.rules.check_tier_rules" title="notices.rules.check_tier_rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_tier_rules</span></code></a>([tiers, routes, intervals])</p></td>
 <td><p>Raise <a class="reference internal" href="#notices.rules.RuleError" title="notices.rules.RuleError"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuleError</span></code></a> for any tier rule, or route tier matcher, that cannot work.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#notices.rules.in_interval" title="notices.rules.in_interval"><code class="xref py py-obj docutils literal notranslate"><span class="pre">in_interval</span></code></a>(interval, when)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.rules.in_interval" title="notices.rules.in_interval"><code class="xref py py-obj docutils literal notranslate"><span class="pre">in_interval</span></code></a>(interval, when)</p></td>
 <td><p>Whether <code class="docutils literal notranslate"><span class="pre">when</span></code> falls inside a named interval, read on the interval's <code class="docutils literal notranslate"><span class="pre">tz</span></code> clock.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.rules.matches" title="notices.rules.matches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">matches</span></code></a>(notice, match, *[, tier])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.rules.matches" title="notices.rules.matches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">matches</span></code></a>(notice, match, *[, tier])</p></td>
 <td><p>Whether every matcher in <code class="docutils literal notranslate"><span class="pre">match</span></code> holds for <code class="docutils literal notranslate"><span class="pre">notice</span></code> (<code class="docutils literal notranslate"><span class="pre">tier</span></code>: its tier).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#notices.rules.route" title="notices.rules.route"><code class="xref py py-obj docutils literal notranslate"><span class="pre">route</span></code></a>(notice[, rules, default, intervals, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.rules.route" title="notices.rules.route"><code class="xref py py-obj docutils literal notranslate"><span class="pre">route</span></code></a>(notice[, rules, default, intervals, ...])</p></td>
 <td><p>The channel names for <code class="docutils literal notranslate"><span class="pre">notice</span></code>, in order, without duplicates.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.rules.tier_of" title="notices.rules.tier_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tier_of</span></code></a>(notice[, tiers, intervals, now])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.rules.tier_of" title="notices.rules.tier_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tier_of</span></code></a>(notice[, tiers, intervals, now])</p></td>
 <td><p>The notice's tier: the first tier rule that matches, else by urgency.</p></td>
 </tr>
 </tbody>
@@ -394,6 +397,17 @@ route (<code class="docutils literal notranslate"><span class="pre">match</span>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>How much a notice may interrupt</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="notices.rules.asked_tier">
+<span class="sig-prename descclassname"><span class="pre">notices.rules.</span></span><span class="sig-name descname"><span class="pre">asked_tier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tiers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">intervals</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/rules.html#asked_tier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.rules.asked_tier" title="Link to this definition">¶</a></dt>
+<dd><p>The tier the rules (or the urgency) ask for, before asking whether one could act on it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -520,6 +534,7 @@ route (<code class="docutils literal notranslate"><span class="pre">match</span>
 <li><a class="reference internal" href="#notices.rules.MATCHABLE"><code class="docutils literal notranslate"><span class="pre">MATCHABLE</span></code></a></li>
 <li><a class="reference internal" href="#notices.rules.RuleError"><code class="docutils literal notranslate"><span class="pre">RuleError</span></code></a></li>
 <li><a class="reference internal" href="#notices.rules.TIERS"><code class="docutils literal notranslate"><span class="pre">TIERS</span></code></a></li>
+<li><a class="reference internal" href="#notices.rules.asked_tier"><code class="docutils literal notranslate"><span class="pre">asked_tier()</span></code></a></li>
 <li><a class="reference internal" href="#notices.rules.check_tier_rules"><code class="docutils literal notranslate"><span class="pre">check_tier_rules()</span></code></a></li>
 <li><a class="reference internal" href="#notices.rules.in_interval"><code class="docutils literal notranslate"><span class="pre">in_interval()</span></code></a></li>
 <li><a class="reference internal" href="#notices.rules.matches"><code class="docutils literal notranslate"><span class="pre">matches()</span></code></a></li>
@@ -536,7 +551,7 @@ route (<code class="docutils literal notranslate"><span class="pre">match</span>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=b45afc8c"></script>
+</div><script src="../_static/documentation_options.js?v=162d0dcb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
