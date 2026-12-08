@@ -141,6 +141,14 @@ def tick() -> dict[str, Any]:
     return {"sent": [r.to_dict() for r in sent], "errors": nf.errors}
 
 
+def digest(to: str, *, channel: str = "digest") -> dict[str, Any]:
+    """Send what the ``digest`` channel collected as one notice on ``to``. Run it daily."""
+    from notices.channels.digest import send_digest
+
+    receipts = send_digest(_nf(), to, channel=channel)
+    return {"receipts": [r.to_dict() for r in receipts]}
+
+
 def status(id: str) -> dict[str, Any]:
     """A notice and its copies on every channel."""
     nf = _nf()
@@ -199,6 +207,6 @@ def route(
     return out
 
 
-_dispatch_funcs = [send, retract, poll, tick, status, channels, route]
+_dispatch_funcs = [send, retract, poll, tick, status, channels, route, digest]
 
 __all__ = ["parse_time", "using"] + [f.__name__ for f in _dispatch_funcs]
