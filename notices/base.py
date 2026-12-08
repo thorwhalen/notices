@@ -68,6 +68,7 @@ from notices.model import (
     Receipt,
     now_utc,
 )
+from notices.rules import asked_tier, tier_of
 from notices.rules import route as _route
 
 #: How long after its time ``tick`` keeps retrying a deferred copy before marking it failed.
@@ -138,27 +139,67 @@ class Notifier:
                 ) from e
         return self._channels[name]
 
+    def _arrival(self, notice: Notice) -> datetime:
+        """When routes and tiers are judged: ``notice.at`` when it is ahead; for a notice
+        already sent, when its first copy arrived; else now."""
+        now = self.clock()
+        if notice.at and notice.at > now:
+            return notice.at
+        sent = [_when(r.at) for r in self.ledger.receipts(notice.id).values()]
+        sent = [t for t in sent if t is not None]
+        return min(sent) if sent else now
+
     def route(self, notice: Notice) -> list[str]:
         """The channels the rules pick, judged at the time the notice is meant to arrive.
 
         That is ``notice.at`` when it is ahead; for a notice already sent, the time its
         first copy arrived (so re-sending it unchanged never reaches new channels); else now.
         """
-        s, now = self.settings, self.clock()
-        if notice.at and notice.at > now:
-            at = notice.at
-        else:
-            sent = [_when(r.at) for r in self.ledger.receipts(notice.id).values()]
-            sent = [t for t in sent if t is not None]
-            at = min(sent) if sent else now
+        s = self.settings
         return _route(
             notice,
             s["routes"],
             default=s["default"],
             intervals=s["intervals"],
-            now=at,
+            now=self._arrival(notice),
             tiers=s["tiers"],
         )
+
+    # --- tiers ---------------------------------------------------------------------
+    def _uses_tiers(self) -> bool:
+        s = self.settings
+        return bool(s["tiers"]) or any(
+            "tier" in r.get("match", {}) for r in s["routes"]
+        )
+
+    def tier(self, notice: Notice, *, at: datetime | None = None) -> int:
+        """The tier ``notice`` is routed with (see :func:`notices.rules.tier_of`)."""
+        s = self.settings
+        return tier_of(
+            notice,
+            s["tiers"],
+            intervals=s["intervals"],
+            now=at or self._arrival(notice),
+        )
+
+    def _quieter(self, notice: Notice) -> bool:
+        """Whether this notice now interrupts less than the version already sent."""
+        before = self.ledger.notice(notice.id)
+        if before is None or not self._uses_tiers():
+            return False
+        at = self._arrival(notice)
+        loudness = {1: 3, 2: 2, 3: 1, 0: 0}
+        return loudness[self.tier(notice, at=at)] < loudness[self.tier(before, at=at)]
+
+    def _demotion_note(self, notice: Notice) -> tuple[str, ...]:
+        s = self.settings
+        if not self._uses_tiers():
+            return ()
+        at = self._arrival(notice)
+        asked = asked_tier(notice, s["tiers"], intervals=s["intervals"], now=at)
+        if asked == 1 and self.tier(notice, at=at) != 1:
+            return ("ranked tier 2, not 1: nothing here the person can act on",)
+        return ()
 
     def _mode(self, channel: Channel, at: datetime | None, now: datetime) -> str:
         """``now``, ``schedule`` or ``defer``."""
@@ -216,8 +257,32 @@ class Notifier:
         for name in names:  # a routed name must exist: fail before anything is sent
             self.channel(name)
         existing = self.ledger.receipts(notice.id)
-        for ch, r in existing.items():  # a change must reach every live copy
-            if r.live and ch not in names:
+        # A change must reach every live copy, except one a quieter tier no longer routes
+        # to, where the channel can withdraw it: told again, it would interrupt again.
+        # A copy already being withdrawn and no longer routed to stays on its way out.
+        quieter = channels is None and self._quieter(notice)
+
+        def withdrawable(name: str) -> bool:
+            try:
+                return "retract" in self.channel(name).capabilities
+            except UnknownChannel:
+                return False
+
+        withdrawals = []
+        for ch, r in existing.items():
+            if not r.live or ch in names:
+                continue
+            pending = r.status == WITHDRAWING
+            if pending or (quieter and withdrawable(ch)):
+                why = (
+                    "retry of a withdrawal that failed"
+                    if pending
+                    else "ranks quieter now and its route no longer picks this channel"
+                )
+                withdrawals.append(
+                    {"channel": ch, "op": "retract", "mode": None, "why": why}
+                )
+            else:
                 names.append(ch)
         steps = []
         for name in names:
@@ -267,7 +332,7 @@ class Notifier:
             steps.append(
                 {"channel": name, "op": op, "mode": mode, "why": why, "fingerprint": fp}
             )
-        return steps
+        return steps + withdrawals
 
     # --- the operations ----------------------------------------------------------------
     def send(
@@ -285,6 +350,7 @@ class Notifier:
             existing = self.ledger.receipts(notice.id)
             token = self.ledger.token(notice.id)
             out, kept = [], False
+            demotion = self._demotion_note(notice)
             for step in steps:
                 name, prev = step["channel"], existing.get(step["channel"])
                 if step["op"] == "keep":
@@ -295,8 +361,12 @@ class Notifier:
                     got = replace(
                         prev, status=ORPHANED, notes=("channel no longer configured",)
                     )
+                elif step["op"] == "retract":
+                    reason = prev.raw.get("withdraw_reason", "replaced")
+                    got = self._withdraw(name, prev, reason=reason)
                 else:
                     got = self._execute(self.channel(name), notice, step, prev, token)
+                    got = replace(got, notes=(*got.notes, *demotion))
                 out.append(got)
                 if not (got.status == HELD and prev is not None and prev.live):
                     self.ledger.record(
@@ -388,6 +458,8 @@ class Notifier:
                 error=error,
                 attempts=prev.attempts + 1,
                 notes=tuple(notes),
+                # a retry must withdraw for the same reason ("done" completes a to-do)
+                raw={**prev.raw, "withdraw_reason": reason},
             )
         return replace(
             got, status=RETRACTED, error=None, notes=tuple(notes) + tuple(got.notes)
@@ -455,7 +527,8 @@ class Notifier:
         token = self.ledger.token(notice_id)
         for name, prev in self.ledger.receipts(notice_id).items():
             if prev.status == WITHDRAWING:
-                got = self._withdraw(name, prev, reason="done")
+                reason = prev.raw.get("withdraw_reason", "done")
+                got = self._withdraw(name, prev, reason=reason)
             elif prev.status == DEFERRED:
                 got = self._send_deferred(name, prev, notice, now, token)
             else:
