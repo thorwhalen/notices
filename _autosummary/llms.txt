@@ -17,6 +17,7 @@
 - [notices.channels.ntfy](notices.channels.ntfy.html.md): ntfy: push notifications to a phone through an ntfy server (ntfy.sh or self-hosted).
 - [notices.channels.recording](notices.channels.recording.html.md): A channel that sends nothing and remembers everything: for tests, demos and dry runs.
 - [notices.channels.slack](notices.channels.slack.html.md): Slack channel: a message in a channel or a DM, with link buttons, via the Web API.
+- [notices.channels.slack_webhook](notices.channels.slack_webhook.html.md): Slack incoming webhook: post a message with nothing but the webhook URL.
 - [notices.config](notices.config.html.md): Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.
 - [notices.inbox](notices.inbox.html.md): The reply inbox: how a tap in any channel comes back, with no server of our own.
 - [notices.ledger](notices.ledger.html.md): The projections ledger: which copies of which notice exist where.

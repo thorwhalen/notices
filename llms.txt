@@ -19,6 +19,7 @@
 - [notices.channels.ntfy](_autosummary/notices.channels.ntfy.html.md): ntfy: push notifications to a phone through an ntfy server (ntfy.sh or self-hosted).
 - [notices.channels.recording](_autosummary/notices.channels.recording.html.md): A channel that sends nothing and remembers everything: for tests, demos and dry runs.
 - [notices.channels.slack](_autosummary/notices.channels.slack.html.md): Slack channel: a message in a channel or a DM, with link buttons, via the Web API.
+- [notices.channels.slack_webhook](_autosummary/notices.channels.slack_webhook.html.md): Slack incoming webhook: post a message with nothing but the webhook URL.
 - [notices.config](_autosummary/notices.config.html.md): Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.
 - [notices.inbox](_autosummary/notices.inbox.html.md): The reply inbox: how a tap in any channel comes back, with no server of our own.
 - [notices.ledger](_autosummary/notices.ledger.html.md): The projections ledger: which copies of which notice exist where.
@@ -29,7 +30,7 @@
 - [notices.testing](_autosummary/notices.testing.html.md): What a channel plugin must pass, and the fakes to test with, shipped with the core.
 - [notices.tools](_autosummary/notices.tools.html.md): The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.
 - [For AI agents](ai-agents.html.md): &#96;notices&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-08 10:27 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-08 10:38 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
 
 ## Optional
 

@@ -41,3 +41,4 @@ notices.channels
    ntfy
    recording
    slack
+   slack_webhook

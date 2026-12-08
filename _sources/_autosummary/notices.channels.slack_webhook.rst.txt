@@ -1,0 +1,12 @@
+notices.channels.slack\_webhook
+===============================
+
+.. automodule:: notices.channels.slack_webhook
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      SlackWebhookChannel
+   

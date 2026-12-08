@@ -128,3 +128,4 @@ Add a plugin at run time, as `"module:Factory"` (the entry-point form).
 | [`ntfy`](notices.channels.ntfy.html.md#module-notices.channels.ntfy)                       | ntfy: push notifications to a phone through an ntfy server (ntfy.sh or self-hosted).   |
 | [`recording`](notices.channels.recording.html.md#module-notices.channels.recording)             | A channel that sends nothing and remembers everything: for tests, demos and dry runs.  |
 | [`slack`](notices.channels.slack.html.md#module-notices.channels.slack)                     | Slack channel: a message in a channel or a DM, with link buttons, via the Web API.     |
+| [`slack_webhook`](notices.channels.slack_webhook.html.md#module-notices.channels.slack_webhook)     | Slack incoming webhook: post a message with nothing but the webhook URL.               |

@@ -1,4 +1,4 @@
-> built 2026-12-08 10:27 UTC from b499288 (main) · notices 0.0.8. Details: build_info.json
+> built 2026-12-08 10:38 UTC from a615c4a (main) · notices 0.0.9. Details: build_info.json
 
 # index.html.md
 
@@ -38,15 +38,16 @@ A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger
 
 ## Channels
 
-| Channel                                   | Plugin            | Schedule               | Update   | Withdraw       | Buttons      | Reads back          | Setup                |
-|-------------------------------------------|-------------------|------------------------|----------|----------------|--------------|---------------------|----------------------|
-| ntfy (phone push)                         | `ntfy`            | up to 3 days           | yes      | yes (see note) | up to 3      | via the reply topic | a topic name         |
-| Apple Reminders                           | `apple_reminders` | yes (the device fires) | yes      | yes            | the checkbox | completion          | one macOS permission |
-| Apple Calendar                            | `apple_calendar`  | yes                    | yes      | yes            | no           | no                  | one macOS permission |
-| macOS notification                        | `macos`           | no (held back)         | no       | no             | no           | no                  | none                 |
-| Slack                                     | `slack`           | up to 120 days         | yes      | yes            | yes          | via the reply topic | a bot token          |
-| Google Calendar                           | `google_calendar` | yes                    | yes      | yes            | no           | deletion            | an OAuth client      |
-| Daily digest (collects, delivers nothing) | `digest`          | no (held back)         | yes      | yes            | no           | no                  | none                 |
+| Channel                                   | Plugin            | Schedule               | Update   | Withdraw       | Buttons      | Reads back          | Setup                   |
+|-------------------------------------------|-------------------|------------------------|----------|----------------|--------------|---------------------|-------------------------|
+| ntfy (phone push)                         | `ntfy`            | up to 3 days           | yes      | yes (see note) | up to 3      | via the reply topic | a topic name            |
+| Apple Reminders                           | `apple_reminders` | yes (the device fires) | yes      | yes            | the checkbox | completion          | one macOS permission    |
+| Apple Calendar                            | `apple_calendar`  | yes                    | yes      | yes            | no           | no                  | one macOS permission    |
+| macOS notification                        | `macos`           | no (held back)         | no       | no             | no           | no                  | none                    |
+| Slack                                     | `slack`           | up to 120 days         | yes      | yes            | yes          | via the reply topic | a bot token             |
+| Slack webhook                             | `slack_webhook`   | no (held back)         | no       | no             | yes          | via the reply topic | an incoming-webhook URL |
+| Google Calendar                           | `google_calendar` | yes                    | yes      | yes            | no           | deletion            | an OAuth client         |
+| Daily digest (collects, delivers nothing) | `digest`          | no (held back)         | yes      | yes            | no           | no                  | none                    |
 
 `notices channels` shows what is configured and whether each channel is set up. On ntfy.sh, a scheduled message that was cancelled may still arrive; set `schedule = "tick"` on that channel to have `notices tick` send it at the time instead.
 
@@ -934,6 +935,7 @@ Add a plugin at run time, as `"module:Factory"` (the entry-point form).
 | [`ntfy`](_autosummary/notices.channels.ntfy.html.md#module-notices.channels.ntfy)                       | ntfy: push notifications to a phone through an ntfy server (ntfy.sh or self-hosted).   |
 | [`recording`](_autosummary/notices.channels.recording.html.md#module-notices.channels.recording)             | A channel that sends nothing and remembers everything: for tests, demos and dry runs.  |
 | [`slack`](_autosummary/notices.channels.slack.html.md#module-notices.channels.slack)                     | Slack channel: a message in a channel or a DM, with link buttons, via the Web API.     |
+| [`slack_webhook`](_autosummary/notices.channels.slack_webhook.html.md#module-notices.channels.slack_webhook)     | Slack incoming webhook: post a message with nothing but the webhook URL.               |
 
 
 # _autosummary/notices.channels.macos.html.md
@@ -1223,6 +1225,49 @@ Change the copy `receipt` points at to say `notice`.
 ### notices.channels.slack.URGENCY_PREFIX *= {'high': ':exclamation: ', 'urgent': ':rotating_light: '}*
 
 Urgency levels that get a marker; none of them pings anyone.
+
+
+# _autosummary/notices.channels.slack_webhook.html.md
+
+# notices.channels.slack_webhook
+
+Slack incoming webhook: post a message with nothing but the webhook URL.
+
+Setup: in Slack, add an *Incoming Webhook* to a channel and keep its URL where
+[`notices.secrets`](_autosummary/notices.secrets.html.md#module-notices.secrets) can find it (default: `export SLACK_WEBHOOK_URL=...`).
+
+Settings: `url` (secret reference, default `env:SLACK_WEBHOOK_URL`), `opener` (test
+seam for the HTTP transport).
+
+A webhook can only post: no schedule, update or withdrawal (use the `slack` channel and a
+bot token for those). So a changed notice is posted again, and withdrawing one leaves the
+message in Slack. The URL is itself the credential, so it is only ever sent to Slack’s
+webhook host and never appears in an error or a receipt.
+
+### Classes
+
+| [`SlackWebhookChannel`](_autosummary/notices.channels.slack_webhook.html.md#notices.channels.slack_webhook.SlackWebhookChannel)([name])   | Posts notices to the channel an incoming webhook belongs to.   |
+|--------------------------------------------------------------------------------|----------------------------------------------------------------|
+
+### *class* notices.channels.slack_webhook.SlackWebhookChannel(name=None, \*\*settings)
+
+Bases: [`Channel`](_autosummary/notices.channels.base.html.md#notices.channels.base.Channel)
+
+Posts notices to the channel an incoming webhook belongs to.
+
+#### check()
+
+Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### send(notice, \*, at=None, links=<function no_links>)
+
+Deliver `notice` now, or schedule it for `at` (only if it can schedule).
+
+* **Return type:**
+  [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
 
 
 # _autosummary/notices.config.html.md
@@ -2606,18 +2651,16 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-08 10:27 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/b499288097304968758563b1b93270c542ae178e"><code>b499288</code></a> on branch <code>main</code>, for **notices 0.0.8** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:38 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/a615c4a9aceba24e98cdce0879d2b25d0e692f66"><code>a615c4a</code></a> on branch <code>main</code>, for **notices 0.0.9** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.8) is behind the latest release on PyPI (0.0.9): `pip install notices` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/b499288097304968758563b1b93270c542ae178e"><code>b499288097304968758563b1b93270c542ae178e</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/a615c4a9aceba24e98cdce0879d2b25d0e692f66"><code>a615c4a9aceba24e98cdce0879d2b25d0e692f66</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2628,9 +2671,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48039608969">48039608969</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48041527320">48041527320</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b499288097304968758563b1b93270c542ae178e</code> (in the history of the built commit) |
+| Event commit | <code>a615c4a9aceba24e98cdce0879d2b25d0e692f66</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2655,13 +2698,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.9/">0.0.9</a>, newer than the documented version (0.0.8).
+Latest release: <a href="https://pypi.org/project/notices/0.0.9/">0.0.9</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout b499288097304968758563b1b93270c542ae178e
+git checkout a615c4a9aceba24e98cdce0879d2b25d0e692f66
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

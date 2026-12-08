@@ -34,15 +34,16 @@ A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger
 
 ## Channels
 
-| Channel                                   | Plugin            | Schedule               | Update   | Withdraw       | Buttons      | Reads back          | Setup                |
-|-------------------------------------------|-------------------|------------------------|----------|----------------|--------------|---------------------|----------------------|
-| ntfy (phone push)                         | `ntfy`            | up to 3 days           | yes      | yes (see note) | up to 3      | via the reply topic | a topic name         |
-| Apple Reminders                           | `apple_reminders` | yes (the device fires) | yes      | yes            | the checkbox | completion          | one macOS permission |
-| Apple Calendar                            | `apple_calendar`  | yes                    | yes      | yes            | no           | no                  | one macOS permission |
-| macOS notification                        | `macos`           | no (held back)         | no       | no             | no           | no                  | none                 |
-| Slack                                     | `slack`           | up to 120 days         | yes      | yes            | yes          | via the reply topic | a bot token          |
-| Google Calendar                           | `google_calendar` | yes                    | yes      | yes            | no           | deletion            | an OAuth client      |
-| Daily digest (collects, delivers nothing) | `digest`          | no (held back)         | yes      | yes            | no           | no                  | none                 |
+| Channel                                   | Plugin            | Schedule               | Update   | Withdraw       | Buttons      | Reads back          | Setup                   |
+|-------------------------------------------|-------------------|------------------------|----------|----------------|--------------|---------------------|-------------------------|
+| ntfy (phone push)                         | `ntfy`            | up to 3 days           | yes      | yes (see note) | up to 3      | via the reply topic | a topic name            |
+| Apple Reminders                           | `apple_reminders` | yes (the device fires) | yes      | yes            | the checkbox | completion          | one macOS permission    |
+| Apple Calendar                            | `apple_calendar`  | yes                    | yes      | yes            | no           | no                  | one macOS permission    |
+| macOS notification                        | `macos`           | no (held back)         | no       | no             | no           | no                  | none                    |
+| Slack                                     | `slack`           | up to 120 days         | yes      | yes            | yes          | via the reply topic | a bot token             |
+| Slack webhook                             | `slack_webhook`   | no (held back)         | no       | no             | yes          | via the reply topic | an incoming-webhook URL |
+| Google Calendar                           | `google_calendar` | yes                    | yes      | yes            | no           | deletion            | an OAuth client         |
+| Daily digest (collects, delivers nothing) | `digest`          | no (held back)         | yes      | yes            | no           | no                  | none                    |
 
 `notices channels` shows what is configured and whether each channel is set up. On ntfy.sh, a scheduled message that was cancelled may still arrive; set `schedule = "tick"` on that channel to have `notices tick` send it at the time instead.
 
