@@ -142,6 +142,7 @@ DFLT_REMINDER_ACTIONS = (
 #: (unless the notice sets its own ``redacted_title``).
 REDACTED_TITLE_REPLIES = "A reminder is due"
 REDACTED_TITLE = "Update"
+_LEGACY_REDACTED_TITLE = "Something needs your attention"  # REDACTED_TITLE before #10
 
 #: The notice fields a fingerprint covers, and the version of that list.
 FINGERPRINT_VERSION = 1
@@ -170,7 +171,7 @@ class Notice:
     update of every copy when something did. ``at`` is when it should reach the person
     (``None``: now); ``due`` is a deadline, shown natively by channels that have one.
     ``kind``, ``project`` and ``tags`` are what routing rules match on. ``reveal=False``
-    keeps the title and text off public relays (only "a reminder is due" goes out).
+    keeps the title and text off public relays (only a neutral title goes out: see :meth:`redacted`).
     ``native`` carries per-channel parameters by plugin name, passed through untranslated.
     ``redacted_title`` is the title a public relay shows instead (see :meth:`redacted`); it is
     published as it is, so it must reveal nothing.
@@ -252,6 +253,12 @@ class Notice:
             meta={},
         )
 
+    def _looks_redacted(self) -> bool:
+        """Whether this is shaped like a copy :meth:`redacted` made (nothing that says what)."""
+        return not (self.description or self.url or self.tags or self.kind or self.project) and all(
+            a.kind != "view" for a in self.actions
+        )
+
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["at"], d["due"] = _iso(self.at), _iso(self.due)
@@ -270,9 +277,20 @@ class Notice:
 
         Only the fields in :data:`FINGERPRINT_FIELDS` count (``meta`` does not), times are
         compared as UTC instants, and the list is versioned: a field added in a later
-        release joins it only with a new version, so stored fingerprints stay valid
-        (``redacted_title`` counts only when it is set, so a notice without one keeps its
-        fingerprint).
+        release joins it only with a new version, so stored fingerprints stay valid.
+
+        ``redacted_title`` is not a field of its own: a public relay's copy shows it as its
+        title, so it counts there and nowhere else (a private channel's copy is unchanged).
+        The default redacted title is hashed as the one it replaced, so a copy sent before
+        the change is not sent again for its new wording alone.
+
+        >>> plain = Notice("a", "Disk full on db1")
+        >>> plain.fingerprint() == Notice("a", "Disk full on db1", redacted_title="Done").fingerprint()
+        True
+        >>> plain.redacted().fingerprint() == plain.redacted().fingerprint()
+        True
+        >>> plain.redacted().fingerprint() != Notice("a", "x", redacted_title="Done").redacted().fingerprint()
+        True
         """
         import hashlib
         import json
@@ -282,8 +300,8 @@ class Notice:
             when = getattr(self, key)
             d[key] = None if when is None else when.astimezone(timezone.utc).isoformat()
         shown = {k: d[k] for k in FINGERPRINT_FIELDS}
-        if self.redacted_title is not None:
-            shown["redacted_title"] = self.redacted_title
+        if shown["title"] == REDACTED_TITLE and self._looks_redacted():
+            shown["title"] = _LEGACY_REDACTED_TITLE  # what copies sent before #10 hashed
         blob = json.dumps(
             [FINGERPRINT_VERSION, shown],
             sort_keys=True,

@@ -677,14 +677,38 @@ def test_redacted_title_is_neutral_without_replies_and_can_be_chosen():
     assert reminder.redacted().title == "Due"  # the caller's title wins over the default
 
 
-def test_redacted_title_round_trips_and_joins_the_fingerprint_only_when_set():
+def test_redacted_title_round_trips_and_changes_only_the_public_copy():
     a = Notice("a", "t")
     assert Notice.from_dict(Notice("a", "t", redacted_title="R").to_dict()).redacted_title == "R"
     assert Notice.from_dict(a.to_dict()).redacted_title is None
     b = Notice("a", "t", redacted_title="R")
-    assert a.fingerprint() != b.fingerprint()  # a changed public copy is an update
-    assert Notice("a", "t", redacted_title="S").fingerprint() != b.fingerprint()
-    assert a.fingerprint() == Notice("a", "t").fingerprint()
+    assert a.redacted().fingerprint() != b.redacted().fingerprint()  # a changed public copy is an update
+    assert Notice("a", "t", redacted_title="S").redacted().fingerprint() != b.redacted().fingerprint()
+    assert a.fingerprint() == b.fingerprint()  # a private channel's copy did not change
+    for same in ("", "Update"):  # both show "Update": nothing to send again
+        assert Notice("a", "t", redacted_title=same).redacted().fingerprint() == a.redacted().fingerprint()
+
+
+def test_a_public_copy_sent_before_the_neutral_title_is_not_sent_again():
+    import hashlib
+    import json
+
+    from notices.model import FINGERPRINT_FIELDS, FINGERPRINT_VERSION
+
+    copy = Notice("loop-1", "CI recovered on db1").redacted()
+    d = copy.to_dict()
+    d["title"] = "Something needs your attention"  # the copy as 0.0.11 redacted and hashed it
+    legacy = hashlib.sha256(
+        json.dumps([FINGERPRINT_VERSION, {k: d[k] for k in FINGERPRINT_FIELDS}], sort_keys=True, default=str).encode()
+    ).hexdigest()[:16]
+    assert copy.fingerprint() == legacy
+
+
+def test_send_takes_a_redacted_title():
+    from notices import tools
+
+    plan = tools.send("Disk full", id="x", redacted_title="Ops", dry_run=True)["plan"]
+    assert plan  # the CLI and dispatch surface accept it
 
 
 def test_tiers_route_demote_without_an_action_and_drop():

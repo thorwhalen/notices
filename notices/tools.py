@@ -85,12 +85,14 @@ def send(
     channel: str | None = None,
     reminder: bool = False,
     reveal: bool = False,
+    redacted_title: str | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
     """Send a notice (or schedule it with ``at``). Same ``id`` again: no-op, or an update.
 
     ``channel``: comma-separated channel names; omitted, the routing rules choose.
     ``reminder``: add Done / Snooze buttons. ``reveal``: let a public relay show the title.
+    ``redacted_title``: the title a public relay shows instead (published as it is).
     """
     nf = _nf()
     notice = (Notice.reminder if reminder else Notice)(
@@ -105,6 +107,7 @@ def send(
         tags=tuple(_split(tags) or ()),
         url=url,
         reveal=reveal,
+        redacted_title=redacted_title or None,
     )
     result = nf.send(notice, channels=_split(channel), dry_run=dry_run)
     if dry_run:
