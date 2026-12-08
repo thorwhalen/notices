@@ -26,6 +26,7 @@ BUILTIN: dict[str, str] = {
     "slack": "notices.channels.slack:SlackChannel",
     "google_calendar": "notices.channels.google_calendar:GoogleCalendarChannel",
     "recording": "notices.channels.recording:RecordingChannel",
+    "digest": "notices.channels.digest:DigestChannel",
 }
 
 
