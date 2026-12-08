@@ -771,3 +771,70 @@ def test_a_time_with_a_z_suffix_reads_on_every_python():
     from notices.tools import parse_time
 
     assert aware("2026-01-02T03:04:05Z") == parse_time("2026-01-02T03:04:05+00:00")
+
+
+@pytest.fixture
+def _faked_transport(monkeypatch):
+    monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")  # the transport is FakeHttp
+
+
+def _two_relays():
+    from notices import Notifier
+    from notices.channels.ntfy import NtfyChannel
+    from notices.testing import FakeHttp
+
+    fake, store = FakeHttp(), {}
+    chs = {
+        "priv": NtfyChannel("priv", topic="p", exposure="private", opener=fake),
+        "pub": NtfyChannel("pub", topic="q", opener=fake),
+    }
+    return Notifier({"default": ["priv", "pub"]}, ledger=store, channels=chs), fake, store
+
+
+def _as_stored_by(store, notice_id, fingerprint_of):
+    """Rewrite the stored fingerprints as an earlier release computed them."""
+    rec = store[notice_id]
+    for ch, r in rec["receipts"].items():
+        r["fingerprint"] = fingerprint_of(ch, rec)
+
+
+def _legacy_fp(ch, rec, *, notice, pre10=False):
+    copy = notice.redacted() if ch == "pub" else notice
+    d = copy.to_dict()
+    if pre10 and ch == "pub":
+        d["title"] = "Something needs your attention"
+    extra = None if pre10 or notice.redacted_title is None else {"redacted_title": notice.redacted_title}
+    return _hash_as(d, extra=extra)
+
+
+@pytest.mark.parametrize("pre10", [True, False])
+def test_upgrading_re_sends_nothing(pre10, _faked_transport):
+    nf, fake, store = _two_relays()
+    n = Notice("loop-1", "CI recovered on db1", description="all clear")
+    nf.send(n)
+    _as_stored_by(store, "loop-1", lambda ch, rec: _legacy_fp(ch, rec, notice=n, pre10=pre10))
+    sent = len(fake.requests)
+    assert [s["op"] for s in nf.plan(n)] == ["keep", "keep"]
+    nf.send(n)
+    assert len(fake.requests) == sent
+    stored = {ch: r["fingerprint"] for ch, r in store["loop-1"]["receipts"].items()}
+    assert stored == {"priv": n.fingerprint(), "pub": n.redacted().fingerprint()}  # migrated on keep
+
+
+@pytest.mark.parametrize("then", [None, "Ops2", "Update"])
+def test_changing_a_redacted_title_stored_by_0_0_13_leaves_private_copies_alone(then, _faked_transport):
+    nf, fake, store = _two_relays()
+    n = Notice("loop-2", "Deploy done", description="v3 live", redacted_title="Ops")
+    nf.send(n)
+    _as_stored_by(store, "loop-2", lambda ch, rec: _legacy_fp(ch, rec, notice=n))
+    ops = {s["channel"]: s["op"] for s in nf.plan(replace(n, redacted_title=then))}
+    assert ops["priv"] == "keep"  # a private copy never showed the redacted title
+    assert ops["pub"] == "update"  # the public one did: it changes
+
+
+def test_removing_a_redacted_title_that_was_the_old_default_is_an_update(_faked_transport):
+    nf, fake, store = _two_relays()
+    n = Notice("x", "t", redacted_title="Something needs your attention")
+    nf.send(n)
+    ops = {s["channel"]: s["op"] for s in nf.plan(replace(n, redacted_title=None))}
+    assert ops == {"priv": "keep", "pub": "update"}  # the relay must now show "Update"
