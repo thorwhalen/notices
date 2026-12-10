@@ -533,9 +533,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_demotion_note</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
         <span class="n">s</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demoted</span><span class="p">(</span><span class="n">notice</span><span class="p">):</span>
-            <span class="k">return</span> <span class="p">(</span>
-                <span class="s2">"ranked tier 2, not 1: the last from this sender got no reply"</span><span class="p">,</span>
-            <span class="p">)</span>
+            <span class="k">return</span> <span class="p">(</span><span class="s2">"ranked tier 2, not 1: the last from this sender got no reply"</span><span class="p">,)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_uses_tiers</span><span class="p">():</span>
             <span class="k">return</span> <span class="p">()</span>
         <span class="n">at</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_arrival</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span>
@@ -803,6 +801,10 @@
         <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
         <span class="n">mode</span><span class="p">,</span> <span class="n">op</span> <span class="o">=</span> <span class="n">step</span><span class="p">[</span><span class="s2">"mode"</span><span class="p">],</span> <span class="n">step</span><span class="p">[</span><span class="s2">"op"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"schedule"</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">())</span> <span class="o">==</span> <span class="s2">"now"</span><span class="p">:</span>
+            <span class="c1"># The plan read the clock once; a slow channel before this one can leave a</span>
+            <span class="c1"># time within the channel's lead (or past), which it would refuse: send now.</span>
+            <span class="n">mode</span> <span class="o">=</span> <span class="s2">"now"</span>
         <span class="n">at_iso</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span> <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span>
         <span class="n">sendable</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
         <span class="n">base</span> <span class="o">=</span> <span class="n">_marked</span><span class="p">(</span>
@@ -1174,7 +1176,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2a6a9ca9"></script>
+</div><script src="../../_static/documentation_options.js?v=0adb0642"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
