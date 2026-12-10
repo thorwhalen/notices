@@ -796,6 +796,7 @@ def _as_stored_by(store, notice_id, fingerprint_of):
     rec = store[notice_id]
     for ch, r in rec["receipts"].items():
         r["fingerprint"] = fingerprint_of(ch, rec)
+        r["raw"].pop("current_fingerprint")  # no release up to 0.0.14 wrote it
 
 
 def _legacy_fp(ch, rec, *, notice, pre10=False):
@@ -850,3 +851,36 @@ def test_after_a_redacted_title_change_the_next_send_sends_nothing(_faked_transp
     sent = len(fake.requests)
     nf.send(changed)
     assert len(fake.requests) == sent
+
+
+def test_a_failed_public_update_is_retried_when_the_title_was_the_old_default(_faked_transport):
+    """#23, case 1: the stored notice has moved on, the relay has not."""
+    nf, fake, store = _two_relays()
+    n = Notice("x", "t", redacted_title="Something needs your attention")
+    nf.send(n)
+    changed = replace(n, redacted_title=None)
+
+    def fail(*args, **kwargs):
+        raise OSError("relay down")
+
+    nf.channel("pub").update = fail
+    nf.send(changed)
+    assert {s["channel"]: s["op"] for s in nf.plan(changed)}["pub"] == "update"
+
+
+def test_a_copy_a_send_does_not_touch_is_restated_before_the_notice_moves_on(_faked_transport):
+    """#23, case 2: judged later by a newer notice, it would be sent again unchanged."""
+    nf, fake, store = _two_relays()
+    n = Notice("loop-3", "Deploy done", redacted_title="Ops")
+    nf.send(n)
+    _as_stored_by(store, "loop-3", lambda ch, rec: _legacy_fp(ch, rec, notice=n))
+    changed = replace(n, redacted_title="Ops2")
+
+    def fail(*args, **kwargs):
+        raise OSError("relay down")
+
+    nf.channel("pub").update = fail
+    nf.send(changed)  # the private copy is kept; the stored notice now says Ops2
+    stored = store["loop-3"]["receipts"]["priv"]
+    assert (stored["fingerprint"], stored["raw"]["current_fingerprint"]) == (n.fingerprint(), True)
+    assert {s["channel"]: s["op"] for s in nf.plan(changed)}["priv"] == "keep"

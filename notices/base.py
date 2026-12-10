@@ -75,6 +75,17 @@ from notices.rules import route as _route
 DFLT_GIVE_UP = timedelta(hours=24)
 
 
+#: Set in ``Receipt.raw`` when its fingerprint is the current one. Releases up to 0.0.14
+#: wrote none, and some of theirs hash more than a copy shows (``legacy_fingerprints``).
+_CURRENT_FINGERPRINT = "current_fingerprint"
+
+
+def _marked(receipt: Receipt, fingerprint: str) -> Receipt:
+    """``receipt`` carrying ``fingerprint``, marked as computed the current way."""
+    raw = {**receipt.raw, _CURRENT_FINGERPRINT: True}
+    return replace(receipt, fingerprint=fingerprint, raw=raw)
+
+
 class UnknownChannel(LookupError):
     """A channel name that no setting and no plugin defines."""
 
@@ -247,6 +258,42 @@ class Notifier:
             notes.append(f"due date not shown natively by {channel.plugin}")
         return notice, notes
 
+    # --- fingerprints of earlier releases ---------------------------------------------
+    def _legacy_match(self, channel: Channel, receipt: Receipt, notice: Notice) -> bool:
+        """Is ``receipt``, written by an earlier release, a copy of what ``notice`` says?
+
+        Only an unmarked receipt can be: one written since carries the current
+        fingerprint, and is judged by that alone.
+        """
+        if receipt.raw.get(_CURRENT_FINGERPRINT):
+            return False
+        copy = self._prepare(channel, notice)[0]
+        redacted = channel.capabilities.exposure == "public" and not notice.reveal
+        return receipt.fingerprint in {
+            copy.fingerprint(),
+            *copy.legacy_fingerprints(redacted=redacted),
+        }
+
+    def _upgraded(self, receipts: Mapping[str, Receipt], before: Notice | None) -> dict:
+        """The receipts an earlier release wrote, restated with the current fingerprint.
+
+        Each is judged by the stored notice (``before``), the nearest record of what it
+        was sent with, so it must be done before a newer notice replaces that one. A
+        receipt the stored notice does not explain is left as it is.
+        """
+        out = {}
+        for name, r in receipts.items():
+            if before is None or not r.live:
+                continue
+            try:
+                channel = self.channel(name)
+            except UnknownChannel:
+                continue
+            if self._legacy_match(channel, r, before):
+                copy = self._prepare(channel, before)[0]
+                out[name] = _marked(r, copy.fingerprint())
+        return out
+
     # --- planning ----------------------------------------------------------------------
     def plan(
         self, notice: Notice, *, channels: Iterable[str] | None = None
@@ -258,6 +305,7 @@ class Notifier:
             self.channel(name)
         existing = self.ledger.receipts(notice.id)
         before = self.ledger.notice(notice.id)
+        existing = {**existing, **self._upgraded(existing, before)}
         # A change must reach every live copy, except one a quieter tier no longer routes
         # to, where the channel can withdraw it: told again, it would interrupt again.
         # A copy already being withdrawn and no longer routed to stays on its way out.
@@ -309,16 +357,14 @@ class Notifier:
                 continue
             mode = self._mode(channel, notice.at, now)
             copy = self._prepare(channel, notice)[0]
-            redacted = channel.capabilities.exposure == "public" and not notice.reveal
-            same = {
-                copy.fingerprint(),
-                *copy.legacy_fingerprints(redacted=redacted, before=before),
-            }
             if (
                 prev is not None
                 and prev.live
                 and prev.status != WITHDRAWING
-                and prev.fingerprint in same
+                and (
+                    prev.fingerprint == copy.fingerprint()
+                    or self._legacy_match(channel, prev, notice)
+                )
             ):
                 op, why = "keep", "this copy already says this"
             elif prev is not None and prev.live:
@@ -368,6 +414,13 @@ class Notifier:
                 return steps
             existing = self.ledger.receipts(notice.id)
             token = self.ledger.token(notice.id)
+            before = self.ledger.notice(notice.id)
+            upgraded = self._upgraded(existing, before)
+            existing.update(upgraded)
+            # Saved while the stored notice is still the one they were judged by, copies
+            # this send does not touch included.
+            if upgraded and is_real_send_allowed():
+                self.ledger.record(before, upgraded, token=token)
             out, kept = [], False
             demotion = self._demotion_note(notice)
             for step in steps:
@@ -377,7 +430,7 @@ class Notifier:
                         prev.fingerprint != step["fingerprint"]
                         and is_real_send_allowed()
                     ):
-                        prev = replace(prev, fingerprint=step["fingerprint"])
+                        prev = _marked(prev, step["fingerprint"])
                         self.ledger.record(notice, {name: prev}, token=token)
                     out.append(prev)
                     kept = True
@@ -414,8 +467,8 @@ class Notifier:
         mode, op = step["mode"], step["op"]
         at_iso = notice.at.isoformat() if notice.at else self.clock().isoformat()
         sendable, notes = self._prepare(channel, notice, token)
-        base = Receipt(
-            notice.id, channel.name, SENT, at=at_iso, fingerprint=sendable.fingerprint()
+        base = _marked(
+            Receipt(notice.id, channel.name, SENT, at=at_iso), sendable.fingerprint()
         )
         if channel.real and not is_real_send_allowed():
             return replace(base, status=HELD, notes=("not sent: test run",))
@@ -457,6 +510,7 @@ class Notifier:
             status=SCHEDULED if at else SENT,
             at=at_iso,
             fingerprint=base.fingerprint,
+            raw={**got.raw, **base.raw},
             notes=tuple(notes) + tuple(got.notes),
             error=None,
             attempts=0,
