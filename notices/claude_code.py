@@ -3,8 +3,7 @@
 The runtime reports one kind of event with no importance, so the routing decides: the
 payload's ``notification_type`` becomes the notice's ``kind`` (``permission-prompt``,
 ``idle-prompt``), which ``[[tiers]]`` and ``[[routes]]`` match on. One id per session and
-kind: a repeat of an unchanged quiet notification sends nothing, while each blocking one
-(a new request, however alike) replaces the copy before it.
+kind, and each report is a new event however alike it reads: it replaces the copy before it.
 
 In the runtime's settings, with its own terminal notification turned off::
 

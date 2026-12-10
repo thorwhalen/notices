@@ -69,7 +69,7 @@ from notices.model import (
     Receipt,
     now_utc,
 )
-from notices.demote import DEMOTED, TIER, is_ignored, read_settings
+from notices.demote import DEMOTED, TIER, is_ignored, read_settings, REPLIABLE
 from notices.rules import asked_tier, tier_of
 from notices.rules import route as _route
 
@@ -159,7 +159,9 @@ class Notifier:
         now = self.clock()
         if notice.at and notice.at > now:
             return notice.at
-        sent = [_when(r.at) for r in self.ledger.receipts(notice.id).values()]
+        copies = self.ledger.receipts(notice.id).values()
+        # a withdrawn notice sent again is a new arrival
+        sent = [_when(r.at) for r in copies if r.live]
         sent = [t for t in sent if t is not None]
         return min(sent) if sent else now
 
@@ -204,9 +206,13 @@ class Notifier:
         """Decided when a notice is first sent, and kept: its copies remember it."""
         if self._demote is None:
             return False
-        sent = self.ledger.receipts(notice.id)
+        sent = [r for r in self.ledger.receipts(notice.id).values() if r.live]
         if sent:
-            return any(r.raw.get(DEMOTED) for r in sent.values())
+            return any(r.raw.get(DEMOTED) for r in sent)
+        s = self.settings
+        at = self._arrival(notice)
+        if tier_of(notice, s["tiers"], intervals=s["intervals"], now=at) != 1:
+            return False
         state = self.ledger.state()
         return is_ignored(
             notice,
@@ -225,6 +231,14 @@ class Notifier:
             return {}
         marks = {TIER: self.tier(notice)}
         return {**marks, DEMOTED: True} if self._demoted(notice) else marks
+
+    def _reply_marks(self, channel: Channel, notice: Notice) -> dict[str, Any]:
+        """Whether this copy can be replied to: its buttons reach an inbox, or it is read back."""
+        if self._demote is None or not any(a.kind != "view" for a in notice.actions):
+            return {}
+        caps = channel.capabilities
+        can = "readback" in caps or ("actions" in caps and self.inbox is not None)
+        return {REPLIABLE: True} if can else {}
 
     def _quieter(self, notice: Notice) -> bool:
         """Whether this notice now interrupts less than the version already sent."""
@@ -456,7 +470,7 @@ class Notifier:
             existing.update(upgraded)
             # Saved while the stored notice is still the one they were judged by, copies
             # this send does not touch included.
-            if upgraded and is_real_send_allowed():
+            if upgraded:  # test run or not: the marks only record what was sent
                 self.ledger.record(before, upgraded, token=token)
             out, kept = [], False
             demotion = self._demotion_note(notice)
@@ -510,7 +524,7 @@ class Notifier:
                 channel.name,
                 SENT,
                 at=at_iso,
-                raw=self._tier_marks(notice),
+                raw={**self._tier_marks(notice), **self._reply_marks(channel, notice)},
             ),
             sendable.fingerprint(),
         )
@@ -705,12 +719,14 @@ class Notifier:
             seen = set(state.get("seen", []))
             cursor = state.get("cursors", {}).get("inbox")
             from_inbox: list[Event] = []
+            self._read_something = False
             if self.inbox is not None and (
                 real_ok or not getattr(self.inbox, "real", True)
             ):
                 try:
                     got, cursor = self.inbox.poll(cursor)
                     from_inbox = self._verified(got)
+                    self._read_something = True
                 except Exception as e:
                     self.errors.append(f"inbox: {type(e).__name__}: {e}")
             events = [
@@ -718,7 +734,10 @@ class Notifier:
             ]
             self._pending = {
                 "answered": {e.key: e.subject for e in events},
-                "read_at": None if self.errors else self.clock().isoformat(),
+                # silence only counts when somewhere a reply could be was looked at
+                "read_at": self.clock().isoformat()
+                if self._read_something and not self.errors
+                else None,
                 "cursor": cursor,
                 "keys": [e.key for e in events],
                 "inbox_keys": {e.key for e in from_inbox if e.key not in seen},
@@ -806,6 +825,7 @@ class Notifier:
                 ):
                     continue
                 events += list(channel.poll(receipts))
+                self._read_something = True
             except (
                 Exception
             ) as e:  # one channel's failure never hides the others' events

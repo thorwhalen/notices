@@ -5,9 +5,10 @@ neither has no sender and is never demoted). When the last ``after`` tier 1 noti
 sender got no reply within ``within``, its next tier 1 notice is ranked 2. One reply (or the
 sender retracting one, which means it was dealt with elsewhere) ends the streak.
 
-Silence only counts where a reply was possible and has been looked for: a notice with a
-reply action (Done, Snooze), and a ``poll`` made after its window closed. So a host that
-never polls demotes nothing, and a notice answered by opening its link alone is not judged.
+Silence only counts where a reply was possible and has been looked for: a copy with a reply
+action (Done, Snooze) whose buttons reach the reply inbox or that can be read back, and a
+``poll`` that read one of those after its window closed. So a host that never polls demotes
+nothing, and a notice answered by opening its link alone is not judged.
 
 Off unless the settings say so::
 
@@ -29,6 +30,8 @@ DFLT_WITHIN = "1d"
 #: Keys of ``Receipt.raw``: the tier a copy was sent with, and whether it was demoted to it.
 TIER = "tier"
 DEMOTED = "demoted"
+#: Set on a copy that could be replied to.
+REPLIABLE = "repliable"
 _SPAN = re.compile(r"^(\d+)\s*([mhdw])$")
 _UNIT = {"m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
 
@@ -58,6 +61,14 @@ def sender_of(notice: Notice) -> tuple[str | None, str | None] | None:
     return (notice.kind, notice.project) if notice.kind or notice.project else None
 
 
+def _moment(text: str) -> datetime | None:
+    """A receipt's time, or None for a record that cannot be read: it must not stop a send."""
+    try:
+        return aware(text)
+    except (TypeError, ValueError):
+        return None
+
+
 def is_ignored(
     notice: Notice,
     records: Iterable[tuple[Notice, Mapping[str, Receipt]]],
@@ -79,10 +90,10 @@ def is_ignored(
     for other, receipts in records:
         if other.id == notice.id or sender_of(other) != sender:
             continue
-        sent = [aware(r.at) for r in receipts.values() if r.at]
+        sent = [t for t in (_moment(r.at) for r in receipts.values() if r.at) if t]
         interrupted = any(r.raw.get(TIER) == 1 for r in receipts.values())
         held_back = any(r.raw.get(DEMOTED) for r in receipts.values())
-        replies = any(a.kind != "view" for a in other.actions)
+        replies = any(r.raw.get(REPLIABLE) for r in receipts.values())
         if sent and replies and (interrupted or held_back):
             settled = other.id in answered or any(
                 r.status in (RETRACTED, WITHDRAWING) for r in receipts.values()

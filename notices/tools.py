@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 from typing import Any, Iterator
 
 from notices.base import Notifier
-from notices.claude_code import BLOCKING, notice_from_hook
+from notices.claude_code import notice_from_hook
 from notices.channels import plugins as _plugins
 from notices.model import Notice, aware, now_utc
 
@@ -218,9 +218,9 @@ def hook(payload: str | None = None) -> dict[str, Any]:
     if notice is None:
         return {"id": None, "receipts": []}
     nf = _nf()
-    # The runtime reports a blocking prompt once per request, so each report is a new one,
-    # even when it reads like the last: withdraw that one, or nothing would be sent.
-    if notice.kind in BLOCKING and nf.ledger.notice(notice.id) is not None:
+    # The runtime reports each event once, so each report is a new one, even when it reads
+    # like the last: withdraw that one, or nothing would be sent.
+    if nf.ledger.notice(notice.id) is not None:
         nf.retract(notice.id, reason="replaced")
     return {"id": notice.id, "receipts": [r.to_dict() for r in nf.send(notice)]}
 

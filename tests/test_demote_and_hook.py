@@ -1,12 +1,14 @@
 """Demoting an ignored sender, and the Claude Code notification hook (#11)."""
 
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from notices import Notice, Notifier, tools
 from notices.channels.recording import RecordingChannel
+from notices.model import FEATURES, Capabilities
 
 START = datetime(2026, 1, 5, 9, tzinfo=timezone.utc)
 
@@ -18,6 +20,16 @@ class Clock:
         return self.now
 
 
+class Inbox:
+    real = False
+
+    def poll(self, cursor):
+        return [], cursor
+
+    def link(self, token, kind, value=None):
+        return None
+
+
 def _notifier(**settings):
     clock = Clock()
     chs = {name: RecordingChannel(name) for name in ("phone", "list")}
@@ -26,7 +38,9 @@ def _notifier(**settings):
         "routes": [{"match": {"tier": 1}, "channels": ["phone"]}],
         "demote": {"after": 2, "within": "1h"},
     }
-    nf = Notifier({**base, **settings}, ledger={}, channels=chs, clock=clock)
+    nf = Notifier(
+        {**base, **settings}, ledger={}, channels=chs, clock=clock, inbox=Inbox()
+    )
     return nf, clock
 
 
@@ -84,7 +98,42 @@ def test_off_by_default_and_a_bad_setting_is_refused():
         _notifier(demote={"within": "soon"})
 
 
-def test_the_hook_sends_each_permission_prompt_and_an_idle_one_once():
+def test_no_way_to_reply_means_nothing_is_demoted():
+    nf, clock = _notifier()
+    nf.inbox = None
+    for name in ("phone", "list"):
+        nf.channel(name).capabilities = Capabilities(
+            features=FEATURES - {"readback"}, exposure="local"
+        )
+    assert [_send(nf, clock, _ask(i)) for i in range(4)] == [["phone"]] * 4
+
+
+def test_an_unreadable_record_does_not_stop_a_send():
+    nf, clock = _notifier()
+    _send(nf, clock, _ask(1))
+    receipt = nf.ledger.receipts("n1")["phone"]
+    nf.ledger.record(nf.ledger.notice("n1"), {"phone": replace(receipt, at="not-a-date")})
+    assert _send(nf, clock, _ask(2)) == ["phone"]
+
+
+def test_a_later_report_of_the_same_prompt_is_ranked_at_its_own_time():
+    nf, clock = _notifier(
+        demote={},
+        tiers=[{"match": {"kind": "permission-prompt"}, "tier": 3, "during": "night"}],
+        intervals={"night": {"times": ["22:00-07:00"], "tz": "UTC"}},
+    )
+    payload = {"hook_event_name": "Notification", "session_id": "s", "cwd": "/w/app",
+               "notification_type": "permission_prompt", "message": "Allow Bash?"}
+    clock.now = START.replace(hour=23)
+    with tools.using(nf):
+        night = tools.hook(json.dumps(payload))
+        clock.now = START.replace(hour=12) + timedelta(days=1)
+        day = tools.hook(json.dumps(payload))
+    assert [r["channel"] for r in night["receipts"]] == ["list"]
+    assert "phone" in [r["channel"] for r in day["receipts"]]
+
+
+def test_the_hook_sends_every_report():
     nf, _ = _notifier(demote={}, tiers=[{"match": {"kind": "idle-prompt"}, "tier": 0}],
                       routes=[{"match": {"tier": 1}, "channels": ["phone"]},
                               {"match": {"tier": 0}, "channels": []}])
@@ -97,4 +146,4 @@ def test_the_hook_sends_each_permission_prompt_and_an_idle_one_once():
     assert [r["channel"] for r in first["receipts"]] == ["phone"]
     ops = [o["op"] for o in nf.channel("phone").outbox]
     assert ops == ["send", "retract", "send"]
-    assert idle["receipts"] == []
+    assert idle["receipts"] == []  # tier 0 here: no channel
