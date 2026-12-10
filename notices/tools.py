@@ -11,12 +11,15 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import json
 import re
 import secrets as _secrets
+import sys
 from datetime import datetime, timedelta
 from typing import Any, Iterator
 
 from notices.base import Notifier
+from notices.claude_code import notice_from_hook
 from notices.channels import plugins as _plugins
 from notices.model import Notice, aware, now_utc
 
@@ -206,6 +209,22 @@ def route(
     return out
 
 
-_dispatch_funcs = [send, retract, poll, tick, status, channels, route, digest]
+def hook(payload: str | None = None) -> dict[str, Any]:
+    """Send what a Claude Code ``Notification`` hook reports (JSON on stdin, or ``payload``)."""
+    data = json.loads(payload if payload is not None else sys.stdin.read())
+    if not isinstance(data, dict):
+        raise ValueError("a hook payload is a JSON object")
+    notice = notice_from_hook(data)
+    if notice is None:
+        return {"id": None, "receipts": []}
+    nf = _nf()
+    # The runtime reports each event once, so each report is a new one, even when it reads
+    # like the last: withdraw that one, or nothing would be sent.
+    if nf.ledger.notice(notice.id) is not None:
+        nf.retract(notice.id, reason="replaced")
+    return {"id": notice.id, "receipts": [r.to_dict() for r in nf.send(notice)]}
+
+
+_dispatch_funcs = [send, retract, poll, tick, status, channels, route, digest, hook]
 
 __all__ = ["parse_time", "using"] + [f.__name__ for f in _dispatch_funcs]

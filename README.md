@@ -92,6 +92,10 @@ weekdays = ["mon", "tue", "wed", "thu", "fri"]
 
 When a notice is re-sent with a quieter tier, copies on channels its new route no longer picks are withdrawn rather than updated.
 
+**Demoting what you ignore** is off until you ask for it: with a `[demote]` section (`after = 3`, `within = "1d"`), when the last three tier 1 notices of one sender (its `kind` and `project`) got no reply within a day, its next one is ranked 2. It judges only copies you could have replied to (buttons that reach the reply topic, or a list that is read back), and only once `notices poll` has run after the day passed. One reply, or the sender retracting a notice, ends it.
+
+**Claude Code's notifications** can go through the same routing: set `notices hook` as the command of its `Notification` hook. A permission prompt becomes a high-urgency `permission-prompt` notice, an idle prompt a low one of kind `idle-prompt` (drop it with a `tier = 0` rule). Each report replaces the one before it for that session and kind.
+
 `notices route --kind errand --urgency high` shows which channels (and the tier, when your settings use tiers) a notice would reach, without sending.
 
 ## Command line
