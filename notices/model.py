@@ -288,9 +288,7 @@ class Notice:
         """
         return _hash(self._shown())
 
-    def legacy_fingerprints(
-        self, *, redacted: bool, before: "Notice | None" = None
-    ) -> frozenset[str]:
+    def legacy_fingerprints(self, *, redacted: bool) -> frozenset[str]:
         """Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
 
         ``redacted``: whether this copy is the one :meth:`redacted` made for a public relay.
@@ -298,15 +296,9 @@ class Notice:
         them, a redacted copy without reply actions was titled "Something needs your attention".
         """
         shown, olds = self._shown(), set()
-        prior = None if before is None else before.redacted_title
-        for r in {self.redacted_title, prior} - {None}:
-            olds.add(_hash({**shown, "redacted_title": r}))
-        if (
-            self.redacted_title is None
-            and prior is None
-            and redacted
-            and self.title == REDACTED_TITLE
-        ):
+        if self.redacted_title is not None:
+            olds.add(_hash({**shown, "redacted_title": self.redacted_title}))
+        elif redacted and self.title == REDACTED_TITLE:
             olds.add(_hash({**shown, "title": _LEGACY_REDACTED_TITLE}))
         return frozenset(olds)
 
