@@ -147,3 +147,16 @@ def test_the_hook_sends_every_report():
     ops = [o["op"] for o in nf.channel("phone").outbox]
     assert ops == ["send", "retract", "send"]
     assert idle["receipts"] == []  # tier 0 here: no channel
+
+
+def test_a_copy_that_never_left_is_not_silence():
+    nf, clock = _notifier()
+    phone = nf.channel("phone")
+
+    def down(*a, **k):
+        raise OSError("down")
+
+    phone.send, send = down, phone.send
+    _send(nf, clock, _ask(1)), _send(nf, clock, _ask(2))
+    phone.send = send
+    assert _send(nf, clock, _ask(3)) == ["phone"]

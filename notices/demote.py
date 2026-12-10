@@ -23,7 +23,17 @@ import re
 from datetime import datetime, timedelta
 from typing import Any, Collection, Iterable, Mapping
 
-from notices.model import RETRACTED, WITHDRAWING, Notice, Receipt, aware
+from notices.model import (
+    DEFERRED,
+    FAILED,
+    HELD,
+    ORPHANED,
+    RETRACTED,
+    WITHDRAWING,
+    Notice,
+    Receipt,
+    aware,
+)
 
 DFLT_AFTER = 3
 DFLT_WITHIN = "1d"
@@ -32,6 +42,7 @@ TIER = "tier"
 DEMOTED = "demoted"
 #: Set on a copy that could be replied to.
 REPLIABLE = "repliable"
+UNDELIVERED = (DEFERRED, FAILED, HELD, ORPHANED)
 _SPAN = re.compile(r"^(\d+)\s*([mhdw])$")
 _UNIT = {"m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
 
@@ -91,9 +102,11 @@ def is_ignored(
         if other.id == notice.id or sender_of(other) != sender:
             continue
         sent = [t for t in (_moment(r.at) for r in receipts.values() if r.at) if t]
-        interrupted = any(r.raw.get(TIER) == 1 for r in receipts.values())
+        # a copy that never reached anyone is not one that went unanswered
+        reached = [r for r in receipts.values() if r.status not in UNDELIVERED]
+        interrupted = any(r.raw.get(TIER) == 1 for r in reached)
         held_back = any(r.raw.get(DEMOTED) for r in receipts.values())
-        replies = any(r.raw.get(REPLIABLE) for r in receipts.values())
+        replies = any(r.raw.get(REPLIABLE) for r in reached)
         if sent and replies and (interrupted or held_back):
             settled = other.id in answered or any(
                 r.status in (RETRACTED, WITHDRAWING) for r in receipts.values()
