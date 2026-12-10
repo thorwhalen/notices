@@ -30,6 +30,9 @@ with its topic from ``$NTFY_TOPIC``. An example::
     match = { kind = "idle-prompt" }
     tier = 0
 
+    [demote]                               # off by default (notices.demote)
+    after = 3
+
     [intervals.work]
     times = ["09:00-18:00"]
     weekdays = ["mon", "tue", "wed", "thu", "fri"]
@@ -51,7 +54,7 @@ except ImportError:  # Python 3.10
     import tomli as tomllib
 
 DFLT_DEFAULT_ROUTE = ("ntfy",)
-SECTIONS = ("default", "channels", "routes", "tiers", "intervals", "inbox")
+SECTIONS = ("default", "channels", "routes", "tiers", "intervals", "inbox", "demote")
 
 
 class ConfigError(ValueError):
@@ -83,4 +86,5 @@ def load(source: str | Path | Mapping[str, Any] | None = None) -> dict[str, Any]
         "tiers": list(raw.get("tiers") or []),
         "intervals": dict(raw.get("intervals") or {}),
         "inbox": dict(raw.get("inbox") or {}),
+        "demote": dict(raw.get("demote") or {}),
     }

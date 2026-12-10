@@ -232,12 +232,17 @@ def route(
     intervals: Mapping[str, Mapping[str, Any]] | None = None,
     now: datetime | None = None,
     tiers: Sequence[Mapping[str, Any]] = (),
+    tier: int | None = None,
 ) -> list[str]:
-    """The channel names for ``notice``, in order, without duplicates."""
+    """The channel names for ``notice``, in order, without duplicates.
+
+    ``tier``: the tier to match on, when the caller ranked the notice itself.
+    """
     intervals = intervals or {}
     now = now or datetime.now().astimezone()
     check_tier_rules(routes=rules)
-    tier = tier_of(notice, tiers, intervals=intervals, now=now)
+    if tier is None:
+        tier = tier_of(notice, tiers, intervals=intervals, now=now)
     chosen: list[str] = []
     for i, rule in enumerate(rules):
         if "channels" not in rule:
