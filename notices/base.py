@@ -252,9 +252,7 @@ class Notifier:
     def _demotion_note(self, notice: Notice) -> tuple[str, ...]:
         s = self.settings
         if self._demoted(notice):
-            return (
-                "ranked tier 2, not 1: the last from this sender got no reply",
-            )
+            return ("ranked tier 2, not 1: the last from this sender got no reply",)
         if not self._uses_tiers():
             return ()
         at = self._arrival(notice)
