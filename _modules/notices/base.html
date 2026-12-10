@@ -340,6 +340,17 @@
 <span class="n">DFLT_GIVE_UP</span> <span class="o">=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
 
 
+<span class="c1">#: Set in ``Receipt.raw`` when its fingerprint is the current one. Releases up to 0.0.14</span>
+<span class="c1">#: wrote none, and some of theirs hash more than a copy shows (``legacy_fingerprints``).</span>
+<span class="n">_CURRENT_FINGERPRINT</span> <span class="o">=</span> <span class="s2">"current_fingerprint"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_marked</span><span class="p">(</span><span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">fingerprint</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``receipt`` carrying ``fingerprint``, marked as computed the current way."""</span>
+    <span class="n">raw</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">receipt</span><span class="o">.</span><span class="n">raw</span><span class="p">,</span> <span class="n">_CURRENT_FINGERPRINT</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+    <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">receipt</span><span class="p">,</span> <span class="n">fingerprint</span><span class="o">=</span><span class="n">fingerprint</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="UnknownChannel">
 <a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.UnknownChannel">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">UnknownChannel</span><span class="p">(</span><span class="ne">LookupError</span><span class="p">):</span>
@@ -526,6 +537,42 @@
             <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"due date not shown natively by </span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">notice</span><span class="p">,</span> <span class="n">notes</span>
 
+    <span class="c1"># --- fingerprints of earlier releases ---------------------------------------------</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_legacy_match</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Is ``receipt``, written by an earlier release, a copy of what ``notice`` says?</span>
+
+<span class="sd">        Only an unmarked receipt can be: one written since carries the current</span>
+<span class="sd">        fingerprint, and is judged by that alone.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">receipt</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_CURRENT_FINGERPRINT</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">copy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">redacted</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="o">.</span><span class="n">exposure</span> <span class="o">==</span> <span class="s2">"public"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">notice</span><span class="o">.</span><span class="n">reveal</span>
+        <span class="k">return</span> <span class="n">receipt</span><span class="o">.</span><span class="n">fingerprint</span> <span class="ow">in</span> <span class="p">{</span>
+            <span class="n">copy</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">(),</span>
+            <span class="o">*</span><span class="n">copy</span><span class="o">.</span><span class="n">legacy_fingerprints</span><span class="p">(</span><span class="n">redacted</span><span class="o">=</span><span class="n">redacted</span><span class="p">),</span>
+        <span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_upgraded</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">receipts</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Receipt</span><span class="p">],</span> <span class="n">before</span><span class="p">:</span> <span class="n">Notice</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The receipts an earlier release wrote, restated with the current fingerprint.</span>
+
+<span class="sd">        Each is judged by the stored notice (``before``), the nearest record of what it</span>
+<span class="sd">        was sent with, so it must be done before a newer notice replaces that one. A</span>
+<span class="sd">        receipt the stored notice does not explain is left as it is.</span>
+<span class="sd">        """</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">before</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">r</span><span class="o">.</span><span class="n">live</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">channel</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">UnknownChannel</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_legacy_match</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">before</span><span class="p">):</span>
+                <span class="n">copy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">before</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">_marked</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">copy</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">())</span>
+        <span class="k">return</span> <span class="n">out</span>
+
     <span class="c1"># --- planning ----------------------------------------------------------------------</span>
 <div class="viewcode-block" id="Notifier.plan">
 <a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.plan">[docs]</a>
@@ -539,6 +586,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
         <span class="n">existing</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
         <span class="n">before</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+        <span class="n">existing</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">existing</span><span class="p">,</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_upgraded</span><span class="p">(</span><span class="n">existing</span><span class="p">,</span> <span class="n">before</span><span class="p">)}</span>
         <span class="c1"># A change must reach every live copy, except one a quieter tier no longer routes</span>
         <span class="c1"># to, where the channel can withdraw it: told again, it would interrupt again.</span>
         <span class="c1"># A copy already being withdrawn and no longer routed to stays on its way out.</span>
@@ -590,16 +638,14 @@
                 <span class="k">continue</span>
             <span class="n">mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mode</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="p">,</span> <span class="n">now</span><span class="p">)</span>
             <span class="n">copy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">redacted</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="o">.</span><span class="n">exposure</span> <span class="o">==</span> <span class="s2">"public"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">notice</span><span class="o">.</span><span class="n">reveal</span>
-            <span class="n">same</span> <span class="o">=</span> <span class="p">{</span>
-                <span class="n">copy</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">(),</span>
-                <span class="o">*</span><span class="n">copy</span><span class="o">.</span><span class="n">legacy_fingerprints</span><span class="p">(</span><span class="n">redacted</span><span class="o">=</span><span class="n">redacted</span><span class="p">,</span> <span class="n">before</span><span class="o">=</span><span class="n">before</span><span class="p">),</span>
-            <span class="p">}</span>
             <span class="k">if</span> <span class="p">(</span>
                 <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
                 <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">live</span>
                 <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">WITHDRAWING</span>
-                <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">fingerprint</span> <span class="ow">in</span> <span class="n">same</span>
+                <span class="ow">and</span> <span class="p">(</span>
+                    <span class="n">prev</span><span class="o">.</span><span class="n">fingerprint</span> <span class="o">==</span> <span class="n">copy</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
+                    <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_legacy_match</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">notice</span><span class="p">)</span>
+                <span class="p">)</span>
             <span class="p">):</span>
                 <span class="n">op</span><span class="p">,</span> <span class="n">why</span> <span class="o">=</span> <span class="s2">"keep"</span><span class="p">,</span> <span class="s2">"this copy already says this"</span>
             <span class="k">elif</span> <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">prev</span><span class="o">.</span><span class="n">live</span><span class="p">:</span>
@@ -652,6 +698,13 @@
                 <span class="k">return</span> <span class="n">steps</span>
             <span class="n">existing</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
             <span class="n">token</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">token</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+            <span class="n">before</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+            <span class="n">upgraded</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upgraded</span><span class="p">(</span><span class="n">existing</span><span class="p">,</span> <span class="n">before</span><span class="p">)</span>
+            <span class="n">existing</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">upgraded</span><span class="p">)</span>
+            <span class="c1"># Saved while the stored notice is still the one they were judged by, copies</span>
+            <span class="c1"># this send does not touch included.</span>
+            <span class="k">if</span> <span class="n">upgraded</span> <span class="ow">and</span> <span class="n">is_real_send_allowed</span><span class="p">():</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="n">upgraded</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span>
             <span class="n">out</span><span class="p">,</span> <span class="n">kept</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">False</span>
             <span class="n">demotion</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demotion_note</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">:</span>
@@ -661,7 +714,7 @@
                         <span class="n">prev</span><span class="o">.</span><span class="n">fingerprint</span> <span class="o">!=</span> <span class="n">step</span><span class="p">[</span><span class="s2">"fingerprint"</span><span class="p">]</span>
                         <span class="ow">and</span> <span class="n">is_real_send_allowed</span><span class="p">()</span>
                     <span class="p">):</span>
-                        <span class="n">prev</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">fingerprint</span><span class="o">=</span><span class="n">step</span><span class="p">[</span><span class="s2">"fingerprint"</span><span class="p">])</span>
+                        <span class="n">prev</span> <span class="o">=</span> <span class="n">_marked</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">step</span><span class="p">[</span><span class="s2">"fingerprint"</span><span class="p">])</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">prev</span><span class="p">},</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span>
                     <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">prev</span><span class="p">)</span>
                     <span class="n">kept</span> <span class="o">=</span> <span class="kc">True</span>
@@ -699,8 +752,8 @@
         <span class="n">mode</span><span class="p">,</span> <span class="n">op</span> <span class="o">=</span> <span class="n">step</span><span class="p">[</span><span class="s2">"mode"</span><span class="p">],</span> <span class="n">step</span><span class="p">[</span><span class="s2">"op"</span><span class="p">]</span>
         <span class="n">at_iso</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span> <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span>
         <span class="n">sendable</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
-        <span class="n">base</span> <span class="o">=</span> <span class="n">Receipt</span><span class="p">(</span>
-            <span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">SENT</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at_iso</span><span class="p">,</span> <span class="n">fingerprint</span><span class="o">=</span><span class="n">sendable</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
+        <span class="n">base</span> <span class="o">=</span> <span class="n">_marked</span><span class="p">(</span>
+            <span class="n">Receipt</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">SENT</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at_iso</span><span class="p">),</span> <span class="n">sendable</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_real_send_allowed</span><span class="p">():</span>
             <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">HELD</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"not sent: test run"</span><span class="p">,))</span>
@@ -742,6 +795,7 @@
             <span class="n">status</span><span class="o">=</span><span class="n">SCHEDULED</span> <span class="k">if</span> <span class="n">at</span> <span class="k">else</span> <span class="n">SENT</span><span class="p">,</span>
             <span class="n">at</span><span class="o">=</span><span class="n">at_iso</span><span class="p">,</span>
             <span class="n">fingerprint</span><span class="o">=</span><span class="n">base</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">,</span>
+            <span class="n">raw</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">got</span><span class="o">.</span><span class="n">raw</span><span class="p">,</span> <span class="o">**</span><span class="n">base</span><span class="o">.</span><span class="n">raw</span><span class="p">},</span>
             <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">got</span><span class="o">.</span><span class="n">notes</span><span class="p">),</span>
             <span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
             <span class="n">attempts</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
@@ -1041,7 +1095,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=6b09a97f"></script>
+</div><script src="../../_static/documentation_options.js?v=832ae8cf"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

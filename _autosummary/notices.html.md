@@ -175,7 +175,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### legacy_fingerprints(, redacted, before=None)
+#### legacy_fingerprints(, redacted)
 
 Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
 

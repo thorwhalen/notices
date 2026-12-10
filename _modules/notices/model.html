@@ -572,9 +572,7 @@
 
 <div class="viewcode-block" id="Notice.legacy_fingerprints">
 <a class="viewcode-back" href="../../_autosummary/notices.model.html#notices.Notice.legacy_fingerprints">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">legacy_fingerprints</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">redacted</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">before</span><span class="p">:</span> <span class="s2">"Notice | None"</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">legacy_fingerprints</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">redacted</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.</span>
 
 <span class="sd">        ``redacted``: whether this copy is the one :meth:`redacted` made for a public relay.</span>
@@ -582,15 +580,9 @@
 <span class="sd">        them, a redacted copy without reply actions was titled "Something needs your attention".</span>
 <span class="sd">        """</span>
         <span class="n">shown</span><span class="p">,</span> <span class="n">olds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shown</span><span class="p">(),</span> <span class="nb">set</span><span class="p">()</span>
-        <span class="n">prior</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">before</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">before</span><span class="o">.</span><span class="n">redacted_title</span>
-        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="p">{</span><span class="bp">self</span><span class="o">.</span><span class="n">redacted_title</span><span class="p">,</span> <span class="n">prior</span><span class="p">}</span> <span class="o">-</span> <span class="p">{</span><span class="kc">None</span><span class="p">}:</span>
-            <span class="n">olds</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">_hash</span><span class="p">({</span><span class="o">**</span><span class="n">shown</span><span class="p">,</span> <span class="s2">"redacted_title"</span><span class="p">:</span> <span class="n">r</span><span class="p">}))</span>
-        <span class="k">if</span> <span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">redacted_title</span> <span class="ow">is</span> <span class="kc">None</span>
-            <span class="ow">and</span> <span class="n">prior</span> <span class="ow">is</span> <span class="kc">None</span>
-            <span class="ow">and</span> <span class="n">redacted</span>
-            <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">title</span> <span class="o">==</span> <span class="n">REDACTED_TITLE</span>
-        <span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">redacted_title</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">olds</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">_hash</span><span class="p">({</span><span class="o">**</span><span class="n">shown</span><span class="p">,</span> <span class="s2">"redacted_title"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">redacted_title</span><span class="p">}))</span>
+        <span class="k">elif</span> <span class="n">redacted</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">title</span> <span class="o">==</span> <span class="n">REDACTED_TITLE</span><span class="p">:</span>
             <span class="n">olds</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">_hash</span><span class="p">({</span><span class="o">**</span><span class="n">shown</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">_LEGACY_REDACTED_TITLE</span><span class="p">}))</span>
         <span class="k">return</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">olds</span><span class="p">)</span></div>
 
@@ -761,7 +753,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=6b09a97f"></script>
+</div><script src="../../_static/documentation_options.js?v=832ae8cf"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

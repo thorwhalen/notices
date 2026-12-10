@@ -1,4 +1,4 @@
-> built 2026-12-08 15:57 UTC from 1ed146f (main) · notices 0.0.13. Details: build_info.json
+> built 2026-12-10 03:34 UTC from 0d6f89e (main) · notices 0.0.14. Details: build_info.json
 
 # index.html.md
 
@@ -1531,7 +1531,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### legacy_fingerprints(, redacted, before=None)
+#### legacy_fingerprints(, redacted)
 
 Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
 
@@ -2115,7 +2115,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### legacy_fingerprints(, redacted, before=None)
+#### legacy_fingerprints(, redacted)
 
 Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
 
@@ -2712,18 +2712,18 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-08 15:57 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/1ed146f41338d9ad20aba2f50d7f9552ce3b3b39"><code>1ed146f</code></a> on branch <code>main</code>, for **notices 0.0.13** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 03:34 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/0d6f89e34abf69ff727b2a09439ec728a94857d6"><code>0d6f89e</code></a> on branch <code>main</code>, for **notices 0.0.14** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.13) is behind the latest release on PyPI (0.0.14): `pip install notices` gives newer code than these docs describe.
+- The documented version (0.0.14) is behind the latest release on PyPI (0.0.15): `pip install notices` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/1ed146f41338d9ad20aba2f50d7f9552ce3b3b39"><code>1ed146f41338d9ad20aba2f50d7f9552ce3b3b39</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/0d6f89e34abf69ff727b2a09439ec728a94857d6"><code>0d6f89e34abf69ff727b2a09439ec728a94857d6</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2734,9 +2734,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48099594048">48099594048</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48465219699">48465219699</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>1ed146f41338d9ad20aba2f50d7f9552ce3b3b39</code> (in the history of the built commit) |
+| Event commit | <code>0d6f89e34abf69ff727b2a09439ec728a94857d6</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2761,13 +2761,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.14/">0.0.14</a>, newer than the documented version (0.0.13).
+Latest release: <a href="https://pypi.org/project/notices/0.0.15/">0.0.15</a>, newer than the documented version (0.0.14).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 1ed146f41338d9ad20aba2f50d7f9552ce3b3b39
+git checkout 0d6f89e34abf69ff727b2a09439ec728a94857d6
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
