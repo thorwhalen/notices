@@ -514,6 +514,10 @@ class Notifier:
         token: str,
     ) -> Receipt:
         mode, op = step["mode"], step["op"]
+        if mode == "schedule" and self._mode(channel, notice.at, self.clock()) == "now":
+            # The plan read the clock once; a slow channel before this one can leave a
+            # time within the channel's lead (or past), which it would refuse: send now.
+            mode = "now"
         at_iso = notice.at.isoformat() if notice.at else self.clock().isoformat()
         sendable, notes = self._prepare(channel, notice, token)
         base = _marked(
