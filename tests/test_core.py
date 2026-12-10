@@ -884,3 +884,20 @@ def test_a_copy_a_send_does_not_touch_is_restated_before_the_notice_moves_on(_fa
     stored = store["loop-3"]["receipts"]["priv"]
     assert (stored["fingerprint"], stored["raw"]["current_fingerprint"]) == (n.fingerprint(), True)
     assert {s["channel"]: s["op"] for s in nf.plan(changed)}["priv"] == "keep"
+
+
+def test_a_slow_channel_before_another_never_leaves_it_a_past_time():
+    """The plan reads the clock once; the copy after a slow channel is sent now, not
+    scheduled for a time already past (which ntfy refuses)."""
+    clock = Clock()
+    rec = RecordingChannel("rec")
+
+    class Slow(RecordingChannel):
+        def send(self, notice, *, at=None, links=None):
+            clock.t += timedelta(seconds=90)  # a 60 s osascript timeout, say
+            return super().send(notice, at=at, links=links)
+
+    nf = Notifier({"default": ["slow", "rec"]}, ledger={},
+                  channels={"slow": Slow("slow"), "rec": rec}, clock=clock)  # fmt: skip
+    nf.send(Notice("a", "review", at=clock.t + timedelta(minutes=1)))
+    assert rec.outbox[-1]["at"] is None  # sent now, not with a delay already past
