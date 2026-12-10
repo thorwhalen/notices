@@ -21,6 +21,7 @@ a parameter but a context ([`using()`](#notices.tools.using)), so no surface can
 | [`channels`](#notices.tools.channels)()                                        | The configured channels with their plugin, capabilities and setup check, and every plugin. |
 | [`route`](#notices.tools.route)([title, kind, project, urgency, tags, ...]) | Which channels (and, when settings use tiers, which tier) a notice like this gets.         |
 | [`digest`](#notices.tools.digest)(to, \*[, channel])                         | Send what the `digest` channel collected as one notice on `to`.                            |
+| [`hook`](#notices.tools.hook)([payload])                                   | Send what a Claude Code `Notification` hook reports (JSON on stdin, or `payload`).         |
 
 ### notices.tools.channels()
 
@@ -32,6 +33,13 @@ The configured channels with their plugin, capabilities and setup check, and eve
 ### notices.tools.digest(to, , channel='digest')
 
 Send what the `digest` channel collected as one notice on `to`. Run it daily.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### notices.tools.hook(payload=None)
+
+Send what a Claude Code `Notification` hook reports (JSON on stdin, or `payload`).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

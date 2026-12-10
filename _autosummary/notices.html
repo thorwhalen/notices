@@ -219,7 +219,9 @@
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.slack_webhook.html">notices.channels.slack_webhook</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="notices.claude_code.html">notices.claude_code</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.config.html">notices.config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notices.demote.html">notices.demote</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.inbox.html">notices.inbox</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.ledger.html">notices.ledger</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.model.html">notices.model</a></li>
@@ -701,7 +703,8 @@ first copy arrived (so re-sending it unchanged never reaches new channels); else
 <dl class="py method">
 <dt class="sig sig-object py" id="notices.Notifier.tier">
 <span class="sig-name descname"><span class="pre">tier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">at</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.tier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Notifier.tier" title="Link to this definition">¶</a></dt>
-<dd><p>The tier <code class="docutils literal notranslate"><span class="pre">notice</span></code> is routed with (see <a class="reference internal" href="notices.rules.html#notices.rules.tier_of" title="notices.rules.tier_of"><code class="xref py py-func docutils literal notranslate"><span class="pre">notices.rules.tier_of()</span></code></a>).</p>
+<dd><p>The tier <code class="docutils literal notranslate"><span class="pre">notice</span></code> is routed with (see <a class="reference internal" href="notices.rules.html#notices.rules.tier_of" title="notices.rules.tier_of"><code class="xref py py-func docutils literal notranslate"><span class="pre">notices.rules.tier_of()</span></code></a>), after
+any demotion of its sender (<a class="reference internal" href="notices.demote.html#module-notices.demote" title="notices.demote"><code class="xref py py-mod docutils literal notranslate"><span class="pre">notices.demote</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
@@ -816,8 +819,14 @@ first copy arrived (so re-sending it unchanged never reaches new channels); else
 <tr class="row-even"><td><p><a class="reference internal" href="notices.channels.html#module-notices.channels" title="notices.channels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">channels</span></code></a></p></td>
 <td><p>The channel registry: built-in plugins by name, plus any installed through entry points.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="notices.config.html#module-notices.config" title="notices.config"><code class="xref py py-obj docutils literal notranslate"><span class="pre">config</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="notices.claude_code.html#module-notices.claude_code" title="notices.claude_code"><code class="xref py py-obj docutils literal notranslate"><span class="pre">claude_code</span></code></a></p></td>
+<td><p>Claude Code's <code class="docutils literal notranslate"><span class="pre">Notification</span></code> hook as a sensor: its payload becomes a notice.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="notices.config.html#module-notices.config" title="notices.config"><code class="xref py py-obj docutils literal notranslate"><span class="pre">config</span></code></a></p></td>
 <td><p>Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="notices.demote.html#module-notices.demote" title="notices.demote"><code class="xref py py-obj docutils literal notranslate"><span class="pre">demote</span></code></a></p></td>
+<td><p>Demoting a sender whose interrupting notices go unanswered, so the channel is not tuned out.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="notices.inbox.html#module-notices.inbox" title="notices.inbox"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inbox</span></code></a></p></td>
 <td><p>The reply inbox: how a tap in any channel comes back, with no server of our own.</p></td>
@@ -957,7 +966,7 @@ first copy arrived (so re-sending it unchanged never reaches new channels); else
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=832ae8cf"></script>
+</div><script src="../_static/documentation_options.js?v=2a6a9ca9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

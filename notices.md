@@ -1,4 +1,4 @@
-> built 2026-12-10 03:34 UTC from 0d6f89e (main) · notices 0.0.14. Details: build_info.json
+> built 2026-12-10 03:46 UTC from 021e35c (main) · notices 0.0.15. Details: build_info.json
 
 # index.html.md
 
@@ -97,6 +97,10 @@ weekdays = ["mon", "tue", "wed", "thu", "fri"]
 **A daily digest** for what can wait: route a tier to the `digest` channel (`match = { tier = 3 }`, `channels = ["digest"]`) and run `notices digest NAME` once a day. It sends one notice listing what was collected to that channel. A notice that has since reached you on another channel is left out, and a public relay is refused unless every collected notice was sent with `reveal`.
 
 When a notice is re-sent with a quieter tier, copies on channels its new route no longer picks are withdrawn rather than updated.
+
+**Demoting what you ignore** is off until you ask for it: with a `[demote]` section (`after = 3`, `within = "1d"`), when the last three tier 1 notices of one sender (its `kind` and `project`) got no reply within a day, its next one is ranked 2. It judges only copies you could have replied to (buttons that reach the reply topic, or a list that is read back), and only once `notices poll` has run after the day passed. One reply, or the sender retracting a notice, ends it.
+
+**Claude Code’s notifications** can go through the same routing: set `notices hook` as the command of its `Notification` hook. A permission prompt becomes a high-urgency `permission-prompt` notice, an idle prompt a low one of kind `idle-prompt` (drop it with a `tier = 0` rule). Each report replaces the one before it for that session and kind.
 
 `notices route --kind errand --urgency high` shows which channels (and the tier, when your settings use tiers) a notice would reach, without sending.
 
@@ -283,7 +287,8 @@ A notice or channel that fails is reported in `errors`; the others go on.
 
 #### tier(notice, , at=None)
 
-The tier `notice` is routed with (see [`notices.rules.tier_of()`](_autosummary/notices.rules.html.md#notices.rules.tier_of)).
+The tier `notice` is routed with (see [`notices.rules.tier_of()`](_autosummary/notices.rules.html.md#notices.rules.tier_of)), after
+any demotion of its sender ([`notices.demote`](_autosummary/notices.demote.html.md#module-notices.demote)).
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -1282,6 +1287,57 @@ Deliver `notice` now, or schedule it for `at` (only if it can schedule).
   [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
 
 
+# _autosummary/notices.claude_code.html.md
+
+# notices.claude_code
+
+Claude Code’s `Notification` hook as a sensor: its payload becomes a notice.
+
+The runtime reports one kind of event with no importance, so the routing decides: the
+payload’s `notification_type` becomes the notice’s `kind` (`permission-prompt`,
+`idle-prompt`), which `[[tiers]]` and `[[routes]]` match on. One id per session and
+kind, and each report is a new event however alike it reads: it replaces the copy before it.
+
+In the runtime’s settings, with its own terminal notification turned off:
+
+```default
+{"hooks": {"Notification": [{"hooks": [{"type": "command", "command": "notices hook"}]}]}}
+```
+
+### Module Attributes
+
+| [`BLOCKING`](_autosummary/notices.claude_code.html.md#notices.claude_code.BLOCKING)   | only these are sent with a reply button and high urgency.   |
+|-------------------------------------------------------------|-------------------------------------------------------------|
+
+### Functions
+
+| [`notice_from_hook`](_autosummary/notices.claude_code.html.md#notices.claude_code.notice_from_hook)(payload)   | The notice for a `Notification` hook payload; None for any other event.   |
+|------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+
+### notices.claude_code.BLOCKING *= ('permission-prompt', 'elicitation-dialog')*
+
+only these are sent with a reply button and high urgency.
+
+* **Type:**
+  What a blocked session waits for
+
+### notices.claude_code.notice_from_hook(payload)
+
+The notice for a `Notification` hook payload; None for any other event.
+
+```pycon
+>>> n = notice_from_hook({"hook_event_name": "Notification", "session_id": "s1",
+...     "notification_type": "permission_prompt", "message": "Allow Bash?", "cwd": "/a/app"})
+>>> n.id, n.kind, n.project, n.urgency
+('claude-code:s1:permission-prompt', 'permission-prompt', 'app', 'high')
+>>> notice_from_hook({"hook_event_name": "Stop"}) is None
+True
+```
+
+* **Return type:**
+  [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+
 # _autosummary/notices.config.html.md
 
 # notices.config
@@ -1319,6 +1375,9 @@ channels = ["phone"]
 match = { kind = "idle-prompt" }
 tier = 0
 
+[demote]                               # off by default (notices.demote)
+after = 3
+
 [intervals.work]
 times = ["09:00-18:00"]
 weekdays = ["mon", "tue", "wed", "thu", "fri"]
@@ -1350,6 +1409,77 @@ Settings as a plain dict with every section present.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+
+# _autosummary/notices.demote.html.md
+
+# notices.demote
+
+Demoting a sender whose interrupting notices go unanswered, so the channel is not tuned out.
+
+A **sender** is what a notice says it is about: its `kind` and `project` (a notice with
+neither has no sender and is never demoted). When the last `after` tier 1 notices from one
+sender got no reply within `within`, its next tier 1 notice is ranked 2. One reply (or the
+sender retracting one, which means it was dealt with elsewhere) ends the streak.
+
+Silence only counts where a reply was possible and has been looked for: a copy with a reply
+action (Done, Snooze) whose buttons reach the reply inbox or that can be read back, and a
+`poll` that read one of those after its window closed. So a host that never polls demotes
+nothing, and a notice answered by opening its link alone is not judged.
+
+Off unless the settings say so:
+
+```default
+[demote]
+after = 3        # unanswered in a row
+within = "1d"    # how long a reply is waited for: 30m, 2h, 1d
+```
+
+### Module Attributes
+
+| [`TIER`](_autosummary/notices.demote.html.md#notices.demote.TIER)      | the tier a copy was sent with, and whether it was demoted to it.   |
+|------------------------------------------------------------|--------------------------------------------------------------------|
+| [`REPLIABLE`](_autosummary/notices.demote.html.md#notices.demote.REPLIABLE) | Set on a copy that could be replied to.                            |
+
+### Functions
+
+| [`is_ignored`](_autosummary/notices.demote.html.md#notices.demote.is_ignored)(notice, records, \*, after, ...)   | Whether `notice`'s sender has left `after` tier 1 notices in a row unanswered.   |
+|------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| [`read_settings`](_autosummary/notices.demote.html.md#notices.demote.read_settings)(raw)                            | `{"after": int, "within": timedelta}` from a `[demote]` section, or None (off).  |
+| `sender_of`(notice)                                                                            |                                                                                  |
+
+### notices.demote.REPLIABLE *= 'repliable'*
+
+Set on a copy that could be replied to.
+
+### notices.demote.TIER *= 'tier'*
+
+the tier a copy was sent with, and whether it was demoted to it.
+
+* **Type:**
+  Keys of `Receipt.raw`
+
+### notices.demote.is_ignored(notice, records, , after, within, answered, read_at)
+
+Whether `notice`’s sender has left `after` tier 1 notices in a row unanswered.
+
+`records` are the ledger’s notices and receipts, `answered` the ids that got a
+reply, `read_at` when replies were last looked for.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### notices.demote.read_settings(raw)
+
+`{"after": int, "within": timedelta}` from a `[demote]` section, or None (off).
+
+```pycon
+>>> read_settings({}) is None, read_settings({"after": 2})["after"]
+(True, 2)
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
 # _autosummary/notices.html.md
@@ -1664,7 +1794,8 @@ A notice or channel that fails is reported in `errors`; the others go on.
 
 #### tier(notice, , at=None)
 
-The tier `notice` is routed with (see [`notices.rules.tier_of()`](_autosummary/notices.rules.html.md#notices.rules.tier_of)).
+The tier `notice` is routed with (see [`notices.rules.tier_of()`](_autosummary/notices.rules.html.md#notices.rules.tier_of)), after
+any demotion of its sender ([`notices.demote`](_autosummary/notices.demote.html.md#module-notices.demote)).
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -1733,18 +1864,20 @@ Send what is due (see [`Notifier.tick()`](_autosummary/notices.html.md#notices.N
 
 ### Modules
 
-| [`base`](_autosummary/notices.base.html.md#module-notices.base)           | The facade: [`Notifier`](_autosummary/notices.html.md#notices.Notifier), the one path every send, update, retract and poll takes.   |
-|-------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| [`channels`](_autosummary/notices.channels.html.md#module-notices.channels)   | The channel registry: built-in plugins by name, plus any installed through entry points.                                          |
-| [`config`](_autosummary/notices.config.html.md#module-notices.config)       | Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.                                             |
-| [`inbox`](_autosummary/notices.inbox.html.md#module-notices.inbox)         | The reply inbox: how a tap in any channel comes back, with no server of our own.                                                  |
-| [`ledger`](_autosummary/notices.ledger.html.md#module-notices.ledger)       | The projections ledger: which copies of which notice exist where.                                                                 |
-| [`model`](_autosummary/notices.model.html.md#module-notices.model)         | The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.                                      |
-| [`openloops`](_autosummary/notices.openloops.html.md#module-notices.openloops) | openloops' reminder channel over notices: its `deliver` seam, outbound and inbound.                                               |
-| [`rules`](_autosummary/notices.rules.html.md#module-notices.rules)         | Routing: which channels a notice goes to, decided by an ordered list of rules.                                                    |
-| [`secrets`](_autosummary/notices.secrets.html.md#module-notices.secrets)     | One way to name a secret in configuration: a reference, resolved on use.                                                          |
-| [`testing`](_autosummary/notices.testing.html.md#module-notices.testing)     | What a channel plugin must pass, and the fakes to test with, shipped with the core.                                               |
-| [`tools`](_autosummary/notices.tools.html.md#module-notices.tools)         | The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.                                                 |
+| [`base`](_autosummary/notices.base.html.md#module-notices.base)               | The facade: [`Notifier`](_autosummary/notices.html.md#notices.Notifier), the one path every send, update, retract and poll takes.   |
+|-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| [`channels`](_autosummary/notices.channels.html.md#module-notices.channels)       | The channel registry: built-in plugins by name, plus any installed through entry points.                                          |
+| [`claude_code`](_autosummary/notices.claude_code.html.md#module-notices.claude_code) | Claude Code's `Notification` hook as a sensor: its payload becomes a notice.                                                      |
+| [`config`](_autosummary/notices.config.html.md#module-notices.config)           | Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.                                             |
+| [`demote`](_autosummary/notices.demote.html.md#module-notices.demote)           | Demoting a sender whose interrupting notices go unanswered, so the channel is not tuned out.                                      |
+| [`inbox`](_autosummary/notices.inbox.html.md#module-notices.inbox)             | The reply inbox: how a tap in any channel comes back, with no server of our own.                                                  |
+| [`ledger`](_autosummary/notices.ledger.html.md#module-notices.ledger)           | The projections ledger: which copies of which notice exist where.                                                                 |
+| [`model`](_autosummary/notices.model.html.md#module-notices.model)             | The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.                                      |
+| [`openloops`](_autosummary/notices.openloops.html.md#module-notices.openloops)     | openloops' reminder channel over notices: its `deliver` seam, outbound and inbound.                                               |
+| [`rules`](_autosummary/notices.rules.html.md#module-notices.rules)             | Routing: which channels a notice goes to, decided by an ordered list of rules.                                                    |
+| [`secrets`](_autosummary/notices.secrets.html.md#module-notices.secrets)         | One way to name a secret in configuration: a reference, resolved on use.                                                          |
+| [`testing`](_autosummary/notices.testing.html.md#module-notices.testing)         | What a channel plugin must pass, and the fakes to test with, shipped with the core.                                               |
+| [`tools`](_autosummary/notices.tools.html.md#module-notices.tools)             | The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.                                                 |
 
 
 # _autosummary/notices.inbox.html.md
@@ -2458,9 +2591,11 @@ Whether every matcher in `match` holds for `notice` (`tier`: its tier).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### notices.rules.route(notice, rules=(), , default=(), intervals=None, now=None, tiers=())
+### notices.rules.route(notice, rules=(), , default=(), intervals=None, now=None, tiers=(), tier=None)
 
 The channel names for `notice`, in order, without duplicates.
+
+`tier`: the tier to match on, when the caller ranked the notice itself.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
@@ -2630,6 +2765,7 @@ a parameter but a context ([`using()`](_autosummary/notices.tools.html.md#notice
 | [`channels`](_autosummary/notices.tools.html.md#notices.tools.channels)()                                        | The configured channels with their plugin, capabilities and setup check, and every plugin. |
 | [`route`](_autosummary/notices.tools.html.md#notices.tools.route)([title, kind, project, urgency, tags, ...]) | Which channels (and, when settings use tiers, which tier) a notice like this gets.         |
 | [`digest`](_autosummary/notices.tools.html.md#notices.tools.digest)(to, \*[, channel])                         | Send what the `digest` channel collected as one notice on `to`.                            |
+| [`hook`](_autosummary/notices.tools.html.md#notices.tools.hook)([payload])                                   | Send what a Claude Code `Notification` hook reports (JSON on stdin, or `payload`).         |
 
 ### notices.tools.channels()
 
@@ -2641,6 +2777,13 @@ The configured channels with their plugin, capabilities and setup check, and eve
 ### notices.tools.digest(to, , channel='digest')
 
 Send what the `digest` channel collected as one notice on `to`. Run it daily.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+### notices.tools.hook(payload=None)
+
+Send what a Claude Code `Notification` hook reports (JSON on stdin, or `payload`).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
@@ -2712,18 +2855,16 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-10 03:34 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/0d6f89e34abf69ff727b2a09439ec728a94857d6"><code>0d6f89e</code></a> on branch <code>main</code>, for **notices 0.0.14** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 03:46 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/021e35c8bc7ad38ba2aee828a8e4d89969d5d8f4"><code>021e35c</code></a> on branch <code>main</code>, for **notices 0.0.15** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.14) is behind the latest release on PyPI (0.0.15): `pip install notices` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/0d6f89e34abf69ff727b2a09439ec728a94857d6"><code>0d6f89e34abf69ff727b2a09439ec728a94857d6</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/021e35c8bc7ad38ba2aee828a8e4d89969d5d8f4"><code>021e35c8bc7ad38ba2aee828a8e4d89969d5d8f4</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2734,9 +2875,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48465219699">48465219699</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48466800294">48466800294</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>0d6f89e34abf69ff727b2a09439ec728a94857d6</code> (in the history of the built commit) |
+| Event commit | <code>021e35c8bc7ad38ba2aee828a8e4d89969d5d8f4</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2761,13 +2902,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.15/">0.0.15</a>, newer than the documented version (0.0.14).
+Latest release: <a href="https://pypi.org/project/notices/0.0.15/">0.0.15</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 0d6f89e34abf69ff727b2a09439ec728a94857d6
+git checkout 021e35c8bc7ad38ba2aee828a8e4d89969d5d8f4
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

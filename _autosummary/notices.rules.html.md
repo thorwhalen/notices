@@ -130,9 +130,11 @@ Whether every matcher in `match` holds for `notice` (`tier`: its tier).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### notices.rules.route(notice, rules=(), , default=(), intervals=None, now=None, tiers=())
+### notices.rules.route(notice, rules=(), , default=(), intervals=None, now=None, tiers=(), tier=None)
 
 The channel names for `notice`, in order, without duplicates.
+
+`tier`: the tier to match on, when the caller ranked the notice itself.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]

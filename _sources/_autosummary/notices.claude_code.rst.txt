@@ -1,0 +1,18 @@
+notices.claude\_code
+====================
+
+.. automodule:: notices.claude_code
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      BLOCKING
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      notice_from_hook
+   

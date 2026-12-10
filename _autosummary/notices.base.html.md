@@ -145,7 +145,8 @@ A notice or channel that fails is reported in `errors`; the others go on.
 
 #### tier(notice, , at=None)
 
-The tier `notice` is routed with (see [`notices.rules.tier_of()`](notices.rules.html.md#notices.rules.tier_of)).
+The tier `notice` is routed with (see [`notices.rules.tier_of()`](notices.rules.html.md#notices.rules.tier_of)), after
+any demotion of its sender ([`notices.demote`](notices.demote.html.md#module-notices.demote)).
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)

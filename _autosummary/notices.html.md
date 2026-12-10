@@ -308,7 +308,8 @@ A notice or channel that fails is reported in `errors`; the others go on.
 
 #### tier(notice, , at=None)
 
-The tier `notice` is routed with (see [`notices.rules.tier_of()`](notices.rules.html.md#notices.rules.tier_of)).
+The tier `notice` is routed with (see [`notices.rules.tier_of()`](notices.rules.html.md#notices.rules.tier_of)), after
+any demotion of its sender ([`notices.demote`](notices.demote.html.md#module-notices.demote)).
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -377,15 +378,17 @@ Send what is due (see [`Notifier.tick()`](#notices.Notifier.tick)).
 
 ### Modules
 
-| [`base`](notices.base.html.md#module-notices.base)           | The facade: [`Notifier`](#notices.Notifier), the one path every send, update, retract and poll takes.   |
-|-------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| [`channels`](notices.channels.html.md#module-notices.channels)   | The channel registry: built-in plugins by name, plus any installed through entry points.                                          |
-| [`config`](notices.config.html.md#module-notices.config)       | Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.                                             |
-| [`inbox`](notices.inbox.html.md#module-notices.inbox)         | The reply inbox: how a tap in any channel comes back, with no server of our own.                                                  |
-| [`ledger`](notices.ledger.html.md#module-notices.ledger)       | The projections ledger: which copies of which notice exist where.                                                                 |
-| [`model`](notices.model.html.md#module-notices.model)         | The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.                                      |
-| [`openloops`](notices.openloops.html.md#module-notices.openloops) | openloops' reminder channel over notices: its `deliver` seam, outbound and inbound.                                               |
-| [`rules`](notices.rules.html.md#module-notices.rules)         | Routing: which channels a notice goes to, decided by an ordered list of rules.                                                    |
-| [`secrets`](notices.secrets.html.md#module-notices.secrets)     | One way to name a secret in configuration: a reference, resolved on use.                                                          |
-| [`testing`](notices.testing.html.md#module-notices.testing)     | What a channel plugin must pass, and the fakes to test with, shipped with the core.                                               |
-| [`tools`](notices.tools.html.md#module-notices.tools)         | The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.                                                 |
+| [`base`](notices.base.html.md#module-notices.base)               | The facade: [`Notifier`](#notices.Notifier), the one path every send, update, retract and poll takes.   |
+|-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| [`channels`](notices.channels.html.md#module-notices.channels)       | The channel registry: built-in plugins by name, plus any installed through entry points.                                          |
+| [`claude_code`](notices.claude_code.html.md#module-notices.claude_code) | Claude Code's `Notification` hook as a sensor: its payload becomes a notice.                                                      |
+| [`config`](notices.config.html.md#module-notices.config)           | Settings: channels, routes, tiers, intervals and the reply inbox, from one TOML file.                                             |
+| [`demote`](notices.demote.html.md#module-notices.demote)           | Demoting a sender whose interrupting notices go unanswered, so the channel is not tuned out.                                      |
+| [`inbox`](notices.inbox.html.md#module-notices.inbox)             | The reply inbox: how a tap in any channel comes back, with no server of our own.                                                  |
+| [`ledger`](notices.ledger.html.md#module-notices.ledger)           | The projections ledger: which copies of which notice exist where.                                                                 |
+| [`model`](notices.model.html.md#module-notices.model)             | The records the facade speaks: a notice, its actions, a receipt, an event, a capability set.                                      |
+| [`openloops`](notices.openloops.html.md#module-notices.openloops)     | openloops' reminder channel over notices: its `deliver` seam, outbound and inbound.                                               |
+| [`rules`](notices.rules.html.md#module-notices.rules)             | Routing: which channels a notice goes to, decided by an ordered list of rules.                                                    |
+| [`secrets`](notices.secrets.html.md#module-notices.secrets)         | One way to name a secret in configuration: a reference, resolved on use.                                                          |
+| [`testing`](notices.testing.html.md#module-notices.testing)         | What a channel plugin must pass, and the fakes to test with, shipped with the core.                                               |
+| [`tools`](notices.tools.html.md#module-notices.tools)             | The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.                                                 |

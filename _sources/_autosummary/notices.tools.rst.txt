@@ -18,4 +18,5 @@ notices.tools
       channels
       route
       digest
+      hook
    

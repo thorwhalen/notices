@@ -7,7 +7,7 @@
 <link rel="alternate" type="text/markdown" href="notices.config.html.md">
 <link rel="describedby" href="../llms.txt" type="text/markdown">
 <link rel="alternate" type="text/markdown" href="notices.config.html.md">
-<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="notices.inbox" href="notices.inbox.html"><link rel="prev" title="notices.channels.slack_webhook" href="notices.channels.slack_webhook.html">
+<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="notices.demote" href="notices.demote.html"><link rel="prev" title="notices.claude_code" href="notices.claude_code.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
         <title>notices.config - notices</title>
@@ -219,7 +219,9 @@
 <li class="toctree-l4"><a class="reference internal" href="notices.channels.slack_webhook.html">notices.channels.slack_webhook</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="notices.claude_code.html">notices.claude_code</a></li>
 <li class="toctree-l3 current current-page"><a class="current reference internal" href="#">notices.config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="notices.demote.html">notices.demote</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.inbox.html">notices.inbox</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.ledger.html">notices.ledger</a></li>
 <li class="toctree-l3"><a class="reference internal" href="notices.model.html">notices.model</a></li>
@@ -303,6 +305,9 @@ with its topic from <code class="docutils literal notranslate"><span class="pre"
 <span class="n">match</span> <span class="o">=</span> <span class="p">{</span> <span class="n">kind</span> <span class="o">=</span> <span class="s2">"idle-prompt"</span> <span class="p">}</span>
 <span class="n">tier</span> <span class="o">=</span> <span class="mi">0</span>
 
+<span class="p">[</span><span class="n">demote</span><span class="p">]</span>                               <span class="c1"># off by default (notices.demote)</span>
+<span class="n">after</span> <span class="o">=</span> <span class="mi">3</span>
+
 <span class="p">[</span><span class="n">intervals</span><span class="o">.</span><span class="n">work</span><span class="p">]</span>
 <span class="n">times</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"09:00-18:00"</span><span class="p">]</span>
 <span class="n">weekdays</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"mon"</span><span class="p">,</span> <span class="s2">"tue"</span><span class="p">,</span> <span class="s2">"wed"</span><span class="p">,</span> <span class="s2">"thu"</span><span class="p">,</span> <span class="s2">"fri"</span><span class="p">]</span>
@@ -358,23 +363,23 @@ mapping (<code class="docutils literal notranslate"><span class="pre">settings=<
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="notices.inbox.html">
+          <a class="next-page" href="notices.demote.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">notices.inbox</div>
+                <div class="title">notices.demote</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="notices.channels.slack_webhook.html">
+          <a class="prev-page" href="notices.claude_code.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">notices.channels.slack_webhook</div>
+                <div class="title">notices.claude_code</div>
                 
               </div>
             </a>
@@ -418,7 +423,7 @@ mapping (<code class="docutils literal notranslate"><span class="pre">settings=<
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=832ae8cf"></script>
+</div><script src="../_static/documentation_options.js?v=2a6a9ca9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -33,6 +33,9 @@ channels = ["phone"]
 match = { kind = "idle-prompt" }
 tier = 0
 
+[demote]                               # off by default (notices.demote)
+after = 3
+
 [intervals.work]
 times = ["09:00-18:00"]
 weekdays = ["mon", "tue", "wed", "thu", "fri"]

@@ -44,7 +44,9 @@
 
    base
    channels
+   claude_code
    config
+   demote
    inbox
    ledger
    model

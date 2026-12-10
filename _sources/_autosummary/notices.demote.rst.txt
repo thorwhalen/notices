@@ -1,0 +1,21 @@
+notices.demote
+==============
+
+.. automodule:: notices.demote
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      TIER
+      REPLIABLE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      is_ignored
+      read_settings
+      sender_of
+   
