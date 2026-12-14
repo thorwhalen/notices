@@ -201,6 +201,10 @@ class Notice:
     def __post_init__(self):
         if not self.id or not str(self.id).strip():
             raise ValueError("a notice needs a non-empty id (the caller's stable key)")
+        if self.redacted_url is not None and not _is_https(self.redacted_url):
+            raise ValueError(
+                f"redacted_url goes to a public relay as it is: an https:// page behind sign-in, not {self.redacted_url!r}"
+            )
         if self.urgency not in URGENCIES:
             raise ValueError(f"unknown urgency {self.urgency!r}; one of {URGENCIES}")
         object.__setattr__(self, "at", aware(self.at))
@@ -318,6 +322,14 @@ class Notice:
             when = getattr(self, key)
             d[key] = None if when is None else when.astimezone(timezone.utc).isoformat()
         return {k: d[k] for k in FINGERPRINT_FIELDS}
+
+
+def _is_https(url: Any) -> bool:
+    """An https link with no space or control character in it."""
+    text = str(url)
+    return text.startswith("https://") and not any(
+        c.isspace() or ord(c) < 32 for c in text
+    )
 
 
 def _hash(shown: Mapping[str, Any]) -> str:

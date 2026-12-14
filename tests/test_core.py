@@ -928,3 +928,12 @@ def test_send_takes_a_redacted_text_and_url():
 
     plan = tools.send("Disk full", id="x", redacted_text="hint", redacted_url="https://b/#x", dry_run=True)["plan"]
     assert plan
+
+
+def test_a_redacted_url_must_be_https():
+    import pytest
+
+    with pytest.raises(ValueError, match="https"):
+        Notice("a", "t", redacted_url="http://board.example/x")
+    with pytest.raises(ValueError, match="https"):
+        Notice("a", "t", redacted_url="javascript:alert(1)")
