@@ -1,4 +1,4 @@
-> built 2026-12-10 15:54 UTC from 8fd5099 (main) · notices 0.0.16. Details: build_info.json
+> built 2026-12-14 03:52 UTC from f10f81b (main) · notices 0.0.17. Details: build_info.json
 
 # index.html.md
 
@@ -53,7 +53,7 @@ A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger
 
 ## Settings
 
-One TOML file, `~/.local/share/notices/config.toml` (or `$NOTICES_HOME/config.toml`). Every part is optional.
+One TOML file, `~/.local/share/notices/config.toml` (or `$NOTICES_HOME/config.toml`). Every part is optional. Where a missing file must mean something is wrong (a folder on a mount that is not there yet), set `NOTICES_REQUIRE_SETTINGS=1` and a missing file is an error. An empty or `/` `$HOME` is refused rather than turned into `/.local/share/notices`. Where a ntfy channel or the reply inbox names no `server`, `$NTFY_URL` is used, then `https://ntfy.sh`; the server’s `exposure` stays `public` (the text is redacted) until the settings say `private`.
 
 ```toml
 default = ["phone"]
@@ -996,7 +996,7 @@ Settings (all keyword arguments, all optional):
 - `topic`: a secret reference (see [`notices.secrets`](_autosummary/notices.secrets.html.md#module-notices.secrets)), default `env:NTFY_TOPIC`.
   A topic on a public server is a shared secret: anyone who knows it can read it. It is
   resolved when sending, never when constructing.
-- `server`: default `https://ntfy.sh`.
+- `server`: default `$NTFY_URL`, else `https://ntfy.sh`.
 - `token`: a secret reference for an access token, sent as a Bearer token.
 - `exposure`: `public` (default: the facade redacts unless `Notice.reveal`) or
   `private` for a self-hosted server only you can read.
@@ -1017,16 +1017,18 @@ Reference: `docs/research/2026-12-05-channel-affordances.md` section 1, and
 
 ### Module Attributes
 
-| [`SCHEDULE_HORIZON`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.SCHEDULE_HORIZON)   | ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.                                                                   |
-|---------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
-| [`PRIORITY`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.PRIORITY)           | ntfy's priority levels, one to one with [`notices.model.URGENCIES`](_autosummary/notices.model.html.md#notices.model.URGENCIES). |
-| [`MIN_DELAY`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.MIN_DELAY)          | ntfy refuses a delay shorter than this; anything closer is sent now.                                                                      |
-| [`BASE_FEATURES`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.BASE_FEATURES)      | The features always declared; `reliable_retract` is added by the setting.                                                                 |
+| [`SERVER_ENV`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.SERVER_ENV)       | The environment variable that names the ntfy server where settings name none.                                                             |
+|-------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SCHEDULE_HORIZON`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.SCHEDULE_HORIZON) | ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.                                                                   |
+| [`PRIORITY`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.PRIORITY)         | ntfy's priority levels, one to one with [`notices.model.URGENCIES`](_autosummary/notices.model.html.md#notices.model.URGENCIES). |
+| [`MIN_DELAY`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.MIN_DELAY)        | ntfy refuses a delay shorter than this; anything closer is sent now.                                                                      |
+| [`BASE_FEATURES`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.BASE_FEATURES)    | The features always declared; `reliable_retract` is added by the setting.                                                                 |
 
 ### Functions
 
-| [`sequence_id`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.sequence_id)(notice_id)   | An ntfy-safe sequence id for a notice id: a hash, so the id never shows on the relay.   |
-|---------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`ntfy_server`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.ntfy_server)([server])   | `server` as given, else `$NTFY_URL`, else `https://ntfy.sh`; no trailing slash.       |
+|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`sequence_id`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.sequence_id)(notice_id)  | An ntfy-safe sequence id for a notice id: a hash, so the id never shows on the relay. |
 
 ### Classes
 
@@ -1041,7 +1043,7 @@ The features always declared; `reliable_retract` is added by the setting.
 
 ntfy refuses a delay shorter than this; anything closer is sent now.
 
-### *class* notices.channels.ntfy.NtfyChannel(name=None, , topic='env:NTFY_TOPIC', server='https://ntfy.sh', token=None, exposure='public', reliable_retract=False, opener=None, \*\*settings)
+### *class* notices.channels.ntfy.NtfyChannel(name=None, , topic='env:NTFY_TOPIC', server=None, token=None, exposure='public', reliable_retract=False, opener=None, \*\*settings)
 
 Bases: [`Channel`](_autosummary/notices.channels.base.html.md#notices.channels.base.Channel)
 
@@ -1082,6 +1084,28 @@ ntfy’s priority levels, one to one with [`notices.model.URGENCIES`](_autosumma
 ### notices.channels.ntfy.SCHEDULE_HORIZON *= datetime.timedelta(days=2, seconds=86100)*
 
 ntfy.sh’s server-side maximum delay is 3 days; stay a little inside it.
+
+### notices.channels.ntfy.SERVER_ENV *= 'NTFY_URL'*
+
+The environment variable that names the ntfy server where settings name none.
+
+### notices.channels.ntfy.ntfy_server(server=None)
+
+`server` as given, else `$NTFY_URL`, else `https://ntfy.sh`; no trailing slash.
+
+The one place that decides which server a channel and the reply inbox talk to. Which
+server is *private* is not decided here: `exposure` stays `public` (the facade
+redacts) until the settings say `private`, because guessing wrong reveals text.
+
+```pycon
+>>> ntfy_server("https://ntfy.example/")
+'https://ntfy.example'
+```
+
+A setting wins over `$NTFY_URL`; a value without `http://` or `https://` is refused.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### notices.channels.ntfy.sequence_id(notice_id)
 
@@ -1386,6 +1410,11 @@ weekdays = ["mon", "tue", "wed", "thu", "fri"]
 A host that owns its own settings (openloops, for example) passes the same structure as a
 mapping (`settings=`) instead of a file.
 
+### Module Attributes
+
+| [`REQUIRE_SETTINGS_ENV`](_autosummary/notices.config.html.md#notices.config.REQUIRE_SETTINGS_ENV)   | Set to `1` where a missing settings file means something is wrong (an unmounted folder), not "use the defaults".   |
+|-------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+
 ### Functions
 
 | `config_path`()                                                 |                                                      |
@@ -1402,6 +1431,11 @@ mapping (`settings=`) instead of a file.
 Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
 
 A settings file or mapping that cannot be used; raised before anything is sent.
+
+### notices.config.REQUIRE_SETTINGS_ENV *= 'NOTICES_REQUIRE_SETTINGS'*
+
+Set to `1` where a missing settings file means something is wrong (an unmounted
+folder), not “use the defaults”.
 
 ### notices.config.load(source=None)
 
@@ -1915,7 +1949,7 @@ An inbox is any object with `link(ref, kind, value) -> url` and
 | [`NtfyInbox`](_autosummary/notices.inbox.html.md#notices.inbox.NtfyInbox)(topic, \*[, server, token, opener])   | An ntfy topic used as the reply inbox.   |
 |--------------------------------------------------------------------------------------------------|------------------------------------------|
 
-### *class* notices.inbox.NtfyInbox(topic, , server='https://ntfy.sh', token=None, opener=None)
+### *class* notices.inbox.NtfyInbox(topic, , server=None, token=None, opener=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -2043,6 +2077,10 @@ How many returned event keys are kept for de-duplication.
 ### notices.ledger.data_dir()
 
 `$NOTICES_HOME` or `~/.local/share/notices`.
+
+Refuses what would silently become another folder: an empty or `/` `$HOME` (the default
+would be `/.local/share/notices`, which reads as “no settings”) and a `~user` the
+machine does not know. Both say what was wrong.
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
@@ -2629,7 +2667,8 @@ there. They hold a reference that says where to find it:
 - `env:NAME`: the environment variable `NAME`;
 - `keychain:SERVICE` or `keychain:SERVICE/ACCOUNT`: the macOS login Keychain
   (`security find-generic-password -s SERVICE [-a ACCOUNT] -w`);
-- `file:PATH`: the first line of a file (`~` expanded);
+- `file:PATH`: the first line of a file (`~` expanded; an error names the path as
+  written, never the expanded one);
 - anything else: the literal value.
 
 ```pycon
@@ -2695,14 +2734,15 @@ tests. The contract checks the promises the facade relies on: declared capabilit
 the vocabulary, `send` returns a receipt for the right notice with a handle, the optional
 operations exist exactly when declared, dropped actions are noted rather than silent, and
 `check` never raises. [`no_network()`](_autosummary/notices.testing.html.md#notices.testing.no_network) makes any real socket connection an error, so a
-test that forgot to fake its transport fails instead of notifying someone.
+test that forgot to fake its transport fails instead of notifying someone (with a
+`BaseException`, [`ForbiddenInTest`](_autosummary/notices.testing.html.md#notices.testing.ForbiddenInTest), that no `except Exception` hides).
 
 ### Functions
 
-| `fake_links`(notice_id, kind[, value])                        |                                                                                       |
-|---------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| [`no_network`](_autosummary/notices.testing.html.md#notices.testing.no_network)() | Within this block, a non-loopback connection or any subprocess raises `RuntimeError`. |
-| `sample_notice`(\*\*overrides)                                |                                                                                       |
+| `fake_links`(notice_id, kind[, value])                        |                                                                                                                                                                                                                                   |
+|---------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`no_network`](_autosummary/notices.testing.html.md#notices.testing.no_network)() | Within this block, a non-loopback connection, datagram or name lookup, and any new process, raises [`ForbiddenInTest`](_autosummary/notices.testing.html.md#notices.testing.ForbiddenInTest) (a `BaseException`, so `except Exception` cannot swallow it). |
+| `sample_notice`(\*\*overrides)                                |                                                                                                                                                                                                                                   |
 
 ### Classes
 
@@ -2710,6 +2750,11 @@ test that forgot to fake its transport fails instead of notifying someone.
 |------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`FakeHttp`](_autosummary/notices.testing.html.md#notices.testing.FakeHttp)([responses]) | An `opener` for [`notices.channels.base.http()`](_autosummary/notices.channels.base.html.md#notices.channels.base.http) that records requests.                 |
 | [`FakeRun`](_autosummary/notices.testing.html.md#notices.testing.FakeRun)([outputs])    | A stand-in for [`notices.channels.base.run()`](_autosummary/notices.channels.base.html.md#notices.channels.base.run): records commands, returns canned output. |
+
+### Exceptions
+
+| [`ForbiddenInTest`](_autosummary/notices.testing.html.md#notices.testing.ForbiddenInTest)   | Raised by [`no_network()`](_autosummary/notices.testing.html.md#notices.testing.no_network) for a connection or process a test must have faked.   |
+|--------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
 
 ### *class* notices.testing.ChannelContract
 
@@ -2732,12 +2777,31 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A stand-in for [`notices.channels.base.run()`](_autosummary/notices.channels.base.html.md#notices.channels.base.run): records commands, returns canned output.
 
+### *exception* notices.testing.ForbiddenInTest
+
+Bases: [`BaseException`](https://docs.python.org/3/builtins/exceptions.html#BaseException)
+
+Raised by [`no_network()`](_autosummary/notices.testing.html.md#notices.testing.no_network) for a connection or process a test must have faked.
+
+A `BaseException` on purpose: the facade turns every `Exception` from a channel
+into a failed receipt, so a test that asserts `not ok` would pass after a forbidden
+connection. This one goes through `except Exception`.
+
 ### notices.testing.no_network()
 
-Within this block, a non-loopback connection or any subprocess raises `RuntimeError`.
+Within this block, a non-loopback connection, datagram or name lookup, and any new
+process, raises [`ForbiddenInTest`](_autosummary/notices.testing.html.md#notices.testing.ForbiddenInTest) (a `BaseException`, so `except Exception`
+cannot swallow it).
 
 So a plugin test that forgot to fake its transport (`opener=`) or its helper command
-(`run=`) fails instead of pushing to a phone or creating a real reminder.
+(`run=`) fails instead of pushing to a phone or creating a real reminder. Covered:
+`socket.connect`/`connect_ex`/`sendto`/`sendmsg`, `socket.getaddrinfo` (`gethostbyname` and `getnameinfo` are not guarded),
+`subprocess` (`run`, `Popen` and what calls them), `os.system`, `os.exec*`,
+`os.spawn*`, `os.posix_spawn*`, `os.fork`/`forkpty` and the asyncio subprocess
+helpers. Loopback addresses and unix sockets stay allowed.
+
+A forbidden call interrupts the facade at that point: `tick` stops its pass and
+`send` keeps the copies it had already made, which is fine for a test that expects it.
 
 
 # _autosummary/notices.tools.html.md
@@ -2855,16 +2919,18 @@ Within this block, the tools use `notifier` (tests, hosts with their own setting
 
 # About this build
 
-This documentation was built on **2026-12-10 15:54 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/8fd5099a33f70174cb842576df1fb325ed3a2945"><code>8fd5099</code></a> on branch <code>main</code>, for **notices 0.0.16** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 03:52 UTC** from commit <a href="https://github.com/thorwhalen/notices/commit/f10f81b7b994de38b779faba912beed310cb0514"><code>f10f81b</code></a> on branch <code>main</code>, for **notices 0.0.17** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.17) is behind the latest release on PyPI (0.0.18): `pip install notices` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                           |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/notices/commit/8fd5099a33f70174cb842576df1fb325ed3a2945"><code>8fd5099a33f70174cb842576df1fb325ed3a2945</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/notices/commit/f10f81b7b994de38b779faba912beed310cb0514"><code>f10f81b7b994de38b779faba912beed310cb0514</code></a> |
 | Branch              | <code>main</code>                                                                                                                                         |
 | Tags at this commit | none                                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                     |
@@ -2875,9 +2941,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/notices</code>                                                            |
-| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/48585690669">48585690669</a>   |
+| Run          | <a href="https://github.com/thorwhalen/notices/actions/runs/49208136029">49208136029</a>   |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>8fd5099a33f70174cb842576df1fb325ed3a2945</code> (in the history of the built commit) |
+| Event commit | <code>f10f81b7b994de38b779faba912beed310cb0514</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2902,13 +2968,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/notices/0.0.16/">0.0.16</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/notices/0.0.18/">0.0.18</a>, newer than the documented version (0.0.17).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 8fd5099a33f70174cb842576df1fb325ed3a2945
+git checkout f10f81b7b994de38b779faba912beed310cb0514
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

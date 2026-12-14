@@ -8,6 +8,7 @@ notices.channels.ntfy
 
    .. autosummary::
    
+      SERVER_ENV
       SCHEDULE_HORIZON
       PRIORITY
       MIN_DELAY
@@ -17,6 +18,7 @@ notices.channels.ntfy
 
    .. autosummary::
    
+      ntfy_server
       sequence_id
    
    .. rubric:: Classes

@@ -439,6 +439,9 @@ most <code class="docutils literal notranslate"><span class="pre">lock_timeout</
 <dt class="sig sig-object py" id="notices.ledger.data_dir">
 <span class="sig-prename descclassname"><span class="pre">notices.ledger.</span></span><span class="sig-name descname"><span class="pre">data_dir</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/ledger.html#data_dir"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.ledger.data_dir" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">$NOTICES_HOME</span></code> or <code class="docutils literal notranslate"><span class="pre">~/.local/share/notices</span></code>.</p>
+<p>Refuses what would silently become another folder: an empty or <code class="docutils literal notranslate"><span class="pre">/</span></code> <code class="docutils literal notranslate"><span class="pre">$HOME</span></code> (the default
+would be <code class="docutils literal notranslate"><span class="pre">/.local/share/notices</span></code>, which reads as “no settings”) and a <code class="docutils literal notranslate"><span class="pre">~user</span></code> the
+machine does not know. Both say what was wrong.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a></span></p>
@@ -539,7 +542,7 @@ most <code class="docutils literal notranslate"><span class="pre">lock_timeout</
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0adb0642"></script>
+</div><script src="../_static/documentation_options.js?v=a39b7224"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

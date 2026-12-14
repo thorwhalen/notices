@@ -282,7 +282,8 @@
 <span class="sd">the vocabulary, ``send`` returns a receipt for the right notice with a handle, the optional</span>
 <span class="sd">operations exist exactly when declared, dropped actions are noted rather than silent, and</span>
 <span class="sd">``check`` never raises. :func:`no_network` makes any real socket connection an error, so a</span>
-<span class="sd">test that forgot to fake its transport fails instead of notifying someone.</span>
+<span class="sd">test that forgot to fake its transport fails instead of notifying someone (with a</span>
+<span class="sd">``BaseException``, :class:`ForbiddenInTest`, that no ``except Exception`` hides).</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
@@ -297,35 +298,113 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">FEATURES</span><span class="p">,</span> <span class="n">Action</span><span class="p">,</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">Receipt</span>
 
 
+<div class="viewcode-block" id="ForbiddenInTest">
+<a class="viewcode-back" href="../../_autosummary/notices.testing.html#notices.testing.ForbiddenInTest">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ForbiddenInTest</span><span class="p">(</span><span class="ne">BaseException</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Raised by :func:`no_network` for a connection or process a test must have faked.</span>
+
+<span class="sd">    A ``BaseException`` on purpose: the facade turns every ``Exception`` from a channel</span>
+<span class="sd">    into a failed receipt, so a test that asserts ``not ok`` would pass after a forbidden</span>
+<span class="sd">    connection. This one goes through ``except Exception``.</span>
+<span class="sd">    """</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_local</span><span class="p">(</span><span class="n">address</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A loopback address or name, or a unix-socket path (nothing leaves the machine)."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">ipaddress</span>
+
+    <span class="n">host</span> <span class="o">=</span> <span class="n">address</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">address</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="ow">and</span> <span class="n">address</span> <span class="k">else</span> <span class="n">address</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">)):</span>
+        <span class="n">host</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">host</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">errors</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">host</span> <span class="o">=</span> <span class="n">host</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">host</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="k">else</span> <span class="n">host</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="n">host</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"localhost"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">True</span>  <span class="c1"># no host given, or the loopback name</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">host</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"%"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">is_loopback</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">host</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">host</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"</span><span class="se">\0</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># AF_UNIX path</span>
+
+
 <div class="viewcode-block" id="no_network">
 <a class="viewcode-back" href="../../_autosummary/notices.testing.html#notices.testing.no_network">[docs]</a>
 <span class="nd">@contextlib</span><span class="o">.</span><span class="n">contextmanager</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">no_network</span><span class="p">():</span>
-<span class="w">    </span><span class="sd">"""Within this block, a non-loopback connection or any subprocess raises ``RuntimeError``.</span>
+<span class="w">    </span><span class="sd">"""Within this block, a non-loopback connection, datagram or name lookup, and any new</span>
+<span class="sd">    process, raises :class:`ForbiddenInTest` (a ``BaseException``, so ``except Exception``</span>
+<span class="sd">    cannot swallow it).</span>
 
 <span class="sd">    So a plugin test that forgot to fake its transport (``opener=``) or its helper command</span>
-<span class="sd">    (``run=``) fails instead of pushing to a phone or creating a real reminder.</span>
+<span class="sd">    (``run=``) fails instead of pushing to a phone or creating a real reminder. Covered:</span>
+<span class="sd">    ``socket.connect``/``connect_ex``/``sendto``/``sendmsg``, ``socket.getaddrinfo`` (``gethostbyname`` and ``getnameinfo`` are not guarded),</span>
+<span class="sd">    ``subprocess`` (``run``, ``Popen`` and what calls them), ``os.system``, ``os.exec*``,</span>
+<span class="sd">    ``os.spawn*``, ``os.posix_spawn*``, ``os.fork``/``forkpty`` and the asyncio subprocess</span>
+<span class="sd">    helpers. Loopback addresses and unix sockets stay allowed.</span>
+
+<span class="sd">    A forbidden call interrupts the facade at that point: ``tick`` stops its pass and</span>
+<span class="sd">    ``send`` keeps the copies it had already made, which is fine for a test that expects it.</span>
 <span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
 
-    <span class="n">real_connect</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="o">.</span><span class="n">connect</span>
+    <span class="n">real_connect</span><span class="p">,</span> <span class="n">real_connect_ex</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="o">.</span><span class="n">connect</span><span class="p">,</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="o">.</span><span class="n">connect_ex</span>
+    <span class="n">real_sendto</span><span class="p">,</span> <span class="n">real_getaddrinfo</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="o">.</span><span class="n">sendto</span><span class="p">,</span> <span class="n">socket</span><span class="o">.</span><span class="n">getaddrinfo</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">no_subprocess</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">forbid_process</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">ForbiddenInTest</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"a test tried to start a process: </span><span class="si">{</span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">args</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">kwargs</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">guarded</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">address</span><span class="p">):</span>
-        <span class="n">host</span> <span class="o">=</span> <span class="n">address</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">address</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="k">else</span> <span class="n">address</span>
-        <span class="k">if</span> <span class="n">host</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="s2">"::1"</span><span class="p">,</span> <span class="s2">"localhost"</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">real_connect</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">address</span><span class="p">)</span>
-        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a test tried to reach the network: </span><span class="si">{</span><span class="n">address</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">forbid_process_async</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="n">forbid_process</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
-    <span class="k">with</span> <span class="p">(</span>
-        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"connect"</span><span class="p">,</span> <span class="n">guarded</span><span class="p">),</span>
-        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">subprocess</span><span class="p">,</span> <span class="s2">"run"</span><span class="p">,</span> <span class="n">no_subprocess</span><span class="p">),</span>
-        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">subprocess</span><span class="p">,</span> <span class="s2">"Popen"</span><span class="p">,</span> <span class="n">no_subprocess</span><span class="p">),</span>
-    <span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">forbid_address</span><span class="p">(</span><span class="n">address</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">ForbiddenInTest</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a test tried to reach the network: </span><span class="si">{</span><span class="n">address</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">guard</span><span class="p">(</span><span class="n">real</span><span class="p">):</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">guarded</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">):</span>
+            <span class="n">address</span> <span class="o">=</span> <span class="n">args</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">_is_local</span><span class="p">(</span><span class="n">address</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">real</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
+            <span class="n">forbid_address</span><span class="p">(</span><span class="n">address</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">guarded</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">guarded_sendmsg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">buffers</span><span class="p">,</span> <span class="n">ancdata</span><span class="o">=</span><span class="p">(),</span> <span class="n">flags</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">address</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">address</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_is_local</span><span class="p">(</span><span class="n">address</span><span class="p">):</span>
+            <span class="n">forbid_address</span><span class="p">(</span><span class="n">address</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">real_sendmsg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">buffers</span><span class="p">,</span> <span class="n">ancdata</span><span class="p">,</span> <span class="n">flags</span><span class="p">,</span> <span class="n">address</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">guarded_getaddrinfo</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_local</span><span class="p">(</span><span class="n">host</span><span class="p">):</span>
+            <span class="n">forbid_address</span><span class="p">(</span><span class="n">host</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">real_getaddrinfo</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+    <span class="n">real_sendmsg</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"sendmsg"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">patches</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"connect"</span><span class="p">,</span> <span class="n">guard</span><span class="p">(</span><span class="n">real_connect</span><span class="p">)),</span>
+        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"connect_ex"</span><span class="p">,</span> <span class="n">guard</span><span class="p">(</span><span class="n">real_connect_ex</span><span class="p">)),</span>
+        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"sendto"</span><span class="p">,</span> <span class="n">guard</span><span class="p">(</span><span class="n">real_sendto</span><span class="p">)),</span>
+        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"getaddrinfo"</span><span class="p">,</span> <span class="n">guarded_getaddrinfo</span><span class="p">),</span>
+        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">subprocess</span><span class="p">,</span> <span class="s2">"run"</span><span class="p">,</span> <span class="n">forbid_process</span><span class="p">),</span>
+        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">subprocess</span><span class="p">,</span> <span class="s2">"Popen"</span><span class="p">,</span> <span class="n">forbid_process</span><span class="p">),</span>
+        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">asyncio</span><span class="p">,</span> <span class="s2">"create_subprocess_exec"</span><span class="p">,</span> <span class="n">forbid_process_async</span><span class="p">),</span>
+        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">asyncio</span><span class="p">,</span> <span class="s2">"create_subprocess_shell"</span><span class="p">,</span> <span class="n">forbid_process_async</span><span class="p">),</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="n">real_sendmsg</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">patches</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"sendmsg"</span><span class="p">,</span> <span class="n">guarded_sendmsg</span><span class="p">))</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"system"</span><span class="p">,</span> <span class="s2">"fork"</span><span class="p">,</span> <span class="s2">"forkpty"</span><span class="p">,</span> <span class="s2">"posix_spawn"</span><span class="p">,</span> <span class="s2">"posix_spawnp"</span><span class="p">)</span>
+    <span class="n">names</span> <span class="o">+=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">dir</span><span class="p">(</span><span class="n">os</span><span class="p">)</span> <span class="k">if</span> <span class="n">n</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"exec"</span><span class="p">,</span> <span class="s2">"spawn"</span><span class="p">)))</span>
+    <span class="n">patches</span> <span class="o">+=</span> <span class="p">[</span>
+        <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">os</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">forbid_process</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">names</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">os</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+    <span class="p">]</span>
+    <span class="k">with</span> <span class="n">contextlib</span><span class="o">.</span><span class="n">ExitStack</span><span class="p">()</span> <span class="k">as</span> <span class="n">stack</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">patch</span> <span class="ow">in</span> <span class="n">patches</span><span class="p">:</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">enter_context</span><span class="p">(</span><span class="n">patch</span><span class="p">)</span>
         <span class="k">yield</span></div>
 
 
@@ -498,7 +577,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=0adb0642"></script>
+</div><script src="../../_static/documentation_options.js?v=a39b7224"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -8,7 +8,8 @@ there. They hold a reference that says where to find it:
 - `env:NAME`: the environment variable `NAME`;
 - `keychain:SERVICE` or `keychain:SERVICE/ACCOUNT`: the macOS login Keychain
   (`security find-generic-password -s SERVICE [-a ACCOUNT] -w`);
-- `file:PATH`: the first line of a file (`~` expanded);
+- `file:PATH`: the first line of a file (`~` expanded; an error names the path as
+  written, never the expanded one);
 - anything else: the literal value.
 
 ```pycon

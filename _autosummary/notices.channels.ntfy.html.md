@@ -12,7 +12,7 @@ Settings (all keyword arguments, all optional):
 - `topic`: a secret reference (see [`notices.secrets`](notices.secrets.html.md#module-notices.secrets)), default `env:NTFY_TOPIC`.
   A topic on a public server is a shared secret: anyone who knows it can read it. It is
   resolved when sending, never when constructing.
-- `server`: default `https://ntfy.sh`.
+- `server`: default `$NTFY_URL`, else `https://ntfy.sh`.
 - `token`: a secret reference for an access token, sent as a Bearer token.
 - `exposure`: `public` (default: the facade redacts unless `Notice.reveal`) or
   `private` for a self-hosted server only you can read.
@@ -33,16 +33,18 @@ Reference: `docs/research/2026-12-05-channel-affordances.md` section 1, and
 
 ### Module Attributes
 
-| [`SCHEDULE_HORIZON`](#notices.channels.ntfy.SCHEDULE_HORIZON)   | ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.                                                                   |
-|---------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
-| [`PRIORITY`](#notices.channels.ntfy.PRIORITY)           | ntfy's priority levels, one to one with [`notices.model.URGENCIES`](notices.model.html.md#notices.model.URGENCIES). |
-| [`MIN_DELAY`](#notices.channels.ntfy.MIN_DELAY)          | ntfy refuses a delay shorter than this; anything closer is sent now.                                                                      |
-| [`BASE_FEATURES`](#notices.channels.ntfy.BASE_FEATURES)      | The features always declared; `reliable_retract` is added by the setting.                                                                 |
+| [`SERVER_ENV`](#notices.channels.ntfy.SERVER_ENV)       | The environment variable that names the ntfy server where settings name none.                                                             |
+|-------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| [`SCHEDULE_HORIZON`](#notices.channels.ntfy.SCHEDULE_HORIZON) | ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.                                                                   |
+| [`PRIORITY`](#notices.channels.ntfy.PRIORITY)         | ntfy's priority levels, one to one with [`notices.model.URGENCIES`](notices.model.html.md#notices.model.URGENCIES). |
+| [`MIN_DELAY`](#notices.channels.ntfy.MIN_DELAY)        | ntfy refuses a delay shorter than this; anything closer is sent now.                                                                      |
+| [`BASE_FEATURES`](#notices.channels.ntfy.BASE_FEATURES)    | The features always declared; `reliable_retract` is added by the setting.                                                                 |
 
 ### Functions
 
-| [`sequence_id`](#notices.channels.ntfy.sequence_id)(notice_id)   | An ntfy-safe sequence id for a notice id: a hash, so the id never shows on the relay.   |
-|---------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`ntfy_server`](#notices.channels.ntfy.ntfy_server)([server])   | `server` as given, else `$NTFY_URL`, else `https://ntfy.sh`; no trailing slash.       |
+|--------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`sequence_id`](#notices.channels.ntfy.sequence_id)(notice_id)  | An ntfy-safe sequence id for a notice id: a hash, so the id never shows on the relay. |
 
 ### Classes
 
@@ -57,7 +59,7 @@ The features always declared; `reliable_retract` is added by the setting.
 
 ntfy refuses a delay shorter than this; anything closer is sent now.
 
-### *class* notices.channels.ntfy.NtfyChannel(name=None, , topic='env:NTFY_TOPIC', server='https://ntfy.sh', token=None, exposure='public', reliable_retract=False, opener=None, \*\*settings)
+### *class* notices.channels.ntfy.NtfyChannel(name=None, , topic='env:NTFY_TOPIC', server=None, token=None, exposure='public', reliable_retract=False, opener=None, \*\*settings)
 
 Bases: [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
 
@@ -98,6 +100,28 @@ ntfy’s priority levels, one to one with [`notices.model.URGENCIES`](notices.mo
 ### notices.channels.ntfy.SCHEDULE_HORIZON *= datetime.timedelta(days=2, seconds=86100)*
 
 ntfy.sh’s server-side maximum delay is 3 days; stay a little inside it.
+
+### notices.channels.ntfy.SERVER_ENV *= 'NTFY_URL'*
+
+The environment variable that names the ntfy server where settings name none.
+
+### notices.channels.ntfy.ntfy_server(server=None)
+
+`server` as given, else `$NTFY_URL`, else `https://ntfy.sh`; no trailing slash.
+
+The one place that decides which server a channel and the reply inbox talk to. Which
+server is *private* is not decided here: `exposure` stays `public` (the facade
+redacts) until the settings say `private`, because guessing wrong reveals text.
+
+```pycon
+>>> ntfy_server("https://ntfy.example/")
+'https://ntfy.example'
+```
+
+A setting wins over `$NTFY_URL`; a value without `http://` or `https://` is refused.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### notices.channels.ntfy.sequence_id(notice_id)
 

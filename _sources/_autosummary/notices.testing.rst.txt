@@ -20,3 +20,9 @@ notices.testing
       FakeHttp
       FakeRun
    
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      ForbiddenInTest
+   

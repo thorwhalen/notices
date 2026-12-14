@@ -111,6 +111,10 @@ How many returned event keys are kept for de-duplication.
 
 `$NOTICES_HOME` or `~/.local/share/notices`.
 
+Refuses what would silently become another folder: an empty or `/` `$HOME` (the default
+would be `/.local/share/notices`, which reads as “no settings”) and a `~user` the
+machine does not know. Both say what was wrong.
+
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 

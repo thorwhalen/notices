@@ -44,6 +44,11 @@ weekdays = ["mon", "tue", "wed", "thu", "fri"]
 A host that owns its own settings (openloops, for example) passes the same structure as a
 mapping (`settings=`) instead of a file.
 
+### Module Attributes
+
+| [`REQUIRE_SETTINGS_ENV`](#notices.config.REQUIRE_SETTINGS_ENV)   | Set to `1` where a missing settings file means something is wrong (an unmounted folder), not "use the defaults".   |
+|-------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+
 ### Functions
 
 | `config_path`()                                                 |                                                      |
@@ -60,6 +65,11 @@ mapping (`settings=`) instead of a file.
 Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
 
 A settings file or mapping that cannot be used; raised before anything is sent.
+
+### notices.config.REQUIRE_SETTINGS_ENV *= 'NOTICES_REQUIRE_SETTINGS'*
+
+Set to `1` where a missing settings file means something is wrong (an unmounted
+folder), not “use the defaults”.
 
 ### notices.config.load(source=None)
 

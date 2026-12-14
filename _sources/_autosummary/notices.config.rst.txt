@@ -4,6 +4,12 @@ notices.config
 .. automodule:: notices.config
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      REQUIRE_SETTINGS_ENV
+   
    .. rubric:: Functions
 
    .. autosummary::

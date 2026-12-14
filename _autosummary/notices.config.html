@@ -315,6 +315,16 @@ with its topic from <code class="docutils literal notranslate"><span class="pre"
 </div>
 <p>A host that owns its own settings (openloops, for example) passes the same structure as a
 mapping (<code class="docutils literal notranslate"><span class="pre">settings=</span></code>) instead of a file.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.config.REQUIRE_SETTINGS_ENV" title="notices.config.REQUIRE_SETTINGS_ENV"><code class="xref py py-obj docutils literal notranslate"><span class="pre">REQUIRE_SETTINGS_ENV</span></code></a></p></td>
+<td><p>Set to <code class="docutils literal notranslate"><span class="pre">1</span></code> where a missing settings file means something is wrong (an unmounted folder), not &quot;use the defaults&quot;.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
@@ -343,6 +353,13 @@ mapping (<code class="docutils literal notranslate"><span class="pre">settings=<
 <span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.config.</span></span><span class="sig-name descname"><span class="pre">ConfigError</span></span><a class="reference internal" href="../_modules/notices/config.html#ConfigError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.config.ConfigError" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a></p>
 <p>A settings file or mapping that cannot be used; raised before anything is sent.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.config.REQUIRE_SETTINGS_ENV">
+<span class="sig-prename descclassname"><span class="pre">notices.config.</span></span><span class="sig-name descname"><span class="pre">REQUIRE_SETTINGS_ENV</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'NOTICES_REQUIRE_SETTINGS'</span></span><a class="headerlink" href="#notices.config.REQUIRE_SETTINGS_ENV" title="Link to this definition">¶</a></dt>
+<dd><p>Set to <code class="docutils literal notranslate"><span class="pre">1</span></code> where a missing settings file means something is wrong (an unmounted
+folder), not “use the defaults”.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -411,6 +428,7 @@ mapping (<code class="docutils literal notranslate"><span class="pre">settings=<
             <ul>
 <li><a class="reference internal" href="#">notices.config</a><ul>
 <li><a class="reference internal" href="#notices.config.ConfigError"><code class="docutils literal notranslate"><span class="pre">ConfigError</span></code></a></li>
+<li><a class="reference internal" href="#notices.config.REQUIRE_SETTINGS_ENV"><code class="docutils literal notranslate"><span class="pre">REQUIRE_SETTINGS_ENV</span></code></a></li>
 <li><a class="reference internal" href="#notices.config.load"><code class="docutils literal notranslate"><span class="pre">load()</span></code></a></li>
 </ul>
 </li>
@@ -423,7 +441,7 @@ mapping (<code class="docutils literal notranslate"><span class="pre">settings=<
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0adb0642"></script>
+</div><script src="../_static/documentation_options.js?v=a39b7224"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

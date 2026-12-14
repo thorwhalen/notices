@@ -285,7 +285,7 @@ ntfy-safe sequence id (<a class="reference internal" href="#notices.channels.ntf
 <li><p><code class="docutils literal notranslate"><span class="pre">topic</span></code>: a secret reference (see <a class="reference internal" href="notices.secrets.html#module-notices.secrets" title="notices.secrets"><code class="xref py py-mod docutils literal notranslate"><span class="pre">notices.secrets</span></code></a>), default <code class="docutils literal notranslate"><span class="pre">env:NTFY_TOPIC</span></code>.
 A topic on a public server is a shared secret: anyone who knows it can read it. It is
 resolved when sending, never when constructing.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">server</span></code>: default <code class="docutils literal notranslate"><span class="pre">https://ntfy.sh</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">server</span></code>: default <code class="docutils literal notranslate"><span class="pre">$NTFY_URL</span></code>, else <code class="docutils literal notranslate"><span class="pre">https://ntfy.sh</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">token</span></code>: a secret reference for an access token, sent as a Bearer token.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">exposure</span></code>: <code class="docutils literal notranslate"><span class="pre">public</span></code> (default: the facade redacts unless <code class="docutils literal notranslate"><span class="pre">Notice.reveal</span></code>) or
 <code class="docutils literal notranslate"><span class="pre">private</span></code> for a self-hosted server only you can read.</p></li>
@@ -307,16 +307,19 @@ anything further and sends it from <code class="docutils literal notranslate"><s
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.SCHEDULE_HORIZON" title="notices.channels.ntfy.SCHEDULE_HORIZON"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SCHEDULE_HORIZON</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.SERVER_ENV" title="notices.channels.ntfy.SERVER_ENV"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SERVER_ENV</span></code></a></p></td>
+<td><p>The environment variable that names the ntfy server where settings name none.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.ntfy.SCHEDULE_HORIZON" title="notices.channels.ntfy.SCHEDULE_HORIZON"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SCHEDULE_HORIZON</span></code></a></p></td>
 <td><p>ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.ntfy.PRIORITY" title="notices.channels.ntfy.PRIORITY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PRIORITY</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.PRIORITY" title="notices.channels.ntfy.PRIORITY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PRIORITY</span></code></a></p></td>
 <td><p>ntfy's priority levels, one to one with <a class="reference internal" href="notices.model.html#notices.model.URGENCIES" title="notices.model.URGENCIES"><code class="xref py py-data docutils literal notranslate"><span class="pre">notices.model.URGENCIES</span></code></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.MIN_DELAY" title="notices.channels.ntfy.MIN_DELAY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_DELAY</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.ntfy.MIN_DELAY" title="notices.channels.ntfy.MIN_DELAY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_DELAY</span></code></a></p></td>
 <td><p>ntfy refuses a delay shorter than this; anything closer is sent now.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.ntfy.BASE_FEATURES" title="notices.channels.ntfy.BASE_FEATURES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BASE_FEATURES</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.BASE_FEATURES" title="notices.channels.ntfy.BASE_FEATURES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BASE_FEATURES</span></code></a></p></td>
 <td><p>The features always declared; <code class="docutils literal notranslate"><span class="pre">reliable_retract</span></code> is added by the setting.</p></td>
 </tr>
 </tbody>
@@ -326,7 +329,10 @@ anything further and sends it from <code class="docutils literal notranslate"><s
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.sequence_id" title="notices.channels.ntfy.sequence_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sequence_id</span></code></a>(notice_id)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.ntfy_server" title="notices.channels.ntfy.ntfy_server"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ntfy_server</span></code></a>([server])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">server</span></code> as given, else <code class="docutils literal notranslate"><span class="pre">$NTFY_URL</span></code>, else <code class="docutils literal notranslate"><span class="pre">https://ntfy.sh</span></code>; no trailing slash.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.ntfy.sequence_id" title="notices.channels.ntfy.sequence_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sequence_id</span></code></a>(notice_id)</p></td>
 <td><p>An ntfy-safe sequence id for a notice id: a hash, so the id never shows on the relay.</p></td>
 </tr>
 </tbody>
@@ -356,7 +362,7 @@ anything further and sends it from <code class="docutils literal notranslate"><s
 
 <dl class="py class">
 <dt class="sig sig-object py" id="notices.channels.ntfy.NtfyChannel">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.channels.ntfy.</span></span><span class="sig-name descname"><span class="pre">NtfyChannel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">topic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'env:NTFY_TOPIC'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">server</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'https://ntfy.sh'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exposure</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'public'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reliable_retract</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opener</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">settings</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/ntfy.html#NtfyChannel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.ntfy.NtfyChannel" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.channels.ntfy.</span></span><span class="sig-name descname"><span class="pre">NtfyChannel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">topic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'env:NTFY_TOPIC'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">server</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exposure</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'public'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reliable_retract</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opener</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">settings</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/ntfy.html#NtfyChannel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.ntfy.NtfyChannel" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="notices.channels.base.html#notices.channels.base.Channel" title="notices.channels.base.Channel"><code class="xref py py-class docutils literal notranslate"><span class="pre">Channel</span></code></a></p>
 <p>Publish notices to an ntfy topic; see the module docstring for settings and limits.</p>
 <dl class="field-list simple">
@@ -417,6 +423,31 @@ anything further and sends it from <code class="docutils literal notranslate"><s
 <dt class="sig sig-object py" id="notices.channels.ntfy.SCHEDULE_HORIZON">
 <span class="sig-prename descclassname"><span class="pre">notices.channels.ntfy.</span></span><span class="sig-name descname"><span class="pre">SCHEDULE_HORIZON</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">datetime.timedelta(days=2,</span> <span class="pre">seconds=86100)</span></span><a class="headerlink" href="#notices.channels.ntfy.SCHEDULE_HORIZON" title="Link to this definition">¶</a></dt>
 <dd><p>ntfy.sh’s server-side maximum delay is 3 days; stay a little inside it.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.channels.ntfy.SERVER_ENV">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.ntfy.</span></span><span class="sig-name descname"><span class="pre">SERVER_ENV</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'NTFY_URL'</span></span><a class="headerlink" href="#notices.channels.ntfy.SERVER_ENV" title="Link to this definition">¶</a></dt>
+<dd><p>The environment variable that names the ntfy server where settings name none.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="notices.channels.ntfy.ntfy_server">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.ntfy.</span></span><span class="sig-name descname"><span class="pre">ntfy_server</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">server</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/ntfy.html#ntfy_server"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.ntfy.ntfy_server" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">server</span></code> as given, else <code class="docutils literal notranslate"><span class="pre">$NTFY_URL</span></code>, else <code class="docutils literal notranslate"><span class="pre">https://ntfy.sh</span></code>; no trailing slash.</p>
+<p>The one place that decides which server a channel and the reply inbox talk to. Which
+server is <em>private</em> is not decided here: <code class="docutils literal notranslate"><span class="pre">exposure</span></code> stays <code class="docutils literal notranslate"><span class="pre">public</span></code> (the facade
+redacts) until the settings say <code class="docutils literal notranslate"><span class="pre">private</span></code>, because guessing wrong reveals text.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">ntfy_server</span><span class="p">(</span><span class="s2">"https://ntfy.example/"</span><span class="p">)</span>
+<span class="go">'https://ntfy.example'</span>
+</pre></div>
+</div>
+<p>A setting wins over <code class="docutils literal notranslate"><span class="pre">$NTFY_URL</span></code>; a value without <code class="docutils literal notranslate"><span class="pre">http://</span></code> or <code class="docutils literal notranslate"><span class="pre">https://</span></code> is refused.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -502,6 +533,8 @@ anything further and sends it from <code class="docutils literal notranslate"><s
 </li>
 <li><a class="reference internal" href="#notices.channels.ntfy.PRIORITY"><code class="docutils literal notranslate"><span class="pre">PRIORITY</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.ntfy.SCHEDULE_HORIZON"><code class="docutils literal notranslate"><span class="pre">SCHEDULE_HORIZON</span></code></a></li>
+<li><a class="reference internal" href="#notices.channels.ntfy.SERVER_ENV"><code class="docutils literal notranslate"><span class="pre">SERVER_ENV</span></code></a></li>
+<li><a class="reference internal" href="#notices.channels.ntfy.ntfy_server"><code class="docutils literal notranslate"><span class="pre">ntfy_server()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.ntfy.sequence_id"><code class="docutils literal notranslate"><span class="pre">sequence_id()</span></code></a></li>
 </ul>
 </li>
@@ -514,7 +547,7 @@ anything further and sends it from <code class="docutils literal notranslate"><s
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0adb0642"></script>
+</div><script src="../_static/documentation_options.js?v=a39b7224"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

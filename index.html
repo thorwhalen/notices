@@ -398,7 +398,7 @@ notices<span class="w"> </span>send<span class="w"> </span><span class="s2">"Ket
 </section>
 <section id="settings">
 <h2>Settings<a class="headerlink" href="#settings" title="Link to this heading">¶</a></h2>
-<p>One TOML file, <code class="docutils literal notranslate"><span class="pre">~/.local/share/notices/config.toml</span></code> (or <code class="docutils literal notranslate"><span class="pre">$NOTICES_HOME/config.toml</span></code>). Every part is optional.</p>
+<p>One TOML file, <code class="docutils literal notranslate"><span class="pre">~/.local/share/notices/config.toml</span></code> (or <code class="docutils literal notranslate"><span class="pre">$NOTICES_HOME/config.toml</span></code>). Every part is optional. Where a missing file must mean something is wrong (a folder on a mount that is not there yet), set <code class="docutils literal notranslate"><span class="pre">NOTICES_REQUIRE_SETTINGS=1</span></code> and a missing file is an error. An empty or <code class="docutils literal notranslate"><span class="pre">/</span></code> <code class="docutils literal notranslate"><span class="pre">$HOME</span></code> is refused rather than turned into <code class="docutils literal notranslate"><span class="pre">/.local/share/notices</span></code>. Where a ntfy channel or the reply inbox names no <code class="docutils literal notranslate"><span class="pre">server</span></code>, <code class="docutils literal notranslate"><span class="pre">$NTFY_URL</span></code> is used, then <code class="docutils literal notranslate"><span class="pre">https://ntfy.sh</span></code>; the server’s <code class="docutils literal notranslate"><span class="pre">exposure</span></code> stays <code class="docutils literal notranslate"><span class="pre">public</span></code> (the text is redacted) until the settings say <code class="docutils literal notranslate"><span class="pre">private</span></code>.</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="n">default</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"phone"</span><span class="p">]</span>
 
 <span class="k">[channels.phone]</span>
@@ -478,7 +478,7 @@ notices<span class="w"> </span>digest<span class="w"> </span>NAME<span class="w"
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-10 15:54 UTC from <a href="https://github.com/thorwhalen/notices/commit/8fd5099a33f70174cb842576df1fb325ed3a2945">8fd5099</a> (main) · notices 0.0.16 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-14 03:52 UTC from <a href="https://github.com/thorwhalen/notices/commit/f10f81b7b994de38b779faba912beed310cb0514">f10f81b</a> (main) · notices 0.0.17 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -538,7 +538,7 @@ notices<span class="w"> </span>digest<span class="w"> </span>NAME<span class="w"
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=0adb0642"></script>
+</div><script src="_static/documentation_options.js?v=a39b7224"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
