@@ -26,12 +26,11 @@ import urllib.parse
 from typing import Any, Callable
 
 from notices.channels.base import http
-from notices.channels.ntfy import ntfy_server
+from notices.channels.ntfy import DFLT_SERVER, ntfy_server  # noqa: F401
 from notices.model import Event
 from notices.secrets import resolve
 
 MARK = "notices"
-DFLT_SERVER = "https://ntfy.sh"
 
 
 def encode(kind: str, ref: str, value: str | None = None) -> str:

@@ -46,14 +46,22 @@ def _keychain(service: str, account: str | None) -> str | None:
     return (out.stdout.strip() or None) if out.returncode == 0 else None
 
 
-def _first_line(written: str) -> str | None:
-    """The first non-empty line of the file ``written`` names, or ``None``.
+#: A secret file is one short line; this many bytes are read, never a whole stream.
+_MAX_SECRET_BYTES = 4096
 
-    An unreadable file (permissions, a directory, bad bytes) is "nothing found", and the
-    error says so without the path it expanded to.
+
+def _first_line(written: str) -> str | None:
+    """The first line of the regular file ``written`` names (stripped), or ``None`` when it
+    is missing, unreadable, not a regular file, empty or its first line is blank.
+
+    The error that follows says "nothing found" without the path it expanded to.
     """
     try:
-        text = Path(written).expanduser().read_text()
+        path = Path(written).expanduser()
+        if not path.is_file():  # a folder, a FIFO or /dev/zero is never read
+            return None
+        with path.open(encoding="utf-8", errors="replace") as f:
+            text = f.read(_MAX_SECRET_BYTES)
     except (OSError, ValueError, RuntimeError):  # RuntimeError: ``~nosuchuser``
         return None
     lines = text.splitlines()

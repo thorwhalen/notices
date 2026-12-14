@@ -24,7 +24,20 @@ from notices.testing import FakeHttp, ForbiddenInTest, no_network
 def test_an_empty_home_is_refused_not_turned_into_a_root_folder(monkeypatch):
     monkeypatch.delenv("NOTICES_HOME")
     monkeypatch.setenv("HOME", "")
-    with pytest.raises(ValueError, match="HOME is empty"):
+    with pytest.raises(ValueError, match="HOME is ''"):
+        data_dir()
+
+
+def test_an_unset_home_falls_through_to_the_passwd_entry(monkeypatch):
+    monkeypatch.delenv("NOTICES_HOME")
+    monkeypatch.delenv("HOME", raising=False)
+    assert data_dir().name == "notices"  # no error: expanduser knows the account
+
+
+def test_a_home_of_the_filesystem_root_is_refused(monkeypatch):
+    monkeypatch.delenv("NOTICES_HOME")
+    monkeypatch.setenv("HOME", "/")
+    with pytest.raises(ValueError, match="HOME is '/'"):
         data_dir()
 
 
@@ -57,9 +70,13 @@ def test_a_present_settings_file_satisfies_the_requirement(monkeypatch, tmp_path
     assert load()["default"] == ["ntfy"]
 
 
-def test_an_explicit_settings_source_is_not_subject_to_the_requirement(monkeypatch):
+def test_the_requirement_covers_an_explicit_path_but_not_a_mapping(
+    monkeypatch, tmp_path
+):
     monkeypatch.setenv("NOTICES_REQUIRE_SETTINGS", "1")
     assert load({"default": []})["default"] == []
+    with pytest.raises(ConfigError):
+        load(tmp_path / "nope.toml")
 
 
 # --- exposure fails closed ------------------------------------------------------------
@@ -78,15 +95,8 @@ def test_a_misspelt_exposure_in_settings_sends_nothing():
         "channels": {"p": {"plugin": "ntfy", "topic": "x", "exposure": "Public"}}
     }
     notifier = Notifier(settings)
-    with no_network():  # a channel that got built would have to reach the network
-        try:
-            receipts = notifier.send(
-                Notice(id="a", title="secret title"), channels=["p"]
-            )
-        except ValueError as error:
-            assert "exposure" in str(error)
-        else:
-            assert receipts and not any(r.ok for r in receipts)
+    with no_network(), pytest.raises(ValueError, match="exposure must be one of"):
+        notifier.send(Notice(id="a", title="secret title"), channels=["p"])
 
 
 # --- a topic file that cannot be read -------------------------------------------------
@@ -124,6 +134,13 @@ def test_a_topic_file_that_is_a_folder_or_empty_is_a_missing_secret(tmp_path):
             resolve(f"file:{tmp_path / name}")
 
 
+def test_a_topic_that_is_a_fifo_is_not_read(tmp_path):
+    fifo = tmp_path / "pipe"
+    os.mkfifo(fifo)  # opening it for reading would block
+    with pytest.raises(MissingSecret):
+        resolve(f"file:{fifo}")
+
+
 def test_a_readable_topic_file_still_resolves(tmp_path):
     (tmp_path / "t").write_text("\n  my-topic  \nsecond\n")
     # the first line is empty: nothing found, as before
@@ -156,6 +173,16 @@ def test_a_channel_and_the_inbox_without_a_server_use_the_variable(monkeypatch):
     assert NtfyChannel("t", topic="x", server="https://own").settings["server"] == (
         "https://own"
     )
+
+
+@pytest.mark.parametrize("value", ["ntfy.example", "ftp://x", "  "])
+def test_an_ntfy_server_without_a_web_scheme_is_refused(monkeypatch, value):
+    monkeypatch.setenv("NTFY_URL", value)
+    if value.strip():
+        with pytest.raises(ValueError, match="scheme"):
+            ntfy_server()
+    else:
+        assert ntfy_server() == "https://ntfy.sh"  # blank: as if unset
 
 
 def test_the_variable_does_not_make_a_server_private(monkeypatch):
@@ -191,6 +218,43 @@ def test_no_network_forbids_it_with_an_error_no_except_exception_catches(call):
         except ForbiddenInTest:
             return
     pytest.fail("the guard did not fire")
+
+
+def test_datagrams_and_lookups_are_guarded_too():
+    with no_network():
+        with pytest.raises(ForbiddenInTest):
+            socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(
+                b"x", ("203.0.113.1", 9)
+            )
+        with pytest.raises(ForbiddenInTest):
+            socket.getaddrinfo("ntfy.sh", 443)
+        with pytest.raises(ForbiddenInTest):
+            os.execv("/usr/bin/true", ["true"])
+        with pytest.raises(ForbiddenInTest):
+            os.fork()
+        assert socket.getaddrinfo("localhost", 80)  # loopback names still resolve
+
+
+def test_other_loopback_addresses_and_unix_sockets_stay_allowed():
+    import tempfile
+
+    folder = tempfile.mkdtemp(
+        prefix="nt"
+    )  # short: AF_UNIX paths are limited to ~100 bytes
+    path = os.path.join(folder, "s")
+    server = socket.socket(socket.AF_UNIX)
+    server.bind(path)
+    server.listen(1)
+    with no_network():
+        client = socket.socket(socket.AF_UNIX)
+        client.connect(path)
+        client.close()
+        udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        udp.sendto(b"x", ("127.0.0.2", 9))
+        udp.close()
+    server.close()
+    os.unlink(path)
+    os.rmdir(folder)
 
 
 def test_loopback_is_still_allowed_and_the_guard_is_lifted_afterwards():

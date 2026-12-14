@@ -68,10 +68,20 @@ def ntfy_server(server: str | None = None) -> str:
 
     >>> ntfy_server("https://ntfy.example/")
     'https://ntfy.example'
+
+    A setting wins over ``$NTFY_URL``; a value without ``http://`` or ``https://`` is refused.
     """
     import os
 
-    return str(server or os.environ.get(SERVER_ENV) or DFLT_SERVER).rstrip("/")
+    chosen = str(
+        server or os.environ.get(SERVER_ENV, "").strip() or DFLT_SERVER
+    ).strip()
+    if not chosen.lower().startswith(("http://", "https://")):
+        raise ValueError(
+            f"the ntfy server {chosen!r} needs a scheme (https://...); "
+            f"set the channel's server or ${SERVER_ENV}"
+        )
+    return chosen.rstrip("/")
 
 
 def sequence_id(notice_id: str) -> str:

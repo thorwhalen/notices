@@ -54,10 +54,12 @@ def data_dir() -> Path:
             return Path(home).expanduser()
         except RuntimeError as e:  # ``~nosuchuser``: no passwd entry
             raise ValueError(f"NOTICES_HOME={home!r}: {e}") from e
-    if not os.environ.get("HOME", "").strip() and os.name == "posix":
+    home_var = os.environ.get("HOME")  # unset is fine: expanduser asks the passwd file
+    if home_var is not None and home_var.strip() in ("", "/") and os.name == "posix":
         raise ValueError(
-            "HOME is empty, so the default settings folder (~/.local/share/notices) "
-            "would be /.local/share/notices: set HOME or NOTICES_HOME"
+            f"HOME is {home_var!r}, so the default settings folder "
+            "(~/.local/share/notices) would be /.local/share/notices: set HOME or "
+            "NOTICES_HOME"
         )
     try:
         return Path("~/.local/share/notices").expanduser()

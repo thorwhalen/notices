@@ -83,7 +83,7 @@ def load(source: str | Path | Mapping[str, Any] | None = None) -> dict[str, Any]
     """Settings as a plain dict with every section present."""
     if source is None or isinstance(source, (str, Path)):
         path = Path(source) if source else config_path()
-        if not path.is_file() and not source and _require_settings():
+        if not path.is_file() and _require_settings():
             raise ConfigError(
                 f"no settings file at {path} ({REQUIRE_SETTINGS_ENV} is set: an "
                 "unmounted or empty settings folder is an error, not 'no settings')"

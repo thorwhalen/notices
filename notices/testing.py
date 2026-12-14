@@ -40,25 +40,43 @@ class ForbiddenInTest(BaseException):
     """
 
 
-_LOOPBACK = ("127.0.0.1", "::1", "localhost")
+def _is_local(address) -> bool:
+    """A loopback address or name, or a unix-socket path (nothing leaves the machine)."""
+    import ipaddress
+
+    host = address[0] if isinstance(address, tuple) and address else address
+    if isinstance(host, (bytes, bytearray)):
+        host = bytes(host).decode(errors="replace")
+    if not isinstance(host, str) or host in ("", "localhost"):
+        return True  # no host given, or the loopback name
+    try:
+        return ipaddress.ip_address(host.split("%")[0]).is_loopback
+    except ValueError:
+        return host.startswith("/") or host.startswith("\0")  # AF_UNIX path
 
 
 @contextlib.contextmanager
 def no_network():
-    """Within this block, a non-loopback connection or any new process raises
-    :class:`ForbiddenInTest` (a ``BaseException``, so ``except Exception`` cannot swallow it).
+    """Within this block, a non-loopback connection, datagram or name lookup, and any new
+    process, raises :class:`ForbiddenInTest` (a ``BaseException``, so ``except Exception``
+    cannot swallow it).
 
     So a plugin test that forgot to fake its transport (``opener=``) or its helper command
     (``run=``) fails instead of pushing to a phone or creating a real reminder. Covered:
-    ``socket.connect`` and ``connect_ex``, ``subprocess`` (``run``, ``Popen`` and what
-    calls them), ``os.system``, ``os.posix_spawn``/``posix_spawnp`` and the asyncio
-    subprocess helpers.
+    ``socket.connect``/``connect_ex``/``sendto``/``sendmsg``, ``socket.getaddrinfo``,
+    ``subprocess`` (``run``, ``Popen`` and what calls them), ``os.system``, ``os.exec*``,
+    ``os.spawn*``, ``os.posix_spawn*``, ``os.fork``/``forkpty`` and the asyncio subprocess
+    helpers. Loopback addresses and unix sockets stay allowed.
+
+    A forbidden call interrupts the facade at that point: ``tick`` stops its pass and
+    ``send`` keeps the copies it had already made, which is fine for a test that expects it.
     """
     import asyncio
     import os
     import subprocess
 
     real_connect, real_connect_ex = socket.socket.connect, socket.socket.connect_ex
+    real_sendto, real_getaddrinfo = socket.socket.sendto, socket.getaddrinfo
 
     def forbid_process(*args, **kwargs):
         raise ForbiddenInTest(
@@ -68,32 +86,46 @@ def no_network():
     async def forbid_process_async(*args, **kwargs):
         forbid_process(*args, **kwargs)
 
-    def loopback(address) -> bool:
-        host = address[0] if isinstance(address, tuple) else address
-        return host in _LOOPBACK
-
-    def guarded(self, address):
-        if loopback(address):
-            return real_connect(self, address)
+    def forbid_address(address):
         raise ForbiddenInTest(f"a test tried to reach the network: {address!r}")
 
-    def guarded_ex(self, address):
-        if loopback(address):
-            return real_connect_ex(self, address)
-        raise ForbiddenInTest(f"a test tried to reach the network: {address!r}")
+    def guard(real):
+        def guarded(self, *args):
+            address = args[-1]
+            if _is_local(address):
+                return real(self, *args)
+            forbid_address(address)
 
+        return guarded
+
+    def guarded_sendmsg(self, buffers, ancdata=(), flags=0, address=None):
+        if address is not None and not _is_local(address):
+            forbid_address(address)
+        return real_sendmsg(self, buffers, ancdata, flags, address)
+
+    def guarded_getaddrinfo(host, *args, **kwargs):
+        if not _is_local(host):
+            forbid_address(host)
+        return real_getaddrinfo(host, *args, **kwargs)
+
+    real_sendmsg = getattr(socket.socket, "sendmsg", None)
     patches = [
-        mock.patch.object(socket.socket, "connect", guarded),
-        mock.patch.object(socket.socket, "connect_ex", guarded_ex),
+        mock.patch.object(socket.socket, "connect", guard(real_connect)),
+        mock.patch.object(socket.socket, "connect_ex", guard(real_connect_ex)),
+        mock.patch.object(socket.socket, "sendto", guard(real_sendto)),
+        mock.patch.object(socket, "getaddrinfo", guarded_getaddrinfo),
         mock.patch.object(subprocess, "run", forbid_process),
         mock.patch.object(subprocess, "Popen", forbid_process),
-        mock.patch.object(os, "system", forbid_process),
         mock.patch.object(asyncio, "create_subprocess_exec", forbid_process_async),
         mock.patch.object(asyncio, "create_subprocess_shell", forbid_process_async),
     ]
+    if real_sendmsg is not None:
+        patches.append(mock.patch.object(socket.socket, "sendmsg", guarded_sendmsg))
+    names = ("system", "fork", "forkpty", "posix_spawn", "posix_spawnp")
+    names += tuple(n for n in dir(os) if n.startswith(("exec", "spawn")))
     patches += [
         mock.patch.object(os, name, forbid_process)
-        for name in ("posix_spawn", "posix_spawnp")
+        for name in dict.fromkeys(names)
         if hasattr(os, name)
     ]
     with contextlib.ExitStack() as stack:
