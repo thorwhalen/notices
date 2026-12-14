@@ -6,7 +6,8 @@ there. They hold a reference that says where to find it:
 - ``env:NAME``: the environment variable ``NAME``;
 - ``keychain:SERVICE`` or ``keychain:SERVICE/ACCOUNT``: the macOS login Keychain
   (``security find-generic-password -s SERVICE [-a ACCOUNT] -w``);
-- ``file:PATH``: the first line of a file (``~`` expanded);
+- ``file:PATH``: the first line of a file (``~`` expanded; an error names the path as
+  written, never the expanded one);
 - anything else: the literal value.
 
 >>> resolve("plain-value")
@@ -45,6 +46,28 @@ def _keychain(service: str, account: str | None) -> str | None:
     return (out.stdout.strip() or None) if out.returncode == 0 else None
 
 
+#: A secret file is one short line; this many bytes are read, never a whole stream.
+_MAX_SECRET_BYTES = 4096
+
+
+def _first_line(written: str) -> str | None:
+    """The first line of the regular file ``written`` names (stripped), or ``None`` when it
+    is missing, unreadable, not a regular file, empty or its first line is blank.
+
+    The error that follows says "nothing found" without the path it expanded to.
+    """
+    try:
+        path = Path(written).expanduser()
+        if not path.is_file():  # a folder, a FIFO or /dev/zero is never read
+            return None
+        with path.open(encoding="utf-8", errors="replace") as f:
+            text = f.read(_MAX_SECRET_BYTES)
+    except (OSError, ValueError, RuntimeError):  # RuntimeError: ``~nosuchuser``
+        return None
+    lines = text.splitlines()
+    return (lines[0].strip() or None) if lines else None
+
+
 def resolve(
     ref: str | None, *, required: bool = True, what: str = "secret"
 ) -> str | None:
@@ -59,13 +82,10 @@ def resolve(
         value = _keychain(service, account or None)
         where = f"the macOS Keychain item {service!r}"
     elif ref.startswith("file:"):
-        path = Path(ref[5:]).expanduser()
-        value = (
-            path.read_text().splitlines()[0].strip() or None
-            if path.is_file() and path.read_text().strip()
-            else None
-        )
-        where = f"the file {path}"
+        # The reference as written (``file:~/...``) is what a message may show: the
+        # expanded absolute path names the account and lands in history and receipts.
+        written = ref[5:]
+        value, where = _first_line(written), f"the file {written}"
     else:
         return ref
     if value is None and required:

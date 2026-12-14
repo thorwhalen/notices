@@ -26,11 +26,11 @@ import urllib.parse
 from typing import Any, Callable
 
 from notices.channels.base import http
+from notices.channels.ntfy import DFLT_SERVER, ntfy_server  # noqa: F401
 from notices.model import Event
 from notices.secrets import resolve
 
 MARK = "notices"
-DFLT_SERVER = "https://ntfy.sh"
 
 
 def encode(kind: str, ref: str, value: str | None = None) -> str:
@@ -58,11 +58,15 @@ class NtfyInbox:
         self,
         topic: str,
         *,
-        server: str = DFLT_SERVER,
+        server: str | None = None,
         token: str | None = None,
         opener: Callable | None = None,
     ):
-        self._topic_ref, self.server, self._token_ref = topic, server.rstrip("/"), token
+        self._topic_ref, self.server, self._token_ref = (
+            topic,
+            ntfy_server(server),
+            token,
+        )
         self._opener = opener
 
     @property

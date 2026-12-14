@@ -43,6 +43,7 @@ mapping (``settings=``) instead of a file.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -57,6 +58,19 @@ DFLT_DEFAULT_ROUTE = ("ntfy",)
 SECTIONS = ("default", "channels", "routes", "tiers", "intervals", "inbox", "demote")
 
 
+#: Set to ``1`` where a missing settings file means something is wrong (an unmounted
+#: folder), not "use the defaults".
+REQUIRE_SETTINGS_ENV = "NOTICES_REQUIRE_SETTINGS"
+
+
+def _require_settings() -> bool:
+    return os.environ.get(REQUIRE_SETTINGS_ENV, "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+
+
 class ConfigError(ValueError):
     """A settings file or mapping that cannot be used; raised before anything is sent."""
 
@@ -69,6 +83,11 @@ def load(source: str | Path | Mapping[str, Any] | None = None) -> dict[str, Any]
     """Settings as a plain dict with every section present."""
     if source is None or isinstance(source, (str, Path)):
         path = Path(source) if source else config_path()
+        if not path.is_file() and _require_settings():
+            raise ConfigError(
+                f"no settings file at {path} ({REQUIRE_SETTINGS_ENV} is set: an "
+                "unmounted or empty settings folder is an error, not 'no settings')"
+            )
         raw = tomllib.loads(path.read_text()) if path.is_file() else {}
     else:
         raw = dict(source)

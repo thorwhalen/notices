@@ -42,8 +42,29 @@ DFLT_LOCK_TIMEOUT = 120.0
 
 
 def data_dir() -> Path:
-    """``$NOTICES_HOME`` or ``~/.local/share/notices``."""
-    return Path(os.environ.get("NOTICES_HOME") or "~/.local/share/notices").expanduser()
+    """``$NOTICES_HOME`` or ``~/.local/share/notices``.
+
+    Refuses what would silently become another folder: an empty or ``/`` ``$HOME`` (the default
+    would be ``/.local/share/notices``, which reads as "no settings") and a ``~user`` the
+    machine does not know. Both say what was wrong.
+    """
+    home = os.environ.get("NOTICES_HOME")
+    if home:
+        try:
+            return Path(home).expanduser()
+        except RuntimeError as e:  # ``~nosuchuser``: no passwd entry
+            raise ValueError(f"NOTICES_HOME={home!r}: {e}") from e
+    home_var = os.environ.get("HOME")  # unset is fine: expanduser asks the passwd file
+    if home_var is not None and home_var.strip() in ("", "/") and os.name == "posix":
+        raise ValueError(
+            f"HOME is {home_var!r}, so the default settings folder "
+            "(~/.local/share/notices) would be /.local/share/notices: set HOME or "
+            "NOTICES_HOME"
+        )
+    try:
+        return Path("~/.local/share/notices").expanduser()
+    except RuntimeError as e:
+        raise ValueError(f"cannot find the home folder for the settings: {e}") from e
 
 
 class JsonFiles(MutableMapping):
