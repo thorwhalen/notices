@@ -10,7 +10,7 @@ Settings (all keyword arguments, all optional):
 - ``topic``: a secret reference (see :mod:`notices.secrets`), default ``env:NTFY_TOPIC``.
   A topic on a public server is a shared secret: anyone who knows it can read it. It is
   resolved when sending, never when constructing.
-- ``server``: default ``https://ntfy.sh``.
+- ``server``: default ``$NTFY_URL``, else ``https://ntfy.sh``.
 - ``token``: a secret reference for an access token, sent as a Bearer token.
 - ``exposure``: ``public`` (default: the facade redacts unless ``Notice.reveal``) or
   ``private`` for a self-hosted server only you can read.
@@ -43,6 +43,8 @@ from notices.secrets import MissingSecret, resolve
 
 DFLT_TOPIC_REF = "env:NTFY_TOPIC"
 DFLT_SERVER = "https://ntfy.sh"
+#: The environment variable that names the ntfy server where settings name none.
+SERVER_ENV = "NTFY_URL"
 DFLT_EXPOSURE = "public"
 #: ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.
 SCHEDULE_HORIZON = timedelta(days=3) - timedelta(minutes=5)
@@ -55,6 +57,21 @@ _HASH_LEN = 20
 MIN_DELAY = timedelta(seconds=10)
 #: The features always declared; ``reliable_retract`` is added by the setting.
 BASE_FEATURES = ("schedule", "update", "retract", "actions", "urgency")
+
+
+def ntfy_server(server: str | None = None) -> str:
+    """``server`` as given, else ``$NTFY_URL``, else ``https://ntfy.sh``; no trailing slash.
+
+    The one place that decides which server a channel and the reply inbox talk to. Which
+    server is *private* is not decided here: ``exposure`` stays ``public`` (the facade
+    redacts) until the settings say ``private``, because guessing wrong reveals text.
+
+    >>> ntfy_server("https://ntfy.example/")
+    'https://ntfy.example'
+    """
+    import os
+
+    return str(server or os.environ.get(SERVER_ENV) or DFLT_SERVER).rstrip("/")
 
 
 def sequence_id(notice_id: str) -> str:
@@ -92,7 +109,7 @@ class NtfyChannel(Channel):
         name: str | None = None,
         *,
         topic: str = DFLT_TOPIC_REF,
-        server: str = DFLT_SERVER,
+        server: str | None = None,
         token: str | None = None,
         exposure: str = DFLT_EXPOSURE,
         reliable_retract: bool = False,
@@ -102,7 +119,7 @@ class NtfyChannel(Channel):
         super().__init__(
             name,
             topic=topic,
-            server=server,
+            server=ntfy_server(server),
             token=token,
             exposure=exposure,
             reliable_retract=reliable_retract,

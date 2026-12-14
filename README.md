@@ -47,7 +47,7 @@ A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger
 
 ## Settings
 
-One TOML file, `~/.local/share/notices/config.toml` (or `$NOTICES_HOME/config.toml`). Every part is optional.
+One TOML file, `~/.local/share/notices/config.toml` (or `$NOTICES_HOME/config.toml`). Every part is optional. Where a missing file must mean something is wrong (a folder on a mount that is not there yet), set `NOTICES_REQUIRE_SETTINGS=1` and a missing file is an error. An empty `$HOME` is refused rather than turned into `/.local/share/notices`. Where a ntfy channel or the reply inbox names no `server`, `$NTFY_URL` is used, then `https://ntfy.sh`; the server's `exposure` stays `public` (the text is redacted) until the settings say `private`.
 
 ```toml
 default = ["phone"]
