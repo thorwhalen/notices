@@ -901,3 +901,30 @@ def test_a_slow_channel_before_another_never_leaves_it_a_past_time():
                   channels={"slow": Slow("slow"), "rec": rec}, clock=clock)  # fmt: skip
     nf.send(Notice("a", "review", at=clock.t + timedelta(minutes=1)))
     assert rec.outbox[-1]["at"] is None  # sent now, not with a delay already past
+
+
+def test_redacted_text_and_url_make_the_public_copy_actionable():
+    """A hidden reminder's public copy can carry a hint and a link to a page behind sign-in."""
+    n = Notice.reminder(
+        "loop-1", "Call Dr Smith", description="about the scan", url="https://private/x",
+        redacted_title="Reminder: next", redacted_text="Tap to open it on your board (c5f66d)",
+        redacted_url="https://board.example/#needs?loop=loop-1",
+    )
+    r = n.redacted()
+    assert (r.title, r.description, r.url) == (
+        "Reminder: next", "Tap to open it on your board (c5f66d)",
+        "https://board.example/#needs?loop=loop-1",
+    )
+    assert "Smith" not in repr(r.to_dict()["title"]) + r.description + r.url
+    assert Notice.from_dict(n.to_dict()) == n  # round-trips
+    plain = Notice.reminder("loop-1", "Call Dr Smith", description="about the scan", url="https://private/x")
+    assert plain.fingerprint() == n.fingerprint()  # a private channel's copy did not change
+    assert plain.redacted().fingerprint() != r.fingerprint()  # the public copy did: an update
+    assert plain.redacted().url is None and plain.redacted().description == ""
+
+
+def test_send_takes_a_redacted_text_and_url():
+    from notices import tools
+
+    plan = tools.send("Disk full", id="x", redacted_text="hint", redacted_url="https://b/#x", dry_run=True)["plan"]
+    assert plan

@@ -7,10 +7,12 @@ openloops' settings file (``~/.config/openloops/config.json``)::
 
 or with ``OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery``. openloops then calls:
 
-- ``schedule(loop, at=, title=, text=)`` / ``now(loop, title=, text=)``: one
-  :meth:`Notice.reminder` with the loop id as notice id, so a re-send (a snooze, a repeat)
-  updates every copy in place. ``redacts = True`` tells openloops to hand over the real
-  title: notices withholds it on public relays unless ``loop.reveal``.
+- ``schedule(loop, at=, title=, text=, public=)`` / ``now(loop, title=, text=, public=)``:
+  one :meth:`Notice.reminder` with the loop id as notice id, so a re-send (a snooze, a
+  repeat) updates every copy in place. ``redacts = True`` tells openloops to hand over the
+  real title: notices withholds it on public relays unless ``loop.reveal``. ``public`` is
+  what openloops says a public relay may show instead (``title``, ``text``, ``url``: a hint
+  and a link to the loop behind sign-in), as the notice's ``redacted_*`` fields.
 - ``cancel(loop)``: :meth:`Notifier.retract`, ``reason="done"`` for a completed loop.
 - ``replies()`` / ``ack(keys)``: :meth:`Notifier.poll` with ``commit=False``, as plain
   ``{key, type, loop, value}`` mappings; openloops' remind tick applies them, then acks.
@@ -127,8 +129,16 @@ class OpenloopsDelivery:
         return self._nf
 
     @staticmethod
-    def _notice(loop: Any, *, at: datetime | None, title: str, text: str) -> Notice:
+    def _notice(
+        loop: Any,
+        *,
+        at: datetime | None,
+        title: str,
+        text: str,
+        public: Mapping[str, Any] | None = None,
+    ) -> Notice:
         source = getattr(loop, "source", None) or {}
+        public = public or {}
         return Notice.reminder(
             id=loop.id,
             title=title,
@@ -140,19 +150,35 @@ class OpenloopsDelivery:
             tags=tuple(getattr(loop, "contexts", ()) or ()),
             reveal=bool(getattr(loop, "reveal", False)),
             url=source.get("url") if isinstance(source, Mapping) else None,
+            redacted_title=public.get("title") or None,
+            redacted_text=public.get("text") or None,
+            redacted_url=public.get("url") or None,
         )
 
-    def schedule(self, loop: Any, *, at: datetime, title: str, text: str) -> None:
+    def schedule(
+        self,
+        loop: Any,
+        *,
+        at: datetime,
+        title: str,
+        text: str,
+        public: Mapping[str, Any] | None = None,
+    ) -> None:
         self._withdraw_legacy(loop)
-        _failed(
-            loop.id, self.nf.send(self._notice(loop, at=at, title=title, text=text))
-        )
+        notice = self._notice(loop, at=at, title=title, text=text, public=public)
+        _failed(loop.id, self.nf.send(notice))
 
-    def now(self, loop: Any, *, title: str, text: str) -> None:
+    def now(
+        self,
+        loop: Any,
+        *,
+        title: str,
+        text: str,
+        public: Mapping[str, Any] | None = None,
+    ) -> None:
         self._withdraw_legacy(loop)
-        _failed(
-            loop.id, self.nf.send(self._notice(loop, at=None, title=title, text=text))
-        )
+        notice = self._notice(loop, at=None, title=title, text=text, public=public)
+        _failed(loop.id, self.nf.send(notice))
 
     def cancel(self, loop: Any) -> None:
         reason = "done" if getattr(loop, "state", "") == "completed" else "cancel"

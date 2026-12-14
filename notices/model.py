@@ -173,8 +173,10 @@ class Notice:
     ``kind``, ``project`` and ``tags`` are what routing rules match on. ``reveal=False``
     keeps the title and text off public relays (only a neutral title goes out: see :meth:`redacted`).
     ``native`` carries per-channel parameters by plugin name, passed through untranslated.
-    ``redacted_title`` is the title a public relay shows instead (see :meth:`redacted`); it is
-    published as it is, so it must reveal nothing.
+    ``redacted_title`` is the title a public relay shows instead (see :meth:`redacted`);
+    ``redacted_text`` its text, and ``redacted_url`` the link a tap on it opens (a page
+    behind sign-in, so the copy stays actionable). All three are published as they are, so
+    they must reveal nothing.
     """
 
     id: str
@@ -193,6 +195,8 @@ class Notice:
     native: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     meta: Mapping[str, Any] = field(default_factory=dict)
     redacted_title: str | None = None
+    redacted_text: str | None = None
+    redacted_url: str | None = None
 
     def __post_init__(self):
         if not self.id or not str(self.id).strip():
@@ -220,6 +224,8 @@ class Notice:
 
         Title, text, link, tags, kind, project, ``view`` actions and ``meta`` are removed;
         the urgency and the Done / Snooze actions stay (their links are opaque tokens).
+        ``redacted_text`` and ``redacted_url``, when the caller set them, become the copy's
+        text and link: a hint and a page behind sign-in, so the copy can still be acted on.
 
         The title is ``redacted_title`` when the caller set one (it is published as it is);
         else "A reminder is due" for a notice with reply actions; else the neutral "Update",
@@ -232,6 +238,10 @@ class Notice:
         'Alert'
         >>> Notice.reminder("a", "Call Dr Smith").redacted().title
         'A reminder is due'
+        >>> hinted = Notice.reminder("a", "Call Dr Smith", redacted_text="Tap to open it (a1)",
+        ...                          redacted_url="https://example.com/board#a", url="tel:1")
+        >>> hinted.redacted().description, hinted.redacted().url
+        ('Tap to open it (a1)', 'https://example.com/board#a')
         """
         replies = tuple(
             replace(a, label=_default_label(a))
@@ -244,8 +254,8 @@ class Notice:
         return replace(
             self,
             title=title,
-            description="",
-            url=None,
+            description=self.redacted_text or "",
+            url=self.redacted_url or None,
             tags=(),
             kind=None,
             project=None,
