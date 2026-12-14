@@ -44,7 +44,7 @@ DFLT_LOCK_TIMEOUT = 120.0
 def data_dir() -> Path:
     """``$NOTICES_HOME`` or ``~/.local/share/notices``.
 
-    Refuses what would silently become another folder: an empty ``$HOME`` (the default
+    Refuses what would silently become another folder: an empty or ``/`` ``$HOME`` (the default
     would be ``/.local/share/notices``, which reads as "no settings") and a ``~user`` the
     machine does not know. Both say what was wrong.
     """

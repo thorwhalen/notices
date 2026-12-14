@@ -73,12 +73,15 @@ def ntfy_server(server: str | None = None) -> str:
     """
     import os
 
-    chosen = str(
-        server or os.environ.get(SERVER_ENV, "").strip() or DFLT_SERVER
-    ).strip()
-    if not chosen.lower().startswith(("http://", "https://")):
+    chosen = (
+        str(server or "").strip()
+        or os.environ.get(SERVER_ENV, "").strip()
+        or DFLT_SERVER
+    )
+    scheme, _, rest = chosen.partition("://")
+    if scheme.lower() not in ("http", "https") or not rest.strip("/"):
         raise ValueError(
-            f"the ntfy server {chosen!r} needs a scheme (https://...); "
+            f"the ntfy server {chosen!r} needs a scheme and a host (https://...); "
             f"set the channel's server or ${SERVER_ENV}"
         )
     return chosen.rstrip("/")

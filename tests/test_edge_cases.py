@@ -175,11 +175,11 @@ def test_a_channel_and_the_inbox_without_a_server_use_the_variable(monkeypatch):
     )
 
 
-@pytest.mark.parametrize("value", ["ntfy.example", "ftp://x", "  "])
+@pytest.mark.parametrize("value", ["ntfy.example", "ftp://x", "https://", "  "])
 def test_an_ntfy_server_without_a_web_scheme_is_refused(monkeypatch, value):
     monkeypatch.setenv("NTFY_URL", value)
     if value.strip():
-        with pytest.raises(ValueError, match="scheme"):
+        with pytest.raises(ValueError, match="scheme and a host"):
             ntfy_server()
     else:
         assert ntfy_server() == "https://ntfy.sh"  # blank: as if unset

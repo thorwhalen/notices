@@ -47,6 +47,8 @@ def _is_local(address) -> bool:
     host = address[0] if isinstance(address, tuple) and address else address
     if isinstance(host, (bytes, bytearray)):
         host = bytes(host).decode(errors="replace")
+    if isinstance(host, str):
+        host = host.lower().rstrip(".") if not host.startswith("/") else host
     if not isinstance(host, str) or host in ("", "localhost"):
         return True  # no host given, or the loopback name
     try:
@@ -63,7 +65,7 @@ def no_network():
 
     So a plugin test that forgot to fake its transport (``opener=``) or its helper command
     (``run=``) fails instead of pushing to a phone or creating a real reminder. Covered:
-    ``socket.connect``/``connect_ex``/``sendto``/``sendmsg``, ``socket.getaddrinfo``,
+    ``socket.connect``/``connect_ex``/``sendto``/``sendmsg``, ``socket.getaddrinfo`` (``gethostbyname`` and ``getnameinfo`` are not guarded),
     ``subprocess`` (``run``, ``Popen`` and what calls them), ``os.system``, ``os.exec*``,
     ``os.spawn*``, ``os.posix_spawn*``, ``os.fork``/``forkpty`` and the asyncio subprocess
     helpers. Loopback addresses and unix sockets stay allowed.
