@@ -27,7 +27,7 @@ the person on another channel, is not mentioned.
 
 What the summary notice is called and filed under (so routes and tiers can see it).
 
-### *class* notices.channels.digest.DigestChannel(name=None, , store=None, path=None, \*\*settings)
+### *class* notices.channels.digest.DigestChannel(name=None, `*`, store=None, path=None, \*\*settings)
 
 Bases: [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
 
@@ -44,7 +44,7 @@ What is waiting, oldest first.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]]
 
-#### retract(receipt, , reason='done')
+#### retract(receipt, `*`, reason='done')
 
 Withdraw the copy from the person’s attention (`reason`: done, cancel, replaced).
 
@@ -65,7 +65,7 @@ Change the copy `receipt` points at to say `notice`.
 * **Return type:**
   [`Receipt`](notices.model.html.md#notices.model.Receipt)
 
-### notices.channels.digest.send_digest(notifier, to, , channel='digest')
+### notices.channels.digest.send_digest(notifier, to, `*`, channel='digest')
 
 Send what `channel` collected as one notice on `to`; `[]` when nothing waits.
 

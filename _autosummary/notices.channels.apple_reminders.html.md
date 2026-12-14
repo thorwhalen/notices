@@ -52,7 +52,7 @@ What the person did to these copies, as events (only with `readback`).
 * **Return type:**
   [`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`Event`](notices.model.html.md#notices.model.Event)]
 
-#### retract(receipt, , reason='done')
+#### retract(receipt, `*`, reason='done')
 
 Withdraw the copy from the person’s attention (`reason`: done, cancel, replaced).
 
@@ -91,7 +91,7 @@ Description, then the url, then the final `notices:<id>` line.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### notices.channels.apple_reminders.events_from_poll(output, receipts, , source)
+### notices.channels.apple_reminders.events_from_poll(output, receipts, `*`, source)
 
 Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).
 

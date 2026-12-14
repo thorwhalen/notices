@@ -274,10 +274,12 @@
 
 <span class="sd">or with ``OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery``. openloops then calls:</span>
 
-<span class="sd">- ``schedule(loop, at=, title=, text=)`` / ``now(loop, title=, text=)``: one</span>
-<span class="sd">  :meth:`Notice.reminder` with the loop id as notice id, so a re-send (a snooze, a repeat)</span>
-<span class="sd">  updates every copy in place. ``redacts = True`` tells openloops to hand over the real</span>
-<span class="sd">  title: notices withholds it on public relays unless ``loop.reveal``.</span>
+<span class="sd">- ``schedule(loop, at=, title=, text=, public=)`` / ``now(loop, title=, text=, public=)``:</span>
+<span class="sd">  one :meth:`Notice.reminder` with the loop id as notice id, so a re-send (a snooze, a</span>
+<span class="sd">  repeat) updates every copy in place. ``redacts = True`` tells openloops to hand over the</span>
+<span class="sd">  real title: notices withholds it on public relays unless ``loop.reveal``. ``public`` is</span>
+<span class="sd">  what openloops says a public relay may show instead (``title``, ``text``, ``url``: a hint</span>
+<span class="sd">  and a link to the loop behind sign-in), as the notice's ``redacted_*`` fields.</span>
 <span class="sd">- ``cancel(loop)``: :meth:`Notifier.retract`, ``reason="done"`` for a completed loop.</span>
 <span class="sd">- ``replies()`` / ``ack(keys)``: :meth:`Notifier.poll` with ``commit=False``, as plain</span>
 <span class="sd">  ``{key, type, loop, value}`` mappings; openloops' remind tick applies them, then acks.</span>
@@ -396,8 +398,16 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nf</span>
 
     <span class="nd">@staticmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_notice</span><span class="p">(</span><span class="n">loop</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">at</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Notice</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_notice</span><span class="p">(</span>
+        <span class="n">loop</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">at</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">public</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Notice</span><span class="p">:</span>
         <span class="n">source</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="s2">"source"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">public</span> <span class="o">=</span> <span class="n">public</span> <span class="ow">or</span> <span class="p">{}</span>
         <span class="k">return</span> <span class="n">Notice</span><span class="o">.</span><span class="n">reminder</span><span class="p">(</span>
             <span class="nb">id</span><span class="o">=</span><span class="n">loop</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
             <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
@@ -409,19 +419,35 @@
             <span class="n">tags</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="s2">"contexts"</span><span class="p">,</span> <span class="p">())</span> <span class="ow">or</span> <span class="p">()),</span>
             <span class="n">reveal</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="s2">"reveal"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)),</span>
             <span class="n">url</span><span class="o">=</span><span class="n">source</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">redacted_title</span><span class="o">=</span><span class="n">public</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">redacted_text</span><span class="o">=</span><span class="n">public</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">redacted_url</span><span class="o">=</span><span class="n">public</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
         <span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">schedule</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loop</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">at</span><span class="p">:</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">schedule</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">loop</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">at</span><span class="p">:</span> <span class="n">datetime</span><span class="p">,</span>
+        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">public</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_withdraw_legacy</span><span class="p">(</span><span class="n">loop</span><span class="p">)</span>
-        <span class="n">_failed</span><span class="p">(</span>
-            <span class="n">loop</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nf</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_notice</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">))</span>
-        <span class="p">)</span>
+        <span class="n">notice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_notice</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">public</span><span class="o">=</span><span class="n">public</span><span class="p">)</span>
+        <span class="n">_failed</span><span class="p">(</span><span class="n">loop</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nf</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">))</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loop</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">loop</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">public</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_withdraw_legacy</span><span class="p">(</span><span class="n">loop</span><span class="p">)</span>
-        <span class="n">_failed</span><span class="p">(</span>
-            <span class="n">loop</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nf</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_notice</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">))</span>
-        <span class="p">)</span>
+        <span class="n">notice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_notice</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">public</span><span class="o">=</span><span class="n">public</span><span class="p">)</span>
+        <span class="n">_failed</span><span class="p">(</span><span class="n">loop</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nf</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">cancel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loop</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">reason</span> <span class="o">=</span> <span class="s2">"done"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"completed"</span> <span class="k">else</span> <span class="s2">"cancel"</span>
@@ -490,7 +516,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a39b7224"></script>
+</div><script src="../../_static/documentation_options.js?v=01ec8363"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

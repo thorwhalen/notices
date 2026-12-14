@@ -84,14 +84,14 @@ The channel called `name`, made from its settings on first use.
 * **Return type:**
   [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
 
-#### plan(notice, , channels=None)
+#### plan(notice, `*`, channels=None)
 
 What [`send()`](#notices.base.Notifier.send) would do, channel by channel, without doing it.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### poll(, commit=True)
+#### poll(`*`, commit=True)
 
 New events from the reply inbox and from channels that can be read back.
 
@@ -103,7 +103,7 @@ it again. Under a test run, real inboxes and channels are not read.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Event`](notices.model.html.md#notices.model.Event)]
 
-#### retract(notice_id, , reason='done', channels=None)
+#### retract(notice_id, `*`, reason='done', channels=None)
 
 Withdraw every live copy of a notice (or only those on `channels`).
 
@@ -120,7 +120,7 @@ first copy arrived (so re-sending it unchanged never reaches new channels); else
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### send(notice, , channels=None, dry_run=False)
+#### send(notice, `*`, channels=None, dry_run=False)
 
 Make every routed (and every already-live) copy of `notice` say what it says.
 
@@ -143,7 +143,7 @@ A notice or channel that fails is reported in `errors`; the others go on.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)]
 
-#### tier(notice, , at=None)
+#### tier(notice, `*`, at=None)
 
 The tier `notice` is routed with (see [`notices.rules.tier_of()`](notices.rules.html.md#notices.rules.tier_of)), after
 any demotion of its sender ([`notices.demote`](notices.demote.html.md#module-notices.demote)).

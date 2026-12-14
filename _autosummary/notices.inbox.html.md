@@ -31,7 +31,7 @@ An inbox is any object with `link(ref, kind, value) -> url` and
 | [`NtfyInbox`](#notices.inbox.NtfyInbox)(topic, \*[, server, token, opener])   | An ntfy topic used as the reply inbox.   |
 |--------------------------------------------------------------------------------------------------|------------------------------------------|
 
-### *class* notices.inbox.NtfyInbox(topic, , server=None, token=None, opener=None)
+### *class* notices.inbox.NtfyInbox(topic, `*`, server=None, token=None, opener=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

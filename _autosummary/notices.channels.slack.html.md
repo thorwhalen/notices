@@ -48,7 +48,7 @@ Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### retract(receipt, , reason='done')
+#### retract(receipt, `*`, reason='done')
 
 Withdraw the copy from the person’s attention (`reason`: done, cancel, replaced).
 

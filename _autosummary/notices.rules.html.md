@@ -100,14 +100,14 @@ A rule or interval that cannot be read; raised before anything is sent.
 * **Type:**
   How much a notice may interrupt
 
-### notices.rules.asked_tier(notice, tiers=(), , intervals=None, now=None)
+### notices.rules.asked_tier(notice, tiers=(), `*`, intervals=None, now=None)
 
 The tier the rules (or the urgency) ask for, before asking whether one could act on it.
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### notices.rules.check_tier_rules(tiers=(), routes=(), , intervals=None)
+### notices.rules.check_tier_rules(tiers=(), routes=(), `*`, intervals=None)
 
 Raise [`RuleError`](#notices.rules.RuleError) for any tier rule, or route tier matcher, that cannot work.
 
@@ -123,14 +123,14 @@ Whether `when` falls inside a named interval, read on the interval’s `tz` cloc
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### notices.rules.matches(notice, match, , tier=None)
+### notices.rules.matches(notice, match, `*`, tier=None)
 
 Whether every matcher in `match` holds for `notice` (`tier`: its tier).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### notices.rules.route(notice, rules=(), , default=(), intervals=None, now=None, tiers=(), tier=None)
+### notices.rules.route(notice, rules=(), `*`, default=(), intervals=None, now=None, tiers=(), tier=None)
 
 The channel names for `notice`, in order, without duplicates.
 
@@ -139,7 +139,7 @@ The channel names for `notice`, in order, without duplicates.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### notices.rules.tier_of(notice, tiers=(), , intervals=None, now=None)
+### notices.rules.tier_of(notice, tiers=(), `*`, intervals=None, now=None)
 
 The notice’s tier: the first tier rule that matches, else by urgency.
 

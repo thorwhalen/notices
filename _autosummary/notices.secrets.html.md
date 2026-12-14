@@ -44,7 +44,7 @@ A secret reference that resolved to nothing; the message says where it looked.
 
 Helper processes never hang their caller.
 
-### notices.secrets.resolve(ref, , required=True, what='secret')
+### notices.secrets.resolve(ref, `*`, required=True, what='secret')
 
 The value a reference names; raise [`MissingSecret`](#notices.secrets.MissingSecret) if required and absent.
 

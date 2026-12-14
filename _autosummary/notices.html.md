@@ -75,7 +75,7 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
 
-#### action_buttons(notice, links, , limit=None)
+#### action_buttons(notice, links, `*`, limit=None)
 
 `[(action, url)]` for the notice’s actions, and the notes on what was dropped.
 
@@ -96,7 +96,7 @@ What the person did to these copies, as events (only with `readback`).
 * **Return type:**
   [`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`Event`](notices.model.html.md#notices.model.Event)]
 
-#### retract(receipt, , reason='done')
+#### retract(receipt, `*`, reason='done')
 
 Withdraw the copy from the person’s attention (`reason`: done, cancel, replaced).
 
@@ -127,14 +127,14 @@ Something a person did to a copy, shaped like a CloudEvent (`source` + `id` uniq
 disappeared without a verdict). `subject` is the notice id. `data` carries the
 action’s value (`{"value": "1h"}` for a snooze).
 
-#### to_cloudevent(, type_prefix='notice.')
+#### to_cloudevent(`*`, type_prefix='notice.')
 
 The CloudEvents 1.0 JSON form.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### *class* notices.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None)
+### *class* notices.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None, redacted_text=None, redacted_url=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -146,8 +146,10 @@ update of every copy when something did. `at` is when it should reach the person
 `kind`, `project` and `tags` are what routing rules match on. `reveal=False`
 keeps the title and text off public relays (only a neutral title goes out: see [`redacted()`](#notices.Notice.redacted)).
 `native` carries per-channel parameters by plugin name, passed through untranslated.
-`redacted_title` is the title a public relay shows instead (see [`redacted()`](#notices.Notice.redacted)); it is
-published as it is, so it must reveal nothing.
+`redacted_title` is the title a public relay shows instead (see [`redacted()`](#notices.Notice.redacted));
+`redacted_text` its text, and `redacted_url` the link a tap on it opens (a page
+behind sign-in, so the copy stays actionable). All three are published as they are, so
+they must reveal nothing.
 
 #### fingerprint()
 
@@ -175,7 +177,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### legacy_fingerprints(, redacted)
+#### legacy_fingerprints(`*`, redacted)
 
 Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
 
@@ -192,6 +194,8 @@ The copy a public relay may carry: nothing that says what it is about.
 
 Title, text, link, tags, kind, project, `view` actions and `meta` are removed;
 the urgency and the Done / Snooze actions stay (their links are opaque tokens).
+`redacted_text` and `redacted_url`, when the caller set them, become the copy’s
+text and link: a hint and a page behind sign-in, so the copy can still be acted on.
 
 The title is `redacted_title` when the caller set one (it is published as it is);
 else “A reminder is due” for a notice with reply actions; else the neutral “Update”,
@@ -205,6 +209,10 @@ is wrong.
 'Alert'
 >>> Notice.reminder("a", "Call Dr Smith").redacted().title
 'A reminder is due'
+>>> hinted = Notice.reminder("a", "Call Dr Smith", redacted_text="Tap to open it (a1)",
+...                          redacted_url="https://example.com/board#a", url="tel:1")
+>>> hinted.redacted().description, hinted.redacted().url
+('Tap to open it (a1)', 'https://example.com/board#a')
 ```
 
 * **Return type:**
@@ -247,14 +255,14 @@ The channel called `name`, made from its settings on first use.
 * **Return type:**
   [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
 
-#### plan(notice, , channels=None)
+#### plan(notice, `*`, channels=None)
 
 What [`send()`](#notices.send) would do, channel by channel, without doing it.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### poll(, commit=True)
+#### poll(`*`, commit=True)
 
 New events from the reply inbox and from channels that can be read back.
 
@@ -266,7 +274,7 @@ it again. Under a test run, real inboxes and channels are not read.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Event`](notices.model.html.md#notices.model.Event)]
 
-#### retract(notice_id, , reason='done', channels=None)
+#### retract(notice_id, `*`, reason='done', channels=None)
 
 Withdraw every live copy of a notice (or only those on `channels`).
 
@@ -283,7 +291,7 @@ first copy arrived (so re-sending it unchanged never reaches new channels); else
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### send(notice, , channels=None, dry_run=False)
+#### send(notice, `*`, channels=None, dry_run=False)
 
 Make every routed (and every already-live) copy of `notice` say what it says.
 
@@ -306,7 +314,7 @@ A notice or channel that fails is reported in `errors`; the others go on.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)]
 
-#### tier(notice, , at=None)
+#### tier(notice, `*`, at=None)
 
 The tier `notice` is routed with (see [`notices.rules.tier_of()`](notices.rules.html.md#notices.rules.tier_of)), after
 any demotion of its sender ([`notices.demote`](notices.demote.html.md#module-notices.demote)).

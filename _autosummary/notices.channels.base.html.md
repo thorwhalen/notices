@@ -51,7 +51,7 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
 
-#### action_buttons(notice, links, , limit=None)
+#### action_buttons(notice, links, `*`, limit=None)
 
 `[(action, url)]` for the notice’s actions, and the notes on what was dropped.
 
@@ -72,7 +72,7 @@ What the person did to these copies, as events (only with `readback`).
 * **Return type:**
   [`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`Event`](notices.model.html.md#notices.model.Event)]
 
-#### retract(receipt, , reason='done')
+#### retract(receipt, `*`, reason='done')
 
 Withdraw the copy from the person’s attention (`reason`: done, cancel, replaced).
 
@@ -93,7 +93,7 @@ Change the copy `receipt` points at to say `notice`.
 * **Return type:**
   [`Receipt`](notices.model.html.md#notices.model.Receipt)
 
-### *exception* notices.channels.base.HttpError(message, , status)
+### *exception* notices.channels.base.HttpError(message, `*`, status)
 
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
 
@@ -111,7 +111,7 @@ Bases: [`NotImplementedError`](https://docs.python.org/3/builtins/exceptions.htm
 
 This channel cannot do this operation.
 
-### notices.channels.base.http(method, url, , data=None, headers=None, timeout=15, opener=None)
+### notices.channels.base.http(method, url, `*`, data=None, headers=None, timeout=15, opener=None)
 
 One HTTP request with the standard library; `opener` is the test seam.
 
@@ -131,7 +131,7 @@ explicit opt-in for a test that fakes the transport and wants the real path.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### notices.channels.base.run(cmd, , input=None, timeout=30)
+### notices.channels.base.run(cmd, `*`, input=None, timeout=30)
 
 Run a helper command; return stdout, raise `RuntimeError` with stderr on failure.
 

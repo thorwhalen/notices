@@ -448,8 +448,10 @@
 <span class="sd">    ``kind``, ``project`` and ``tags`` are what routing rules match on. ``reveal=False``</span>
 <span class="sd">    keeps the title and text off public relays (only a neutral title goes out: see :meth:`redacted`).</span>
 <span class="sd">    ``native`` carries per-channel parameters by plugin name, passed through untranslated.</span>
-<span class="sd">    ``redacted_title`` is the title a public relay shows instead (see :meth:`redacted`); it is</span>
-<span class="sd">    published as it is, so it must reveal nothing.</span>
+<span class="sd">    ``redacted_title`` is the title a public relay shows instead (see :meth:`redacted`);</span>
+<span class="sd">    ``redacted_text`` its text, and ``redacted_url`` the link a tap on it opens (a page</span>
+<span class="sd">    behind sign-in, so the copy stays actionable). All three are published as they are, so</span>
+<span class="sd">    they must reveal nothing.</span>
 <span class="sd">    """</span>
 
     <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
@@ -468,10 +470,16 @@
     <span class="n">native</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
     <span class="n">meta</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
     <span class="n">redacted_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">redacted_text</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">redacted_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">id</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a notice needs a non-empty id (the caller's stable key)"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">redacted_url</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_is_https</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">redacted_url</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"redacted_url goes to a public relay as it is: an https:// page behind sign-in, not </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">redacted_url</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">urgency</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">URGENCIES</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown urgency </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">urgency</span><span class="si">!r}</span><span class="s2">; one of </span><span class="si">{</span><span class="n">URGENCIES</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"at"</span><span class="p">,</span> <span class="n">aware</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">at</span><span class="p">))</span>
@@ -500,6 +508,8 @@
 
 <span class="sd">        Title, text, link, tags, kind, project, ``view`` actions and ``meta`` are removed;</span>
 <span class="sd">        the urgency and the Done / Snooze actions stay (their links are opaque tokens).</span>
+<span class="sd">        ``redacted_text`` and ``redacted_url``, when the caller set them, become the copy's</span>
+<span class="sd">        text and link: a hint and a page behind sign-in, so the copy can still be acted on.</span>
 
 <span class="sd">        The title is ``redacted_title`` when the caller set one (it is published as it is);</span>
 <span class="sd">        else "A reminder is due" for a notice with reply actions; else the neutral "Update",</span>
@@ -512,6 +522,10 @@
 <span class="sd">        'Alert'</span>
 <span class="sd">        &gt;&gt;&gt; Notice.reminder("a", "Call Dr Smith").redacted().title</span>
 <span class="sd">        'A reminder is due'</span>
+<span class="sd">        &gt;&gt;&gt; hinted = Notice.reminder("a", "Call Dr Smith", redacted_text="Tap to open it (a1)",</span>
+<span class="sd">        ...                          redacted_url="https://example.com/board#a", url="tel:1")</span>
+<span class="sd">        &gt;&gt;&gt; hinted.redacted().description, hinted.redacted().url</span>
+<span class="sd">        ('Tap to open it (a1)', 'https://example.com/board#a')</span>
 <span class="sd">        """</span>
         <span class="n">replies</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
             <span class="n">replace</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">_default_label</span><span class="p">(</span><span class="n">a</span><span class="p">))</span>
@@ -524,8 +538,8 @@
         <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
-            <span class="n">description</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span>
-            <span class="n">url</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">description</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">redacted_text</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+            <span class="n">url</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">redacted_url</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">tags</span><span class="o">=</span><span class="p">(),</span>
             <span class="n">kind</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
             <span class="n">project</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
@@ -596,6 +610,14 @@
             <span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">when</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">when</span><span class="o">.</span><span class="n">astimezone</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span>
         <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">d</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">FINGERPRINT_FIELDS</span><span class="p">}</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_https</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""An https link with no space or control character in it."""</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">text</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"https://"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span>
+        <span class="n">c</span><span class="o">.</span><span class="n">isspace</span><span class="p">()</span> <span class="ow">or</span> <span class="nb">ord</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">32</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">text</span>
+    <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_hash</span><span class="p">(</span><span class="n">shown</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -755,7 +777,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a39b7224"></script>
+</div><script src="../../_static/documentation_options.js?v=01ec8363"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

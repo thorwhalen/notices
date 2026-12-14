@@ -44,7 +44,7 @@ the tier a copy was sent with, and whether it was demoted to it.
 * **Type:**
   Keys of `Receipt.raw`
 
-### notices.demote.is_ignored(notice, records, , after, within, answered, read_at)
+### notices.demote.is_ignored(notice, records, `*`, after, within, answered, read_at)
 
 Whether `notice`’s sender has left `after` tier 1 notices in a row unanswered.
 

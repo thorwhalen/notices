@@ -44,7 +44,7 @@ How long a copy stays worth reading back or keeping in the ledger (default).
 
 How long `lock()` waits for another process before raising `TimeoutError`.
 
-### *class* notices.ledger.JsonFiles(rootdir, , lock_timeout=120.0)
+### *class* notices.ledger.JsonFiles(rootdir, `*`, lock_timeout=120.0)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
@@ -62,7 +62,7 @@ An exclusive lock on the folder (`fcntl.flock`; a no-op where unavailable).
 Re-entrant within a thread, so a host may hold it around several calls. Waits at
 most `lock_timeout` seconds for another process, then raises `TimeoutError`.
 
-### *class* notices.ledger.Ledger(store=None, , state=None)
+### *class* notices.ledger.Ledger(store=None, `*`, state=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -75,14 +75,14 @@ The notice id a reply token belongs to.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### prune(, before)
+#### prune(`*`, before)
 
 Forget notices with no live copy whose last copy is older than `before`.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### record(notice, receipts, , token=None)
+#### record(notice, receipts, `*`, token=None)
 
 Store the notice and merge `receipts` over the ones already held.
 

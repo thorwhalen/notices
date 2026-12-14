@@ -113,7 +113,7 @@ Something a person did to a copy, shaped like a CloudEvent (`source` + `id` uniq
 disappeared without a verdict). `subject` is the notice id. `data` carries the
 action’s value (`{"value": "1h"}` for a snooze).
 
-#### to_cloudevent(, type_prefix='notice.')
+#### to_cloudevent(`*`, type_prefix='notice.')
 
 The CloudEvents 1.0 JSON form.
 
@@ -148,7 +148,7 @@ schedule that far, or at all); `held`: a real send refused under a test run;
 * **Type:**
   Receipt statuses. `deferred`
 
-### *class* notices.model.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None)
+### *class* notices.model.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None, redacted_text=None, redacted_url=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -160,8 +160,10 @@ update of every copy when something did. `at` is when it should reach the person
 `kind`, `project` and `tags` are what routing rules match on. `reveal=False`
 keeps the title and text off public relays (only a neutral title goes out: see [`redacted()`](#notices.model.Notice.redacted)).
 `native` carries per-channel parameters by plugin name, passed through untranslated.
-`redacted_title` is the title a public relay shows instead (see [`redacted()`](#notices.model.Notice.redacted)); it is
-published as it is, so it must reveal nothing.
+`redacted_title` is the title a public relay shows instead (see [`redacted()`](#notices.model.Notice.redacted));
+`redacted_text` its text, and `redacted_url` the link a tap on it opens (a page
+behind sign-in, so the copy stays actionable). All three are published as they are, so
+they must reveal nothing.
 
 #### fingerprint()
 
@@ -189,7 +191,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### legacy_fingerprints(, redacted)
+#### legacy_fingerprints(`*`, redacted)
 
 Fingerprints earlier releases stored for this same copy, so upgrading re-sends nothing.
 
@@ -206,6 +208,8 @@ The copy a public relay may carry: nothing that says what it is about.
 
 Title, text, link, tags, kind, project, `view` actions and `meta` are removed;
 the urgency and the Done / Snooze actions stay (their links are opaque tokens).
+`redacted_text` and `redacted_url`, when the caller set them, become the copy’s
+text and link: a hint and a page behind sign-in, so the copy can still be acted on.
 
 The title is `redacted_title` when the caller set one (it is published as it is);
 else “A reminder is due” for a notice with reply actions; else the neutral “Update”,
@@ -219,6 +223,10 @@ is wrong.
 'Alert'
 >>> Notice.reminder("a", "Call Dr Smith").redacted().title
 'A reminder is due'
+>>> hinted = Notice.reminder("a", "Call Dr Smith", redacted_text="Tap to open it (a1)",
+...                          redacted_url="https://example.com/board#a", url="tel:1")
+>>> hinted.redacted().description, hinted.redacted().url
+('Tap to open it (a1)', 'https://example.com/board#a')
 ```
 
 * **Return type:**

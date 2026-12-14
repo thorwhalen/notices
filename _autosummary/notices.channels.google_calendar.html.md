@@ -58,7 +58,7 @@ A `dismissed` event for each copy the person deleted from their calendar.
 * **Return type:**
   [`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`Event`](notices.model.html.md#notices.model.Event)]
 
-#### retract(receipt, , reason='done')
+#### retract(receipt, `*`, reason='done')
 
 Withdraw the copy from the person’s attention (`reason`: done, cancel, replaced).
 
@@ -79,7 +79,7 @@ Change the copy `receipt` points at to say `notice`.
 * **Return type:**
   [`Receipt`](notices.model.html.md#notices.model.Receipt)
 
-### notices.channels.google_calendar.authorize(client_id, client_secret, , port=0, open_browser=True, timeout=300, opener=None, on_url=None)
+### notices.channels.google_calendar.authorize(client_id, client_secret, `*`, port=0, open_browser=True, timeout=300, opener=None, on_url=None)
 
 Run the installed-app OAuth flow once and return the refresh token.
 
@@ -97,7 +97,7 @@ The consent URL; `access_type=offline` and `prompt=consent` ensure a refresh tok
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### notices.channels.google_calendar.exchange_code(client_id, client_secret, code, redirect_uri, , opener=None)
+### notices.channels.google_calendar.exchange_code(client_id, client_secret, code, redirect_uri, `*`, opener=None)
 
 Trade the authorization code for tokens; return the refresh token.
 

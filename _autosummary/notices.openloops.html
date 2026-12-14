@@ -282,14 +282,13 @@ openloops’ settings file (<code class="docutils literal notranslate"><span cla
 </pre></div>
 </div>
 <p>or with <code class="docutils literal notranslate"><span class="pre">OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery</span></code>. openloops then calls:</p>
-<ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">schedule(loop,</span> <span class="pre">at=,</span> <span class="pre">title=,</span> <span class="pre">text=)</span></code> / <code class="docutils literal notranslate"><span class="pre">now(loop,</span> <span class="pre">title=,</span> <span class="pre">text=)</span></code>: one
-<code class="xref py py-meth docutils literal notranslate"><span class="pre">Notice.reminder()</span></code> with the loop id as notice id, so a re-send (a snooze, a repeat)</p>
-<blockquote>
-<div><p>updates every copy in place. <code class="docutils literal notranslate"><span class="pre">redacts</span> <span class="pre">=</span> <span class="pre">True</span></code> tells openloops to hand over the real
-title: notices withholds it on public relays unless <code class="docutils literal notranslate"><span class="pre">loop.reveal</span></code>.</p>
-</div></blockquote>
-</li>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">schedule(loop,</span> <span class="pre">at=,</span> <span class="pre">title=,</span> <span class="pre">text=,</span> <span class="pre">public=)</span></code> / <code class="docutils literal notranslate"><span class="pre">now(loop,</span> <span class="pre">title=,</span> <span class="pre">text=,</span> <span class="pre">public=)</span></code>:
+one <code class="xref py py-meth docutils literal notranslate"><span class="pre">Notice.reminder()</span></code> with the loop id as notice id, so a re-send (a snooze, a
+repeat) updates every copy in place. <code class="docutils literal notranslate"><span class="pre">redacts</span> <span class="pre">=</span> <span class="pre">True</span></code> tells openloops to hand over the
+real title: notices withholds it on public relays unless <code class="docutils literal notranslate"><span class="pre">loop.reveal</span></code>. <code class="docutils literal notranslate"><span class="pre">public</span></code> is
+what openloops says a public relay may show instead (<code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">text</span></code>, <code class="docutils literal notranslate"><span class="pre">url</span></code>: a hint
+and a link to the loop behind sign-in), as the notice’s <code class="docutils literal notranslate"><span class="pre">redacted_*</span></code> fields.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">cancel(loop)</span></code>: <code class="xref py py-meth docutils literal notranslate"><span class="pre">Notifier.retract()</span></code>, <code class="docutils literal notranslate"><span class="pre">reason=&quot;done&quot;</span></code> for a completed loop.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">replies()</span></code> / <code class="docutils literal notranslate"><span class="pre">ack(keys)</span></code>: <code class="xref py py-meth docutils literal notranslate"><span class="pre">Notifier.poll()</span></code> with <code class="docutils literal notranslate"><span class="pre">commit=False</span></code>, as plain
 <code class="docutils literal notranslate"><span class="pre">{key,</span> <span class="pre">type,</span> <span class="pre">loop,</span> <span class="pre">value}</span></code> mappings; openloops’ remind tick applies them, then acks.
@@ -459,7 +458,7 @@ contexts), so “errands to Apple Reminders” is a <code class="docutils litera
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=a39b7224"></script>
+</div><script src="../_static/documentation_options.js?v=01ec8363"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

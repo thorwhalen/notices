@@ -11,10 +11,12 @@ openloops’ settings file (`~/.config/openloops/config.json`):
 
 or with `OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery`. openloops then calls:
 
-- `schedule(loop, at=, title=, text=)` / `now(loop, title=, text=)`: one
-  `Notice.reminder()` with the loop id as notice id, so a re-send (a snooze, a repeat)
-  > updates every copy in place. `redacts = True` tells openloops to hand over the real
-  > title: notices withholds it on public relays unless `loop.reveal`.
+- `schedule(loop, at=, title=, text=, public=)` / `now(loop, title=, text=, public=)`:
+  one `Notice.reminder()` with the loop id as notice id, so a re-send (a snooze, a
+  repeat) updates every copy in place. `redacts = True` tells openloops to hand over the
+  real title: notices withholds it on public relays unless `loop.reveal`. `public` is
+  what openloops says a public relay may show instead (`title`, `text`, `url`: a hint
+  and a link to the loop behind sign-in), as the notice’s `redacted_*` fields.
 - `cancel(loop)`: `Notifier.retract()`, `reason="done"` for a completed loop.
 - `replies()` / `ack(keys)`: `Notifier.poll()` with `commit=False`, as plain
   `{key, type, loop, value}` mappings; openloops’ remind tick applies them, then acks.
@@ -57,7 +59,7 @@ contexts), so “errands to Apple Reminders” is a `[[routes]]` rule, not code.
 | [`OpenloopsDelivery`](#notices.openloops.OpenloopsDelivery)([notifier, legacy_channel])   | openloops' `deliver`: schedule / now / cancel, and replies / ack.   |
 |--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
 
-### *class* notices.openloops.OpenloopsDelivery(notifier=None, , legacy_channel=None)
+### *class* notices.openloops.OpenloopsDelivery(notifier=None, `*`, legacy_channel=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

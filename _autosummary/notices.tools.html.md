@@ -30,7 +30,7 @@ The configured channels with their plugin, capabilities and setup check, and eve
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### notices.tools.digest(to, , channel='digest')
+### notices.tools.digest(to, `*`, channel='digest')
 
 Send what the `digest` channel collected as one notice on `to`. Run it daily.
 
@@ -44,7 +44,7 @@ Send what a Claude Code `Notification` hook reports (JSON on stdin, or `payload`
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### notices.tools.parse_time(text, , now=None)
+### notices.tools.parse_time(text, `*`, now=None)
 
 An aware datetime from ISO 8601 (naive is local time) or a relative `10m`/`2h`/`1d`.
 
@@ -58,27 +58,28 @@ New Done / Snooze / dismissed events from the reply inbox and readable channels.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### notices.tools.retract(id, , reason='done', channel=None)
+### notices.tools.retract(id, `*`, reason='done', channel=None)
 
 Withdraw every live copy of notice `id` (`reason`: done, cancel, snoozed).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### notices.tools.route(title='routing test', , kind=None, project=None, urgency='normal', tags=None, url=None, reminder=False)
+### notices.tools.route(title='routing test', `*`, kind=None, project=None, urgency='normal', tags=None, url=None, reminder=False)
 
 Which channels (and, when settings use tiers, which tier) a notice like this gets.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### notices.tools.send(title, , id=None, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=None, url=None, channel=None, reminder=False, reveal=False, redacted_title=None, dry_run=False)
+### notices.tools.send(title, `*`, id=None, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=None, url=None, channel=None, reminder=False, reveal=False, redacted_title=None, redacted_text=None, redacted_url=None, dry_run=False)
 
 Send a notice (or schedule it with `at`). Same `id` again: no-op, or an update.
 
 `channel`: comma-separated channel names; omitted, the routing rules choose.
 `reminder`: add Done / Snooze buttons. `reveal`: let a public relay show the title.
-`redacted_title`: the title a public relay shows instead (published as it is).
+`redacted_title`: the title a public relay shows instead (published as it is);
+`redacted_text` and `redacted_url` its text and the link a tap opens (as they are).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]

@@ -59,7 +59,7 @@ The features always declared; `reliable_retract` is added by the setting.
 
 ntfy refuses a delay shorter than this; anything closer is sent now.
 
-### *class* notices.channels.ntfy.NtfyChannel(name=None, , topic='env:NTFY_TOPIC', server=None, token=None, exposure='public', reliable_retract=False, opener=None, \*\*settings)
+### *class* notices.channels.ntfy.NtfyChannel(name=None, `*`, topic='env:NTFY_TOPIC', server=None, token=None, exposure='public', reliable_retract=False, opener=None, \*\*settings)
 
 Bases: [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
 
@@ -72,7 +72,7 @@ Whether the topic resolves. Never sends and never raises.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### retract(receipt, , reason='done')
+#### retract(receipt, `*`, reason='done')
 
 `DELETE /<topic>/<sequence_id>`; `reason` is ignored by ntfy.
 

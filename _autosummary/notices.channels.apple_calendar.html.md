@@ -35,7 +35,7 @@ Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-#### retract(receipt, , reason='done')
+#### retract(receipt, `*`, reason='done')
 
 Withdraw the copy from the person’s attention (`reason`: done, cancel, replaced).
 
@@ -56,6 +56,6 @@ Change the copy `receipt` points at to say `notice`.
 * **Return type:**
   [`Receipt`](notices.model.html.md#notices.model.Receipt)
 
-### notices.channels.apple_calendar.times(notice, , at=None)
+### notices.channels.apple_calendar.times(notice, `*`, at=None)
 
 `(start, end)`: `at`, else `due`, else now; plus the duration.

@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-14T03:52:19Z",
+  "built_at": "2026-12-14T19:03:04Z",
   "package": {
     "name": "notices",
-    "version": "0.0.17",
+    "version": "0.0.18",
     "display_name": "notices",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "f10f81b7b994de38b779faba912beed310cb0514",
-    "short_commit": "f10f81b",
+    "commit": "f6afe31d0c9661f4028231aa341c3c7f38084a20",
+    "short_commit": "f6afe31",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/notices",
-    "commit_url": "https://github.com/thorwhalen/notices/commit/f10f81b7b994de38b779faba912beed310cb0514",
+    "commit_url": "https://github.com/thorwhalen/notices/commit/f6afe31d0c9661f4028231aa341c3c7f38084a20",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/notices",
-    "sha": "f10f81b7b994de38b779faba912beed310cb0514",
+    "sha": "f6afe31d0c9661f4028231aa341c3c7f38084a20",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "49208136029",
-    "run_url": "https://github.com/thorwhalen/notices/actions/runs/49208136029",
+    "run_id": "49367403676",
+    "run_url": "https://github.com/thorwhalen/notices/actions/runs/49367403676",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -61,15 +61,13 @@
   "pypi": {
     "checked": true,
     "latest": "0.0.18",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/notices && cd notices\ngit checkout f10f81b7b994de38b779faba912beed310cb0514\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/notices && cd notices\ngit checkout f6afe31d0c9661f4028231aa341c3c7f38084a20\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.17) is behind the latest release on PyPI (0.0.18): `pip install notices` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

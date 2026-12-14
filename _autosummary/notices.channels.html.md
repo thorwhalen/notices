@@ -41,7 +41,7 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
 
-#### action_buttons(notice, links, , limit=None)
+#### action_buttons(notice, links, `*`, limit=None)
 
 `[(action, url)]` for the notice’s actions, and the notes on what was dropped.
 
@@ -62,7 +62,7 @@ What the person did to these copies, as events (only with `readback`).
 * **Return type:**
   [`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`Event`](notices.model.html.md#notices.model.Event)]
 
-#### retract(receipt, , reason='done')
+#### retract(receipt, `*`, reason='done')
 
 Withdraw the copy from the person’s attention (`reason`: done, cancel, replaced).
 
