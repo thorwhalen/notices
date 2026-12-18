@@ -1,4 +1,4 @@
-> built 2026-12-18 16:36 UTC from 03cd539 (main) · notices 0.0.19. Details: build_info.json
+> built 2026-12-18 16:50 UTC from c327953 (main) · notices 0.0.21. Details: build_info.json
 
 # index.html.md
 
@@ -380,7 +380,7 @@ A notice with the default Done / Snooze actions and `kind='reminder'`.
 * **Return type:**
   [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice)
 
-### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600))
+### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), readback_every=datetime.timedelta(seconds=900))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -613,6 +613,7 @@ Snooze) and the caller, which owns the obligation, decides, then calls `retract`
 | [`DFLT_GIVE_UP`](_autosummary/notices.base.html.md#notices.base.DFLT_GIVE_UP)        | How long after its time `tick` keeps retrying a deferred copy before marking it failed.                                                                            |
 |----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`DFLT_ACCESS_BACKOFF`](_autosummary/notices.base.html.md#notices.base.DFLT_ACCESS_BACKOFF) | How long a channel the OS will not let us use (`Channel.access_problem`) is left alone before one more try: asking every minute only piles up permission requests. |
+| [`DFLT_READBACK_EVERY`](_autosummary/notices.base.html.md#notices.base.DFLT_READBACK_EVERY) | reading an Apple app back is one slow scripted call (tens of seconds on a big list), and a done tick on a to-do is not urgent to the minute.                       |
 
 ### Classes
 
@@ -633,7 +634,17 @@ before one more try: asking every minute only piles up permission requests.
 
 How long after its time `tick` keeps retrying a deferred copy before marking it failed.
 
-### *class* notices.base.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600))
+### notices.base.DFLT_READBACK_EVERY *= datetime.timedelta(seconds=900)*
+
+reading an
+Apple app back is one slow scripted call (tens of seconds on a big list), and a done tick
+on a to-do is not urgent to the minute. What a read-back reports is the app’s state, so
+an event not acknowledged is read again next time. `timedelta(0)` reads on every poll.
+
+* **Type:**
+  How often a real channel is read back at most, however often `poll` runs
+
+### *class* notices.base.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), readback_every=datetime.timedelta(seconds=900))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3056,18 +3067,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-18 16:36 UTC** from commit 03cd539 on branch main, for **notices 0.0.19** (from pyproject.toml).
+This documentation was built on **2026-12-18 16:50 UTC** from commit c327953 on branch main, for **notices 0.0.21** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.21) is ahead of the latest release on PyPI (0.0.20): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 03cd5397bdc0d1a39a874f6e81b067007b95e052 |
+| Commit              | c3279539a549737d870d73022e70fda6ea1212a5 |
 | Branch              | main                                     |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.0.21                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/notices    |
 
@@ -3076,9 +3089,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 50339534704                                                                   |
+| Run          | 50342046442                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 03cd5397bdc0d1a39a874f6e81b067007b95e052 (in the history of the built commit) |
+| Event commit | 50fab30817dafef4cc51681d09236b2f268dbbf2 (in the history of the built commit) |
 
 ## Tools
 
@@ -3103,13 +3116,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.19, the same as the documented version.
+Latest release: 0.0.20, older than the documented version (0.0.21).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 03cd5397bdc0d1a39a874f6e81b067007b95e052
+git checkout c3279539a549737d870d73022e70fda6ea1212a5
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

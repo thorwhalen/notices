@@ -234,7 +234,7 @@ A notice with the default Done / Snooze actions and `kind='reminder'`.
 * **Return type:**
   [`Notice`](notices.model.html.md#notices.model.Notice)
 
-### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600))
+### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), readback_every=datetime.timedelta(seconds=900))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

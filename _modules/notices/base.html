@@ -347,6 +347,13 @@
 <span class="n">DFLT_ACCESS_BACKOFF</span> <span class="o">=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
 <span class="c1">#: Where the blocked channels are kept in the ledger's state.</span>
 <span class="n">_ACCESS</span> <span class="o">=</span> <span class="s2">"access_blocked"</span>
+<span class="c1">#: How often a real channel is read back at most, however often ``poll`` runs: reading an</span>
+<span class="c1">#: Apple app back is one slow scripted call (tens of seconds on a big list), and a done tick</span>
+<span class="c1">#: on a to-do is not urgent to the minute. What a read-back reports is the app's state, so</span>
+<span class="c1">#: an event not acknowledged is read again next time. ``timedelta(0)`` reads on every poll.</span>
+<span class="n">DFLT_READBACK_EVERY</span> <span class="o">=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
+<span class="c1">#: Where each channel's last read-back time is kept in the ledger's state.</span>
+<span class="n">_READ_AT</span> <span class="o">=</span> <span class="s2">"readback_at"</span>
 
 
 <span class="c1">#: Set in ``Receipt.raw`` when its fingerprint is the current one. Releases up to 0.0.14</span>
@@ -391,6 +398,7 @@
         <span class="n">keep</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">=</span> <span class="n">DFLT_KEEP</span><span class="p">,</span>
         <span class="n">give_up</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">=</span> <span class="n">DFLT_GIVE_UP</span><span class="p">,</span>
         <span class="n">access_backoff</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">=</span> <span class="n">DFLT_ACCESS_BACKOFF</span><span class="p">,</span>
+        <span class="n">readback_every</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">=</span> <span class="n">DFLT_READBACK_EVERY</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">settings</span> <span class="o">=</span> <span class="n">_config</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_demote</span> <span class="o">=</span> <span class="n">read_settings</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"demote"</span><span class="p">])</span>
@@ -404,6 +412,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span> <span class="o">=</span> <span class="n">Ledger</span><span class="p">({})</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">give_up</span> <span class="o">=</span> <span class="n">give_up</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">access_backoff</span> <span class="o">=</span> <span class="n">access_backoff</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">readback_every</span> <span class="o">=</span> <span class="n">readback_every</span>
         <span class="c1">#: Channels newly found blocked by this notifier (said once; see :meth:`blocked`).</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">newly_blocked</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">inbox</span> <span class="o">=</span> <span class="n">inbox</span> <span class="k">if</span> <span class="n">inbox</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_inbox</span><span class="p">()</span>
@@ -919,6 +928,23 @@
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">; left alone until </span><span class="si">{</span><span class="n">blocked</span><span class="p">[</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">][</span><span class="s1">'until'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
             <span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_readback_due</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether channel ``name`` was last read back at least :attr:`readback_every` ago."""</span>
+        <span class="n">last</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_READ_AT</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="ow">not</span> <span class="n">last</span>
+            <span class="ow">or</span> <span class="n">_when</span><span class="p">(</span><span class="n">last</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span> <span class="o">-</span> <span class="n">_when</span><span class="p">(</span><span class="n">last</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">readback_every</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_readback_done</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
+        <span class="n">state</span><span class="p">[</span><span class="n">_READ_AT</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="o">**</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_READ_AT</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
+            <span class="n">name</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
+        <span class="p">}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">save_state</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_access_ok</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""A call on ``channel`` worked: it is no longer blocked."""</span>
         <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
@@ -1194,11 +1220,18 @@
                     <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">real_ok</span>
                 <span class="p">):</span>
                     <span class="k">continue</span>
-                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_off</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>  <span class="c1"># blocked by the OS: not read until its next try</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_off</span><span class="p">(</span>
+                    <span class="n">name</span>
+                <span class="p">):</span>  <span class="c1"># blocked by the OS: not read until its next try</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_readback_due</span><span class="p">(</span>
+                    <span class="n">name</span>
+                <span class="p">):</span>  <span class="c1"># read lately: not so soon</span>
                     <span class="k">continue</span>
                 <span class="n">events</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="n">receipts</span><span class="p">))</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_read_something</span> <span class="o">=</span> <span class="kc">True</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_access_ok</span><span class="p">(</span><span class="n">channel</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_readback_done</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
             <span class="k">except</span> <span class="p">(</span>
                 <span class="ne">Exception</span>
             <span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># one channel's failure never hides the others' events</span>
@@ -1250,7 +1283,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a8acf705"></script>
+</div><script src="../../_static/documentation_options.js?v=d500cd98"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
