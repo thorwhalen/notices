@@ -80,6 +80,13 @@ DFLT_GIVE_UP = timedelta(hours=24)
 DFLT_ACCESS_BACKOFF = timedelta(hours=6)
 #: Where the blocked channels are kept in the ledger's state.
 _ACCESS = "access_blocked"
+#: How often a real channel is read back at most, however often ``poll`` runs: reading an
+#: Apple app back is one slow scripted call (tens of seconds on a big list), and a done tick
+#: on a to-do is not urgent to the minute. What a read-back reports is the app's state, so
+#: an event not acknowledged is read again next time. ``timedelta(0)`` reads on every poll.
+DFLT_READBACK_EVERY = timedelta(minutes=15)
+#: Where each channel's last read-back time is kept in the ledger's state.
+_READ_AT = "readback_at"
 
 
 #: Set in ``Receipt.raw`` when its fingerprint is the current one. Releases up to 0.0.14
@@ -119,6 +126,7 @@ class Notifier:
         keep: timedelta = DFLT_KEEP,
         give_up: timedelta = DFLT_GIVE_UP,
         access_backoff: timedelta = DFLT_ACCESS_BACKOFF,
+        readback_every: timedelta = DFLT_READBACK_EVERY,
     ):
         self.settings = _config.load(settings)
         self._demote = read_settings(self.settings["demote"])
@@ -132,6 +140,7 @@ class Notifier:
             self.ledger = Ledger({})
         self.give_up = give_up
         self.access_backoff = access_backoff
+        self.readback_every = readback_every
         #: Channels newly found blocked by this notifier (said once; see :meth:`blocked`).
         self.newly_blocked: list[str] = []
         self.inbox = inbox if inbox is not None else self._default_inbox()
@@ -629,6 +638,16 @@ class Notifier:
                 f"{channel.name}: {why}; left alone until {blocked[channel.name]['until']}"
             )
 
+    def _readback_due(self, name: str) -> bool:
+        """Whether channel ``name`` was last read back at least :attr:`readback_every` ago."""
+        last = (self.ledger.state().get(_READ_AT) or {}).get(name)
+        return not last or _when(last) is None or self.clock() - _when(last) >= self.readback_every
+
+    def _readback_done(self, name: str) -> None:
+        state = self.ledger.state()
+        state[_READ_AT] = {**(state.get(_READ_AT) or {}), name: self.clock().isoformat()}
+        self.ledger.save_state(state)
+
     def _access_ok(self, channel: Channel) -> None:
         """A call on ``channel`` worked: it is no longer blocked."""
         state = self.ledger.state()
@@ -894,9 +913,12 @@ class Notifier:
                     continue
                 if self._held_off(name):  # blocked by the OS: not read until its next try
                     continue
+                if channel.real and not self._readback_due(name):  # read lately: not so soon
+                    continue
                 events += list(channel.poll(receipts))
                 self._read_something = True
                 self._access_ok(channel)
+                self._readback_done(name)
             except (
                 Exception
             ) as e:  # one channel's failure never hides the others' events

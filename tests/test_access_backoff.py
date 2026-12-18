@@ -80,3 +80,16 @@ def test_openloops_hears_of_a_newly_blocked_channel_once():
     delivery.nf.send(Notice.reminder(id="n1", title="Call the bank"))
     [line] = delivery.problems()
     assert line.startswith("todo: no answer: a permission prompt") and "left alone until" in line
+
+
+def test_a_real_channel_is_read_back_at_most_every_readback_every():
+    run, clock = Osa("x-apple-reminder://1", "", "", ""), [T0]
+    nf = _notifier(run, clock)
+    nf.send(Notice.reminder(id="n1", title="Call the bank"))
+    nf.poll()
+    clock[0] = T0 + timedelta(minutes=5)
+    nf.poll()
+    assert run.calls == 2, "read once; five minutes later it is not read again"
+    clock[0] = T0 + timedelta(minutes=16)
+    nf.poll()
+    assert run.calls == 3
