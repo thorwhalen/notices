@@ -75,6 +75,11 @@ from notices.rules import route as _route
 
 #: How long after its time ``tick`` keeps retrying a deferred copy before marking it failed.
 DFLT_GIVE_UP = timedelta(hours=24)
+#: How long a channel the OS will not let us use (``Channel.access_problem``) is left alone
+#: before one more try: asking every minute only piles up permission requests.
+DFLT_ACCESS_BACKOFF = timedelta(hours=6)
+#: Where the blocked channels are kept in the ledger's state.
+_ACCESS = "access_blocked"
 
 
 #: Set in ``Receipt.raw`` when its fingerprint is the current one. Releases up to 0.0.14
@@ -113,6 +118,7 @@ class Notifier:
         clock: Callable[[], datetime] = now_utc,
         keep: timedelta = DFLT_KEEP,
         give_up: timedelta = DFLT_GIVE_UP,
+        access_backoff: timedelta = DFLT_ACCESS_BACKOFF,
     ):
         self.settings = _config.load(settings)
         self._demote = read_settings(self.settings["demote"])
@@ -125,6 +131,9 @@ class Notifier:
         else:  # a test run that did not say where: never the person's real ledger
             self.ledger = Ledger({})
         self.give_up = give_up
+        self.access_backoff = access_backoff
+        #: Channels newly found blocked by this notifier (said once; see :meth:`blocked`).
+        self.newly_blocked: list[str] = []
         self.inbox = inbox if inbox is not None else self._default_inbox()
         self._channels: dict[str, Channel] = dict(channels or {})
         self.clock = clock
@@ -553,16 +562,23 @@ class Notifier:
             return replace(base, status=DEFERRED, notes=tuple(notes))
         at = notice.at if mode == "schedule" else None
         links = self._links(token)
+        held = self._held_off(channel.name)
+        if held:  # the OS refused this channel lately: no call, no new prompt
+            if op == "update" and live_prev:
+                return kept(f"update {held}")
+            return replace(base, status=FAILED, error=held, notes=tuple(notes))
         try:
             if op == "update":
                 got = channel.update(prev, sendable, at=at, links=links)
             else:
                 got = channel.send(sendable, at=at, links=links)
         except Exception as e:  # a channel failure is a receipt, never a crash
+            self._access_failed(channel, e)
             error = f"{type(e).__name__}: {e}"
             if op == "update" and live_prev:
                 return kept(f"update failed: {error}")
             return replace(base, status=FAILED, error=error, notes=tuple(notes))
+        self._access_ok(channel)
         return replace(
             got,
             notice_id=notice.id,
@@ -576,6 +592,51 @@ class Notifier:
             attempts=0,
         )
 
+    # --- access: a channel the OS will not let us use is left alone for a while ------------
+    def blocked(self) -> dict[str, dict[str, str]]:
+        """The channels left alone because the OS refused them or never answered:
+        ``{name: {"why", "since", "until"}}`` (``until``: the next try)."""
+        return dict(self.ledger.state().get(_ACCESS) or {})
+
+    def _held_off(self, name: str) -> str | None:
+        """Why channel ``name`` is not to be called now, or ``None`` (not blocked, or due a try)."""
+        entry = self.blocked().get(name)
+        if not entry or str(entry.get("until") or "") <= self.clock().isoformat():
+            return None
+        return f"skipped: {entry['why']}; blocked since {entry['since']}, next try after {entry['until']}"
+
+    def _access_failed(self, channel: Channel, error: Exception) -> None:
+        """Block ``channel`` for :attr:`access_backoff` when ``error`` is an access problem.
+        The first block is said once (in :attr:`errors` and :attr:`newly_blocked`); a failed
+        retry keeps its ``since`` and is not said again."""
+        why = channel.access_problem(error)
+        if not why:
+            return
+        state = self.ledger.state()
+        blocked = dict(state.get(_ACCESS) or {})
+        now = self.clock()
+        first = channel.name not in blocked
+        blocked[channel.name] = {
+            "why": why,
+            "since": (blocked.get(channel.name) or {}).get("since") or now.isoformat(),
+            "until": (now + self.access_backoff).isoformat(),
+        }
+        state[_ACCESS] = blocked
+        self.ledger.save_state(state)
+        if first:
+            self.newly_blocked.append(channel.name)
+            self.errors.append(
+                f"{channel.name}: {why}; left alone until {blocked[channel.name]['until']}"
+            )
+
+    def _access_ok(self, channel: Channel) -> None:
+        """A call on ``channel`` worked: it is no longer blocked."""
+        state = self.ledger.state()
+        blocked = dict(state.get(_ACCESS) or {})
+        if blocked.pop(channel.name, None) is not None:
+            state[_ACCESS] = blocked
+            self.ledger.save_state(state)
+
     def _try_retract(self, channel: Channel, prev: Receipt, *, reason: str) -> Receipt:
         """Withdraw one copy: ``retracted``, or ``withdrawing`` with the error if it failed."""
         notes = []
@@ -584,12 +645,17 @@ class Notifier:
         if "retract" not in channel.capabilities:
             notes.append(f"{channel.plugin} cannot withdraw a copy; the old one stays")
             return replace(prev, status=RETRACTED, notes=tuple(notes))
+        held = self._held_off(channel.name)
         try:
+            if held:
+                raise RuntimeError(held)
             got = channel.retract(prev, reason=reason)
         except Unsupported:
             notes.append(f"{channel.plugin} cannot withdraw a copy; the old one stays")
             got = prev
         except Exception as e:
+            if not held:
+                self._access_failed(channel, e)
             error = f"retract: {type(e).__name__}: {e}"
             return replace(
                 prev,
@@ -826,12 +892,17 @@ class Notifier:
                     channel.real and not real_ok
                 ):
                     continue
+                if self._held_off(name):  # blocked by the OS: not read until its next try
+                    continue
                 events += list(channel.poll(receipts))
                 self._read_something = True
+                self._access_ok(channel)
             except (
                 Exception
             ) as e:  # one channel's failure never hides the others' events
-                self.errors.append(f"read back {name}: {type(e).__name__}: {e}")
+                self._access_failed(channel, e)
+                if name not in self.newly_blocked:
+                    self.errors.append(f"read back {name}: {type(e).__name__}: {e}")
         return events
 
     def status(self, notice_id: str) -> dict[str, Any]:

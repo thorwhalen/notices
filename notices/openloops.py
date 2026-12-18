@@ -122,6 +122,19 @@ class OpenloopsDelivery:
             state["legacy_withdrawn"] = (done + [sid])[-5000:]
             self.nf.ledger.save_state(state)
 
+    def problems(self) -> list[str]:
+        """Channels this delivery newly found the OS refusing (or not answering), one line
+        each, said once: the notifier then leaves them alone for a while
+        (:data:`notices.base.DFLT_ACCESS_BACKOFF`) instead of asking again every tick."""
+        if self._nf is None:
+            return []
+        blocked = self.nf.blocked()
+        return [
+            f"{name}: {blocked[name]['why']}; left alone until {blocked[name]['until']}"
+            for name in self.nf.newly_blocked
+            if name in blocked
+        ]
+
     @property
     def nf(self) -> Notifier:
         if self._nf is None:

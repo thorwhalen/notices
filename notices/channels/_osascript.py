@@ -97,5 +97,24 @@ def hint_for(error: Exception) -> str:
     return text
 
 
+def access_problem(error: Exception) -> str | None:
+    """``error`` from an osascript call as an access problem: refused (-1743, "not
+    authorized") or no answer (a timeout: a permission prompt is probably waiting), else ``None``.
+
+    >>> access_problem(RuntimeError("execution error: Not authorized to send Apple events (-1743)"))
+    'access refused (System Settings > Privacy & Security > Automation)'
+    >>> access_problem(RuntimeError("osascript timed out after 60s"))
+    'no answer: a permission prompt is probably waiting on screen'
+    >>> access_problem(RuntimeError("Can't get list")) is None
+    True
+    """
+    text = str(error)
+    if "-1743" in text or "not authorized" in text.lower() or "not allowed" in text.lower():
+        return "access refused (System Settings > Privacy & Security > Automation)"
+    if "timed out" in text:
+        return "no answer: a permission prompt is probably waiting on screen"
+    return None
+
+
 #: How long ``check()`` waits for an Apple app (a pending permission prompt never answers).
 CHECK_TIMEOUT_S = 8

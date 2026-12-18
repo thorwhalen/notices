@@ -16,6 +16,7 @@ from typing import Any, Callable, Iterable
 
 from notices.channels import base
 from notices.channels._osascript import (
+    access_problem,
     CHECK_TIMEOUT_S,
     FIELD_SEP,
     date_lines,
@@ -67,6 +68,9 @@ class AppleRemindersChannel(Channel):
     @property
     def list_name(self) -> str:
         return str(self.settings.get("list") or DFLT_LIST)
+
+    def access_problem(self, error: Exception) -> str | None:
+        return access_problem(error)
 
     def _osa(self, script: str, *, timeout: float | None = None) -> str:
         kw = {} if timeout is None else {"timeout": timeout}
