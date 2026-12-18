@@ -641,11 +641,18 @@ class Notifier:
     def _readback_due(self, name: str) -> bool:
         """Whether channel ``name`` was last read back at least :attr:`readback_every` ago."""
         last = (self.ledger.state().get(_READ_AT) or {}).get(name)
-        return not last or _when(last) is None or self.clock() - _when(last) >= self.readback_every
+        return (
+            not last
+            or _when(last) is None
+            or self.clock() - _when(last) >= self.readback_every
+        )
 
     def _readback_done(self, name: str) -> None:
         state = self.ledger.state()
-        state[_READ_AT] = {**(state.get(_READ_AT) or {}), name: self.clock().isoformat()}
+        state[_READ_AT] = {
+            **(state.get(_READ_AT) or {}),
+            name: self.clock().isoformat(),
+        }
         self.ledger.save_state(state)
 
     def _access_ok(self, channel: Channel) -> None:
@@ -915,7 +922,9 @@ class Notifier:
                     name
                 ):  # blocked by the OS: not read until its next try
                     continue
-                if channel.real and not self._readback_due(name):  # read lately: not so soon
+                if channel.real and not self._readback_due(
+                    name
+                ):  # read lately: not so soon
                     continue
                 events += list(channel.poll(receipts))
                 self._read_something = True
