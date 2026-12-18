@@ -109,7 +109,11 @@ def access_problem(error: Exception) -> str | None:
     True
     """
     text = str(error)
-    if "-1743" in text or "not authorized" in text.lower() or "not allowed" in text.lower():
+    if (
+        "-1743" in text
+        or "not authorized" in text.lower()
+        or "not allowed" in text.lower()
+    ):
         return "access refused (System Settings > Privacy & Security > Automation)"
     if "timed out" in text:
         return "no answer: a permission prompt is probably waiting on screen"

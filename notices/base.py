@@ -892,7 +892,9 @@ class Notifier:
                     channel.real and not real_ok
                 ):
                     continue
-                if self._held_off(name):  # blocked by the OS: not read until its next try
+                if self._held_off(
+                    name
+                ):  # blocked by the OS: not read until its next try
                     continue
                 events += list(channel.poll(receipts))
                 self._read_something = True
