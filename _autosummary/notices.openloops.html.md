@@ -72,6 +72,15 @@ Mark these replies applied; any left out come back on the next poll.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### problems()
+
+Channels this delivery newly found the OS refusing (or not answering), one line
+each, said once: the notifier then leaves them alone for a while
+([`notices.base.DFLT_ACCESS_BACKOFF`](notices.base.html.md#notices.base.DFLT_ACCESS_BACKOFF)) instead of asking again every tick.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### redacts *= True*
 
 openloops hands over the real title; notices redacts per channel exposure.

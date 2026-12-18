@@ -127,4 +127,4 @@ Subclass `notices.Channel`, declare `capabilities`, implement `send` (and `updat
 telegram = "notices_telegram:TelegramChannel"
 ```
 
-The design and its reasons are in [docs/adr/0001-one-facade-for-notices.md](); the research behind it is in [docs/research/]().
+The design and its reasons are in [docs/adr/0001-one-facade-for-notices.md](docs/adr/0001-one-facade-for-notices.md); the research behind it is in [docs/research/](docs/research/).

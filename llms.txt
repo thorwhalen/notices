@@ -31,7 +31,7 @@
 - [notices.testing](_autosummary/notices.testing.html.md): What a channel plugin must pass, and the fakes to test with, shipped with the core.
 - [notices.tools](_autosummary/notices.tools.html.md): The operations as plain functions: JSON-ready arguments in, JSON-ready dicts out.
 - [For AI agents](ai-agents.html.md): notices ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-14 19:03 UTC from commit f6afe31 on branch main, for notices...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-18 16:36 UTC from commit 03cd539 on branch main, for notices...
 
 ## Optional
 

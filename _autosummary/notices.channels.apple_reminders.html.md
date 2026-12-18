@@ -38,6 +38,15 @@ Bases: [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
 
 Reminders list on this Mac. Settings: `list`. `run` is the test seam.
 
+#### access_problem(error)
+
+Why `error` means this channel may not be used at all (access refused, or a
+permission prompt left unanswered), else `None`. The notifier then leaves the
+channel alone for a while instead of asking again on every call.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### check()
 
 Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.

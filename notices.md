@@ -1,4 +1,4 @@
-> built 2026-12-14 19:03 UTC from f6afe31 (main) · notices 0.0.18. Details: build_info.json
+> built 2026-12-18 16:36 UTC from 03cd539 (main) · notices 0.0.19. Details: build_info.json
 
 # index.html.md
 
@@ -131,7 +131,7 @@ Subclass `notices.Channel`, declare `capabilities`, implement `send` (and `updat
 telegram = "notices_telegram:TelegramChannel"
 ```
 
-The design and its reasons are in [docs/adr/0001-one-facade-for-notices.md](); the research behind it is in [docs/research/]().
+The design and its reasons are in [docs/adr/0001-one-facade-for-notices.md](docs/adr/0001-one-facade-for-notices.md); the research behind it is in [docs/research/](docs/research/).
 
 
 # api.html.md
@@ -220,6 +220,15 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 `real` says whether the channel reaches outside the process; real channels are held
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
+
+#### access_problem(error)
+
+Why `error` means this channel may not be used at all (access refused, or a
+permission prompt left unanswered), else `None`. The notifier then leaves the
+channel alone for a while instead of asking again on every call.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### action_buttons(notice, links, `*`, limit=None)
 
@@ -371,7 +380,7 @@ A notice with the default Done / Snooze actions and `kind='reminder'`.
 * **Return type:**
   [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice)
 
-### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1))
+### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -394,12 +403,24 @@ so an event left out is returned by the next poll.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### blocked()
+
+The channels left alone because the OS refused them or never answered:
+`{name: {"why", "since", "until"}}` (`until`: the next try).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
 #### channel(name)
 
 The channel called `name`, made from its settings on first use.
 
 * **Return type:**
   [`Channel`](_autosummary/notices.channels.base.html.md#notices.channels.base.Channel)
+
+#### newly_blocked *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+Channels newly found blocked by this notifier (said once; see [`blocked()`](_autosummary/notices.html.md#notices.Notifier.blocked)).
 
 #### plan(notice, `*`, channels=None)
 
@@ -589,8 +610,9 @@ Snooze) and the caller, which owns the obligation, decides, then calls `retract`
 
 ### Module Attributes
 
-| [`DFLT_GIVE_UP`](_autosummary/notices.base.html.md#notices.base.DFLT_GIVE_UP)   | How long after its time `tick` keeps retrying a deferred copy before marking it failed.   |
-|-----------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`DFLT_GIVE_UP`](_autosummary/notices.base.html.md#notices.base.DFLT_GIVE_UP)        | How long after its time `tick` keeps retrying a deferred copy before marking it failed.                                                                            |
+|----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_ACCESS_BACKOFF`](_autosummary/notices.base.html.md#notices.base.DFLT_ACCESS_BACKOFF) | How long a channel the OS will not let us use (`Channel.access_problem`) is left alone before one more try: asking every minute only piles up permission requests. |
 
 ### Classes
 
@@ -602,11 +624,16 @@ Snooze) and the caller, which owns the obligation, decides, then calls `retract`
 | [`UnknownChannel`](_autosummary/notices.base.html.md#notices.base.UnknownChannel)   | A channel name that no setting and no plugin defines.   |
 |-------------------------------------------------------------------|---------------------------------------------------------|
 
+### notices.base.DFLT_ACCESS_BACKOFF *= datetime.timedelta(seconds=21600)*
+
+How long a channel the OS will not let us use (`Channel.access_problem`) is left alone
+before one more try: asking every minute only piles up permission requests.
+
 ### notices.base.DFLT_GIVE_UP *= datetime.timedelta(days=1)*
 
 How long after its time `tick` keeps retrying a deferred copy before marking it failed.
 
-### *class* notices.base.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1))
+### *class* notices.base.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -629,12 +656,24 @@ so an event left out is returned by the next poll.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### blocked()
+
+The channels left alone because the OS refused them or never answered:
+`{name: {"why", "since", "until"}}` (`until`: the next try).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
 #### channel(name)
 
 The channel called `name`, made from its settings on first use.
 
 * **Return type:**
   [`Channel`](_autosummary/notices.channels.base.html.md#notices.channels.base.Channel)
+
+#### newly_blocked *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+Channels newly found blocked by this notifier (said once; see [`blocked()`](_autosummary/notices.base.html.md#notices.base.Notifier.blocked)).
 
 #### plan(notice, `*`, channels=None)
 
@@ -754,6 +793,15 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 `real` says whether the channel reaches outside the process; real channels are held
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
+
+#### access_problem(error)
+
+Why `error` means this channel may not be used at all (access refused, or a
+permission prompt left unanswered), else `None`. The notifier then leaves the
+channel alone for a while instead of asking again on every call.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### action_buttons(notice, links, `*`, limit=None)
 
@@ -877,6 +925,15 @@ Bases: [`Channel`](_autosummary/notices.channels.base.html.md#notices.channels.b
 
 Calendar on this Mac. Settings: `calendar`. `run` is the test seam.
 
+#### access_problem(error)
+
+Why `error` means this channel may not be used at all (access refused, or a
+permission prompt left unanswered), else `None`. The notifier then leaves the
+channel alone for a while instead of asking again on every call.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### check()
 
 Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
@@ -951,6 +1008,15 @@ Reminders”); `check()` is the call that surfaces it.
 Bases: [`Channel`](_autosummary/notices.channels.base.html.md#notices.channels.base.Channel)
 
 Reminders list on this Mac. Settings: `list`. `run` is the test seam.
+
+#### access_problem(error)
+
+Why `error` means this channel may not be used at all (access refused, or a
+permission prompt left unanswered), else `None`. The notifier then leaves the
+channel alone for a while instead of asking again on every call.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### check()
 
@@ -1074,6 +1140,15 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 `real` says whether the channel reaches outside the process; real channels are held
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
+
+#### access_problem(error)
+
+Why `error` means this channel may not be used at all (access refused, or a
+permission prompt left unanswered), else `None`. The notifier then leaves the
+channel alone for a while instead of asking again on every call.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### action_buttons(notice, links, `*`, limit=None)
 
@@ -2498,6 +2573,15 @@ Mark these replies applied; any left out come back on the next poll.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### problems()
+
+Channels this delivery newly found the OS refusing (or not answering), one line
+each, said once: the notifier then leaves them alone for a while
+([`notices.base.DFLT_ACCESS_BACKOFF`](_autosummary/notices.base.html.md#notices.base.DFLT_ACCESS_BACKOFF)) instead of asking again every tick.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
 #### redacts *= True*
 
 openloops hands over the real title; notices redacts per channel exposure.
@@ -2972,7 +3056,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-14 19:03 UTC** from commit f6afe31 on branch main, for **notices 0.0.18** (from pyproject.toml).
+This documentation was built on **2026-12-18 16:36 UTC** from commit 03cd539 on branch main, for **notices 0.0.19** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -2981,7 +3065,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | f6afe31d0c9661f4028231aa341c3c7f38084a20 |
+| Commit              | 03cd5397bdc0d1a39a874f6e81b067007b95e052 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2992,9 +3076,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 49367403676                                                                   |
+| Run          | 50339534704                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | f6afe31d0c9661f4028231aa341c3c7f38084a20 (in the history of the built commit) |
+| Event commit | 03cd5397bdc0d1a39a874f6e81b067007b95e052 (in the history of the built commit) |
 
 ## Tools
 
@@ -3019,13 +3103,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.18, the same as the documented version.
+Latest release: 0.0.19, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout f6afe31d0c9661f4028231aa341c3c7f38084a20
+git checkout 03cd5397bdc0d1a39a874f6e81b067007b95e052
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

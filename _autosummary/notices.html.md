@@ -75,6 +75,15 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
 
+#### access_problem(error)
+
+Why `error` means this channel may not be used at all (access refused, or a
+permission prompt left unanswered), else `None`. The notifier then leaves the
+channel alone for a while instead of asking again on every call.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### action_buttons(notice, links, `*`, limit=None)
 
 `[(action, url)]` for the notice’s actions, and the notes on what was dropped.
@@ -225,7 +234,7 @@ A notice with the default Done / Snooze actions and `kind='reminder'`.
 * **Return type:**
   [`Notice`](notices.model.html.md#notices.model.Notice)
 
-### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1))
+### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -248,12 +257,24 @@ so an event left out is returned by the next poll.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### blocked()
+
+The channels left alone because the OS refused them or never answered:
+`{name: {"why", "since", "until"}}` (`until`: the next try).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
 #### channel(name)
 
 The channel called `name`, made from its settings on first use.
 
 * **Return type:**
   [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
+
+#### newly_blocked *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+Channels newly found blocked by this notifier (said once; see [`blocked()`](#notices.Notifier.blocked)).
 
 #### plan(notice, `*`, channels=None)
 

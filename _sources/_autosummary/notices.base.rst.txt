@@ -9,6 +9,7 @@ notices.base
    .. autosummary::
    
       DFLT_GIVE_UP
+      DFLT_ACCESS_BACKOFF
    
    .. rubric:: Classes
 

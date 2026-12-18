@@ -321,6 +321,19 @@ has no completion state, so there is no read-back in v1.</p>
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="notices.channels.apple_calendar.AppleCalendarChannel.access_problem">
+<span class="sig-name descname"><span class="pre">access_problem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">error</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_calendar.html#AppleCalendarChannel.access_problem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_calendar.AppleCalendarChannel.access_problem" title="Link to this definition">¶</a></dt>
+<dd><p>Why <code class="docutils literal notranslate"><span class="pre">error</span></code> means this channel may not be used at all (access refused, or a
+permission prompt left unanswered), else <code class="docutils literal notranslate"><span class="pre">None</span></code>. The notifier then leaves the
+channel alone for a while instead of asking again on every call.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="notices.channels.apple_calendar.AppleCalendarChannel.check">
 <span class="sig-name descname"><span class="pre">check</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_calendar.html#AppleCalendarChannel.check"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_calendar.AppleCalendarChannel.check" title="Link to this definition">¶</a></dt>
 <dd><p>Is this channel set up? <code class="docutils literal notranslate"><span class="pre">{&quot;ok&quot;:</span> <span class="pre">bool,</span> <span class="pre">&quot;detail&quot;:</span> <span class="pre">str}</span></code>; never sends anything.</p>
@@ -429,6 +442,7 @@ has no completion state, so there is no read-back in v1.</p>
             <ul>
 <li><a class="reference internal" href="#">notices.channels.apple_calendar</a><ul>
 <li><a class="reference internal" href="#notices.channels.apple_calendar.AppleCalendarChannel"><code class="docutils literal notranslate"><span class="pre">AppleCalendarChannel</span></code></a><ul>
+<li><a class="reference internal" href="#notices.channels.apple_calendar.AppleCalendarChannel.access_problem"><code class="docutils literal notranslate"><span class="pre">AppleCalendarChannel.access_problem()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_calendar.AppleCalendarChannel.check"><code class="docutils literal notranslate"><span class="pre">AppleCalendarChannel.check()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_calendar.AppleCalendarChannel.retract"><code class="docutils literal notranslate"><span class="pre">AppleCalendarChannel.retract()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_calendar.AppleCalendarChannel.send"><code class="docutils literal notranslate"><span class="pre">AppleCalendarChannel.send()</span></code></a></li>
@@ -447,7 +461,7 @@ has no completion state, so there is no read-back in v1.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=01ec8363"></script>
+</div><script src="../_static/documentation_options.js?v=a8acf705"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -41,6 +41,15 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
 
+#### access_problem(error)
+
+Why `error` means this channel may not be used at all (access refused, or a
+permission prompt left unanswered), else `None`. The notifier then leaves the
+channel alone for a while instead of asking again on every call.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### action_buttons(notice, links, `*`, limit=None)
 
 `[(action, url)]` for the notice’s actions, and the notes on what was dropped.

@@ -37,8 +37,9 @@ Snooze) and the caller, which owns the obligation, decides, then calls `retract`
 
 ### Module Attributes
 
-| [`DFLT_GIVE_UP`](#notices.base.DFLT_GIVE_UP)   | How long after its time `tick` keeps retrying a deferred copy before marking it failed.   |
-|-----------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`DFLT_GIVE_UP`](#notices.base.DFLT_GIVE_UP)        | How long after its time `tick` keeps retrying a deferred copy before marking it failed.                                                                            |
+|----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_ACCESS_BACKOFF`](#notices.base.DFLT_ACCESS_BACKOFF) | How long a channel the OS will not let us use (`Channel.access_problem`) is left alone before one more try: asking every minute only piles up permission requests. |
 
 ### Classes
 
@@ -50,11 +51,16 @@ Snooze) and the caller, which owns the obligation, decides, then calls `retract`
 | [`UnknownChannel`](#notices.base.UnknownChannel)   | A channel name that no setting and no plugin defines.   |
 |-------------------------------------------------------------------|---------------------------------------------------------|
 
+### notices.base.DFLT_ACCESS_BACKOFF *= datetime.timedelta(seconds=21600)*
+
+How long a channel the OS will not let us use (`Channel.access_problem`) is left alone
+before one more try: asking every minute only piles up permission requests.
+
 ### notices.base.DFLT_GIVE_UP *= datetime.timedelta(days=1)*
 
 How long after its time `tick` keeps retrying a deferred copy before marking it failed.
 
-### *class* notices.base.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1))
+### *class* notices.base.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -77,12 +83,24 @@ so an event left out is returned by the next poll.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### blocked()
+
+The channels left alone because the OS refused them or never answered:
+`{name: {"why", "since", "until"}}` (`until`: the next try).
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
 #### channel(name)
 
 The channel called `name`, made from its settings on first use.
 
 * **Return type:**
   [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
+
+#### newly_blocked *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+Channels newly found blocked by this notifier (said once; see [`blocked()`](#notices.base.Notifier.blocked)).
 
 #### plan(notice, `*`, channels=None)
 

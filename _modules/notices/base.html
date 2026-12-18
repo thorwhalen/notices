@@ -342,6 +342,11 @@
 
 <span class="c1">#: How long after its time ``tick`` keeps retrying a deferred copy before marking it failed.</span>
 <span class="n">DFLT_GIVE_UP</span> <span class="o">=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
+<span class="c1">#: How long a channel the OS will not let us use (``Channel.access_problem``) is left alone</span>
+<span class="c1">#: before one more try: asking every minute only piles up permission requests.</span>
+<span class="n">DFLT_ACCESS_BACKOFF</span> <span class="o">=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+<span class="c1">#: Where the blocked channels are kept in the ledger's state.</span>
+<span class="n">_ACCESS</span> <span class="o">=</span> <span class="s2">"access_blocked"</span>
 
 
 <span class="c1">#: Set in ``Receipt.raw`` when its fingerprint is the current one. Releases up to 0.0.14</span>
@@ -385,6 +390,7 @@
         <span class="n">clock</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="n">now_utc</span><span class="p">,</span>
         <span class="n">keep</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">=</span> <span class="n">DFLT_KEEP</span><span class="p">,</span>
         <span class="n">give_up</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">=</span> <span class="n">DFLT_GIVE_UP</span><span class="p">,</span>
+        <span class="n">access_backoff</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">=</span> <span class="n">DFLT_ACCESS_BACKOFF</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">settings</span> <span class="o">=</span> <span class="n">_config</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_demote</span> <span class="o">=</span> <span class="n">read_settings</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"demote"</span><span class="p">])</span>
@@ -397,6 +403,9 @@
         <span class="k">else</span><span class="p">:</span>  <span class="c1"># a test run that did not say where: never the person's real ledger</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span> <span class="o">=</span> <span class="n">Ledger</span><span class="p">({})</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">give_up</span> <span class="o">=</span> <span class="n">give_up</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">access_backoff</span> <span class="o">=</span> <span class="n">access_backoff</span>
+        <span class="c1">#: Channels newly found blocked by this notifier (said once; see :meth:`blocked`).</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">newly_blocked</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">inbox</span> <span class="o">=</span> <span class="n">inbox</span> <span class="k">if</span> <span class="n">inbox</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default_inbox</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_channels</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Channel</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">channels</span> <span class="ow">or</span> <span class="p">{})</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">clock</span> <span class="o">=</span> <span class="n">clock</span>
@@ -840,16 +849,23 @@
             <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">DEFERRED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">))</span>
         <span class="n">at</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"schedule"</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="n">links</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_links</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+        <span class="n">held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_off</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">held</span><span class="p">:</span>  <span class="c1"># the OS refused this channel lately: no call, no new prompt</span>
+            <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"update"</span> <span class="ow">and</span> <span class="n">live_prev</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">kept</span><span class="p">(</span><span class="sa">f</span><span class="s2">"update </span><span class="si">{</span><span class="n">held</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">FAILED</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="n">held</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">))</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"update"</span><span class="p">:</span>
                 <span class="n">got</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">sendable</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="n">links</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">got</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">sendable</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="n">links</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># a channel failure is a receipt, never a crash</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_access_failed</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
             <span class="n">error</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span>
             <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"update"</span> <span class="ow">and</span> <span class="n">live_prev</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">kept</span><span class="p">(</span><span class="sa">f</span><span class="s2">"update failed: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">FAILED</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="n">error</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_access_ok</span><span class="p">(</span><span class="n">channel</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
             <span class="n">got</span><span class="p">,</span>
             <span class="n">notice_id</span><span class="o">=</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
@@ -863,6 +879,54 @@
             <span class="n">attempts</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
         <span class="p">)</span>
 
+    <span class="c1"># --- access: a channel the OS will not let us use is left alone for a while ------------</span>
+<div class="viewcode-block" id="Notifier.blocked">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.blocked">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">blocked</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""The channels left alone because the OS refused them or never answered:</span>
+<span class="sd">        ``{name: {"why", "since", "until"}}`` (``until``: the next try)."""</span>
+        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_ACCESS</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_held_off</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Why channel ``name`` is not to be called now, or ``None`` (not blocked, or due a try)."""</span>
+        <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">blocked</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">entry</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"until"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"skipped: </span><span class="si">{</span><span class="n">entry</span><span class="p">[</span><span class="s1">'why'</span><span class="p">]</span><span class="si">}</span><span class="s2">; blocked since </span><span class="si">{</span><span class="n">entry</span><span class="p">[</span><span class="s1">'since'</span><span class="p">]</span><span class="si">}</span><span class="s2">, next try after </span><span class="si">{</span><span class="n">entry</span><span class="p">[</span><span class="s1">'until'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_access_failed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">error</span><span class="p">:</span> <span class="ne">Exception</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Block ``channel`` for :attr:`access_backoff` when ``error`` is an access problem.</span>
+<span class="sd">        The first block is said once (in :attr:`errors` and :attr:`newly_blocked`); a failed</span>
+<span class="sd">        retry keeps its ``since`` and is not said again."""</span>
+        <span class="n">why</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">access_problem</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">why</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
+        <span class="n">blocked</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_ACCESS</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="n">now</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
+        <span class="n">first</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">blocked</span>
+        <span class="n">blocked</span><span class="p">[</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"why"</span><span class="p">:</span> <span class="n">why</span><span class="p">,</span>
+            <span class="s2">"since"</span><span class="p">:</span> <span class="p">(</span><span class="n">blocked</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"since"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">now</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
+            <span class="s2">"until"</span><span class="p">:</span> <span class="p">(</span><span class="n">now</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">access_backoff</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
+        <span class="p">}</span>
+        <span class="n">state</span><span class="p">[</span><span class="n">_ACCESS</span><span class="p">]</span> <span class="o">=</span> <span class="n">blocked</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">save_state</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">first</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">newly_blocked</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">; left alone until </span><span class="si">{</span><span class="n">blocked</span><span class="p">[</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">][</span><span class="s1">'until'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_access_ok</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""A call on ``channel`` worked: it is no longer blocked."""</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
+        <span class="n">blocked</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_ACCESS</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="k">if</span> <span class="n">blocked</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">state</span><span class="p">[</span><span class="n">_ACCESS</span><span class="p">]</span> <span class="o">=</span> <span class="n">blocked</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">save_state</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_try_retract</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">prev</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Withdraw one copy: ``retracted``, or ``withdrawing`` with the error if it failed."""</span>
         <span class="n">notes</span> <span class="o">=</span> <span class="p">[]</span>
@@ -871,12 +935,17 @@
         <span class="k">if</span> <span class="s2">"retract"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="p">:</span>
             <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2"> cannot withdraw a copy; the old one stays"</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">))</span>
+        <span class="n">held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_off</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">held</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">held</span><span class="p">)</span>
             <span class="n">got</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">retract</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">)</span>
         <span class="k">except</span> <span class="n">Unsupported</span><span class="p">:</span>
             <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2"> cannot withdraw a copy; the old one stays"</span><span class="p">)</span>
             <span class="n">got</span> <span class="o">=</span> <span class="n">prev</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">held</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_access_failed</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
             <span class="n">error</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"retract: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span>
             <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
                 <span class="n">prev</span><span class="p">,</span>
@@ -1125,12 +1194,17 @@
                     <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">real_ok</span>
                 <span class="p">):</span>
                     <span class="k">continue</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_off</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>  <span class="c1"># blocked by the OS: not read until its next try</span>
+                    <span class="k">continue</span>
                 <span class="n">events</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="n">receipts</span><span class="p">))</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_read_something</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_access_ok</span><span class="p">(</span><span class="n">channel</span><span class="p">)</span>
             <span class="k">except</span> <span class="p">(</span>
                 <span class="ne">Exception</span>
             <span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># one channel's failure never hides the others' events</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"read back </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_access_failed</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">newly_blocked</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"read back </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">events</span>
 
 <div class="viewcode-block" id="Notifier.status">
@@ -1176,7 +1250,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=01ec8363"></script>
+</div><script src="../../_static/documentation_options.js?v=a8acf705"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

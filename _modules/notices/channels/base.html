@@ -371,6 +371,15 @@
         <span class="k">return</span> <span class="p">{</span><span class="s2">"ok"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"detail"</span><span class="p">:</span> <span class="s2">"no setup needed"</span><span class="p">}</span></div>
 
 
+<div class="viewcode-block" id="Channel.access_problem">
+<a class="viewcode-back" href="../../../_autosummary/notices.channels.base.html#notices.Channel.access_problem">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">access_problem</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">error</span><span class="p">:</span> <span class="ne">Exception</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Why ``error`` means this channel may not be used at all (access refused, or a</span>
+<span class="sd">        permission prompt left unanswered), else ``None``. The notifier then leaves the</span>
+<span class="sd">        channel alone for a while instead of asking again on every call."""</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
     <span class="c1"># --- helpers for plugins -------------------------------------------------------</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">receipt</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">handle</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(),</span> <span class="n">raw</span><span class="o">=</span><span class="kc">None</span>
@@ -518,7 +527,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=01ec8363"></script>
+</div><script src="../../../_static/documentation_options.js?v=a8acf705"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

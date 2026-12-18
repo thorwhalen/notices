@@ -396,6 +396,19 @@ by the facade under a test run. <code class="docutils literal notranslate"><span
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="notices.Channel.access_problem">
+<span class="sig-name descname"><span class="pre">access_problem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">error</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/base.html#Channel.access_problem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Channel.access_problem" title="Link to this definition">¶</a></dt>
+<dd><p>Why <code class="docutils literal notranslate"><span class="pre">error</span></code> means this channel may not be used at all (access refused, or a
+permission prompt left unanswered), else <code class="docutils literal notranslate"><span class="pre">None</span></code>. The notifier then leaves the
+channel alone for a while instead of asking again on every call.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="notices.Channel.action_buttons">
 <span class="sig-name descname"><span class="pre">action_buttons</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">links</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/base.html#Channel.action_buttons"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Channel.action_buttons" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">[(action,</span> <span class="pre">url)]</span></code> for the notice’s actions, and the notes on what was dropped.</p>
@@ -589,7 +602,7 @@ is wrong.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="notices.Notifier">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.</span></span><span class="sig-name descname"><span class="pre">Notifier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ledger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inbox</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">now_utc&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=30)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">give_up</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=1)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Notifier" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.</span></span><span class="sig-name descname"><span class="pre">Notifier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ledger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inbox</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">now_utc&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=30)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">give_up</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=1)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">access_backoff</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(seconds=21600)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Notifier" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Sends notices to channels and keeps the ledger of copies.</p>
 <p>Every argument is a seam with a working default: <code class="docutils literal notranslate"><span class="pre">settings</span></code> (a path or mapping, see
@@ -614,6 +627,18 @@ so an event left out is returned by the next poll.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="notices.Notifier.blocked">
+<span class="sig-name descname"><span class="pre">blocked</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.blocked"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Notifier.blocked" title="Link to this definition">¶</a></dt>
+<dd><p>The channels left alone because the OS refused them or never answered:
+<code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">{&quot;why&quot;,</span> <span class="pre">&quot;since&quot;,</span> <span class="pre">&quot;until&quot;}}</span></code> (<code class="docutils literal notranslate"><span class="pre">until</span></code>: the next try).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="notices.Notifier.channel">
 <span class="sig-name descname"><span class="pre">channel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.channel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Notifier.channel" title="Link to this definition">¶</a></dt>
 <dd><p>The channel called <code class="docutils literal notranslate"><span class="pre">name</span></code>, made from its settings on first use.</p>
@@ -622,6 +647,12 @@ so an event left out is returned by the next poll.</p>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="notices.channels.base.html#notices.channels.base.Channel" title="notices.channels.base.Channel"><code class="xref py py-class docutils literal notranslate"><span class="pre">Channel</span></code></a></span></p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="notices.Notifier.newly_blocked">
+<span class="sig-name descname"><span class="pre">newly_blocked</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#notices.Notifier.newly_blocked" title="Link to this definition">¶</a></dt>
+<dd><p>Channels newly found blocked by this notifier (said once; see <a class="reference internal" href="#notices.Notifier.blocked" title="notices.Notifier.blocked"><code class="xref py py-meth docutils literal notranslate"><span class="pre">blocked()</span></code></a>).</p>
 </dd></dl>
 
 <dl class="py method">
@@ -920,6 +951,7 @@ any demotion of its sender (<a class="reference internal" href="notices.demote.h
 <li><a class="reference internal" href="#notices.Action"><code class="docutils literal notranslate"><span class="pre">Action</span></code></a></li>
 <li><a class="reference internal" href="#notices.Capabilities"><code class="docutils literal notranslate"><span class="pre">Capabilities</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel"><code class="docutils literal notranslate"><span class="pre">Channel</span></code></a><ul>
+<li><a class="reference internal" href="#notices.Channel.access_problem"><code class="docutils literal notranslate"><span class="pre">Channel.access_problem()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel.action_buttons"><code class="docutils literal notranslate"><span class="pre">Channel.action_buttons()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel.check"><code class="docutils literal notranslate"><span class="pre">Channel.check()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel.poll"><code class="docutils literal notranslate"><span class="pre">Channel.poll()</span></code></a></li>
@@ -941,7 +973,9 @@ any demotion of its sender (<a class="reference internal" href="notices.demote.h
 </li>
 <li><a class="reference internal" href="#notices.Notifier"><code class="docutils literal notranslate"><span class="pre">Notifier</span></code></a><ul>
 <li><a class="reference internal" href="#notices.Notifier.ack"><code class="docutils literal notranslate"><span class="pre">Notifier.ack()</span></code></a></li>
+<li><a class="reference internal" href="#notices.Notifier.blocked"><code class="docutils literal notranslate"><span class="pre">Notifier.blocked()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Notifier.channel"><code class="docutils literal notranslate"><span class="pre">Notifier.channel()</span></code></a></li>
+<li><a class="reference internal" href="#notices.Notifier.newly_blocked"><code class="docutils literal notranslate"><span class="pre">Notifier.newly_blocked</span></code></a></li>
 <li><a class="reference internal" href="#notices.Notifier.plan"><code class="docutils literal notranslate"><span class="pre">Notifier.plan()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Notifier.poll"><code class="docutils literal notranslate"><span class="pre">Notifier.poll()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Notifier.retract"><code class="docutils literal notranslate"><span class="pre">Notifier.retract()</span></code></a></li>
@@ -974,7 +1008,7 @@ any demotion of its sender (<a class="reference internal" href="notices.demote.h
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=01ec8363"></script>
+</div><script src="../_static/documentation_options.js?v=a8acf705"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
