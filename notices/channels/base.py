@@ -81,6 +81,12 @@ class Channel:
         """Is this channel set up? ``{"ok": bool, "detail": str}``; never sends anything."""
         return {"ok": True, "detail": "no setup needed"}
 
+    def access_problem(self, error: Exception) -> str | None:
+        """Why ``error`` means this channel may not be used at all (access refused, or a
+        permission prompt left unanswered), else ``None``. The notifier then leaves the
+        channel alone for a while instead of asking again on every call."""
+        return None
+
     # --- helpers for plugins -------------------------------------------------------
     def receipt(
         self, notice: Notice, *, handle: str | None = None, notes=(), raw=None

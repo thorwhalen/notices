@@ -14,6 +14,7 @@ from typing import Any, Callable
 
 from notices.channels import base
 from notices.channels._osascript import (
+    access_problem,
     CHECK_TIMEOUT_S,
     date_lines,
     hint_for,
@@ -50,6 +51,9 @@ class AppleCalendarChannel(Channel):
     @property
     def calendar_name(self) -> str:
         return str(self.settings.get("calendar") or DFLT_CALENDAR)
+
+    def access_problem(self, error: Exception) -> str | None:
+        return access_problem(error)
 
     def _osa(self, script: str, *, timeout: float | None = None) -> str:
         kw = {} if timeout is None else {"timeout": timeout}
