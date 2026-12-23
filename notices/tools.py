@@ -11,19 +11,26 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import itertools
 import json
 import re
 import secrets as _secrets
 import sys
-from datetime import datetime, timedelta
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 from typing import Any, Iterator
 
 from notices.base import Notifier
 from notices.claude_code import notice_from_hook
 from notices.channels import plugins as _plugins
-from notices.model import Notice, aware, now_utc
+from notices.channels.base import is_real_send_allowed
+from notices.demote import REPLACED
+from notices.ledger import when
+from notices.model import ORPHANED, WITHDRAWING, Notice, Receipt, aware, now_utc
 
 _RELATIVE = re.compile(r"^\+?(\d+)\s*([smhdw])$")
+#: How many earlier reports of one kind are kept, however old, to be withdrawn later.
+MAX_STUCK = 3
 _UNIT = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
 
 
@@ -215,7 +222,11 @@ def route(
 
 
 def hook(payload: str | None = None) -> dict[str, Any]:
-    """Send what a Claude Code ``Notification`` hook reports (JSON on stdin, or ``payload``)."""
+    """Send what a Claude Code ``Notification`` hook reports (JSON on stdin, or ``payload``).
+
+    It replaces the session's last report of the same kind. When that one cannot be
+    withdrawn, ``tick`` tries again: schedule it, or the old copy stays.
+    """
     data = json.loads(payload if payload is not None else sys.stdin.read())
     if not isinstance(data, dict):
         raise ValueError("a hook payload is a JSON object")
@@ -225,9 +236,67 @@ def hook(payload: str | None = None) -> dict[str, Any]:
     nf = _nf()
     # The runtime reports each event once, so each report is a new one, even when it reads
     # like the last: withdraw that one, or nothing would be sent.
-    if nf.ledger.notice(notice.id) is not None:
-        nf.retract(notice.id, reason="replaced")
-    return {"id": notice.id, "receipts": [r.to_dict() for r in nf.send(notice)]}
+    with nf.ledger.lock():
+        notice = replace(notice, id=_free_id(nf, notice.id))
+        return {"id": notice.id, "receipts": [r.to_dict() for r in nf.send(notice)]}
+
+
+def _free_id(nf: Notifier, id: str) -> str:
+    """Withdraw what earlier reports left under ``id`` (or ``id:2``, ``id:3``, ...), and
+    return the first of these ids with no copy still out.
+
+    A copy that cannot be withdrawn keeps its id, and ``tick`` tries again: under that id
+    the new report would be ranked at the old one's time, or not sent at all. A record that
+    cannot be read keeps its id too. Past :data:`MAX_STUCK` copies, those older than the
+    notifier's ``give_up`` are given up, so a channel that never withdraws does not fill
+    the ledger.
+    """
+    earlier = re.compile(rf"{re.escape(id)}(?::([1-9][0-9]{{0,8}}))?")
+    taken, stuck = set(), []
+    for known in nf.ledger.ids():
+        if not (found := earlier.fullmatch(known)):
+            continue
+        n = int(found[1] or 1)
+        try:
+            if any(r.live and r.status != WITHDRAWING for r in _copies(nf, known)):
+                nf.retract(known, reason=REPLACED)
+            left = [r for r in _copies(nf, known) if r.status == WITHDRAWING]
+        except (
+            Exception
+        ):  # a damaged record: ``tick`` reports it, and this report is sent
+            taken.add(n)
+            continue
+        if left:
+            taken.add(n)
+            stuck.append((min(_sent_at(r) for r in left), known, left))
+    if is_real_send_allowed():
+        for sent_at, known, left in sorted(stuck, key=lambda s: s[0])[:-MAX_STUCK]:
+            if nf.clock() - sent_at > nf.give_up:
+                with contextlib.suppress(Exception):  # damaged: ``tick`` reports it
+                    _give_up(nf, known, left)
+    n = next(n for n in itertools.count(1) if n not in taken)
+    return id if n == 1 else f"{id}:{n}"
+
+
+def _sent_at(receipt: Receipt) -> datetime:
+    """When a copy was sent; long ago when its record does not say."""
+    return when(receipt.at) or datetime.min.replace(tzinfo=timezone.utc)
+
+
+def _give_up(nf: Notifier, id: str, copies: list[Receipt]) -> None:
+    gone = {
+        r.channel: replace(
+            r,
+            status=ORPHANED,
+            notes=(f"given up: it could not be withdrawn ({r.error})",),
+        )
+        for r in copies
+    }
+    nf.ledger.record(nf.ledger.notice(id), gone)
+
+
+def _copies(nf: Notifier, id: str) -> list[Receipt]:
+    return list(nf.ledger.receipts(id).values())
 
 
 _dispatch_funcs = [send, retract, poll, tick, status, channels, route, digest, hook]

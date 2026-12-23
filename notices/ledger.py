@@ -102,7 +102,7 @@ class JsonFiles(MutableMapping):
     def __getitem__(self, key: str) -> dict:
         path = self._path(key)
         data = self._read(path) if path.is_file() else None
-        if data is None or data.get("key") != key:
+        if not isinstance(data, dict) or data.get("key") != key:
             raise KeyError(key)
         return {k: v for k, v in data.items() if k != "key"}
 
@@ -132,7 +132,7 @@ class JsonFiles(MutableMapping):
             if path.name.startswith(".tmp-"):
                 continue
             data = self._read(path)
-            if data is not None and "key" in data:
+            if isinstance(data, dict) and isinstance(data.get("key"), str):
                 yield data["key"]
 
     def __len__(self) -> int:
@@ -288,7 +288,7 @@ def when(text: str | None) -> datetime | None:
     """An aware datetime from a stored time, or None if missing or unreadable."""
     try:
         return aware(text) if text else None
-    except (TypeError, ValueError):
+    except (AttributeError, TypeError, ValueError):
         return None
 
 
