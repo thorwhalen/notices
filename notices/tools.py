@@ -17,17 +17,19 @@ import re
 import secrets as _secrets
 import sys
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Iterator
 
 from notices.base import Notifier
 from notices.claude_code import notice_from_hook
 from notices.channels import plugins as _plugins
+from notices.channels.base import is_real_send_allowed
 from notices.demote import REPLACED
+from notices.ledger import when
 from notices.model import ORPHANED, WITHDRAWING, Notice, Receipt, aware, now_utc
 
 _RELATIVE = re.compile(r"^\+?(\d+)\s*([smhdw])$")
-#: How many earlier reports of one kind ``hook`` keeps trying to withdraw.
+#: How many earlier reports of one kind are kept, however old, to be withdrawn later.
 MAX_STUCK = 3
 _UNIT = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
 
@@ -240,27 +242,52 @@ def _free_id(nf: Notifier, id: str) -> str:
     return the first of these ids with no copy still out.
 
     A copy that cannot be withdrawn keeps its id, and ``tick`` tries again: under that id
-    the new report would be ranked at the old one's time, or not sent at all. Past
-    :data:`MAX_STUCK` of them the oldest is given up, so a channel that never withdraws
-    does not fill the ledger.
+    the new report would be ranked at the old one's time, or not sent at all. A record that
+    cannot be read keeps its id too. Past :data:`MAX_STUCK` copies, those older than the
+    notifier's ``give_up`` are given up, so a channel that never withdraws does not fill
+    the ledger.
     """
-    earlier = re.compile(rf"{re.escape(id)}(?::(\d+))?")
-    stuck = {}
+    earlier = re.compile(rf"{re.escape(id)}(?::([1-9][0-9]{{0,8}}))?")
+    taken, stuck = set(), []
     for known in nf.ledger.ids():
         if not (found := earlier.fullmatch(known)):
             continue
-        if any(r.live and r.status != WITHDRAWING for r in _copies(nf, known)):
-            nf.retract(known, reason=REPLACED)
-        if left := [r for r in _copies(nf, known) if r.status == WITHDRAWING]:
-            stuck[int(found[1] or 1)] = (known, left)
-    by_age = sorted(stuck, key=lambda n: min(r.at or "" for r in stuck[n][1]))
-    for n in by_age[: max(0, len(stuck) - MAX_STUCK)]:
-        known, left = stuck.pop(n)
-        note = f"given up: it could not be withdrawn ({left[0].error})"
-        gone = {r.channel: replace(r, status=ORPHANED, notes=(note,)) for r in left}
-        nf.ledger.record(nf.ledger.notice(known), gone)
-    n = next(n for n in itertools.count(1) if n not in stuck)
+        n = int(found[1] or 1)
+        try:
+            if any(r.live and r.status != WITHDRAWING for r in _copies(nf, known)):
+                nf.retract(known, reason=REPLACED)
+            left = [r for r in _copies(nf, known) if r.status == WITHDRAWING]
+        except (
+            Exception
+        ):  # a damaged record: ``tick`` reports it, and this report is sent
+            taken.add(n)
+            continue
+        if left:
+            taken.add(n)
+            stuck.append((min(_sent_at(r) for r in left), known, left))
+    if is_real_send_allowed():
+        for sent_at, known, left in sorted(stuck, key=lambda s: s[0])[:-MAX_STUCK]:
+            if nf.clock() - sent_at > nf.give_up:
+                _give_up(nf, known, left)
+    n = next(n for n in itertools.count(1) if n not in taken)
     return id if n == 1 else f"{id}:{n}"
+
+
+def _sent_at(receipt: Receipt) -> datetime:
+    """When a copy was sent; long ago when its record does not say."""
+    return when(receipt.at) or datetime.min.replace(tzinfo=timezone.utc)
+
+
+def _give_up(nf: Notifier, id: str, copies: list[Receipt]) -> None:
+    gone = {
+        r.channel: replace(
+            r,
+            status=ORPHANED,
+            notes=(f"given up: it could not be withdrawn ({r.error})",),
+        )
+        for r in copies
+    }
+    nf.ledger.record(nf.ledger.notice(id), gone)
 
 
 def _copies(nf: Notifier, id: str) -> list[Receipt]:

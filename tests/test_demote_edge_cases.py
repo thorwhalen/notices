@@ -2,6 +2,7 @@
 ends a streak, when silence counts, and a report whose predecessor cannot be withdrawn."""
 
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -9,7 +10,7 @@ import pytest
 from notices import Action, Notice, Notifier, tools
 from notices.channels.recording import RecordingChannel
 from notices.demote import REPLIABLE, UNSEEN
-from notices.ledger import Ledger
+from notices.ledger import JsonFiles, Ledger
 from notices.model import FEATURES, Capabilities
 
 START = datetime(2026, 1, 5, 9, tzinfo=timezone.utc)
@@ -103,7 +104,84 @@ def test_a_copy_that_was_replaced_does_not_end_the_streak():
     nf, clock = _notifier(features=NO_READBACK, tiers=[{"match": {"urgency": "low"}, "tier": 3}])
     _send(nf, clock, _ask(1))
     _lose_a_copy_to_another(nf, clock, 2)
-    assert _send(nf, clock, _ask(3)) == ["list"], "two in a row had no reply"
+    assert _send(nf, clock, _ask(3)) == ["phone"], "nobody had the time to ignore the second"
+    assert _send(nf, clock, _ask(4)) == ["list"], "the first and the third had no reply"
+
+
+def test_an_answered_notice_ends_it_though_its_copy_was_replaced_later():
+    nf, clock = _notifier(tiers=[{"match": {"urgency": "low"}, "tier": 3}])
+    _send(nf, clock, _ask(1))
+    nf.send(_ask(2))
+    nf.ledger.save_state({**nf.ledger.state(), "answered": ["n2"]})
+    nf.retract("n2", reason="replaced")
+    assert nf.ledger.receipts("n2")["phone"].raw[UNSEEN] is True
+    clock.now += timedelta(hours=2)
+    nf.poll()
+    _send(nf, clock, _ask(3))
+    assert _send(nf, clock, _ask(4)) == ["phone"], "one in a row, not two"
+
+
+@pytest.mark.parametrize("features", [FEATURES, NO_READBACK])
+def test_a_copy_replaced_before_a_reply_was_looked_for_was_not_ignored(features):
+    """Its reply, on the list or in the inbox, may have come and cannot be told any more."""
+    nf, clock = _notifier(features=features)
+    for i in (1, 2):
+        nf.send(_ask(i))
+        clock.now += timedelta(hours=2)
+        [gone] = nf.retract(f"n{i}", reason="replaced")
+        assert gone.raw[UNSEEN] is True
+        nf.poll()
+    assert _send(nf, clock, _ask(3)) == ["phone"]
+
+
+def test_a_reply_on_a_list_that_waits_for_a_withdrawal_may_be_lost():
+    nf, clock = _notifier()
+    nf.send(_ask(1)), nf.send(_ask(2)), nf.send(_ask(9))
+    mend = _stuck(nf.channel("phone"))
+    for i in (1, 2):
+        nf.retract(f"n{i}", reason="replaced")
+    clock.now += timedelta(hours=2)
+    nf.poll()  # the list is read for the last one only
+    mend()
+    assert [r.raw.get(UNSEEN) for r in nf.tick()] == [True, True]
+
+
+def test_a_copy_without_a_time_was_not_ignored():
+    nf, clock = _notifier()
+    nf.send(_ask(1))
+    record = nf.ledger.store["n1"]
+    record["receipts"]["phone"]["at"] = None
+    nf.ledger.store["n1"] = record
+    clock.now += timedelta(hours=2)
+    nf.poll()
+    assert nf.retract("n1", reason="replaced")[0].raw[UNSEEN] is True
+
+
+def test_a_withdrawn_copy_keeps_its_marks_and_what_its_channel_says():
+    nf, _ = _notifier()
+    nf.send(_ask(1))
+    phone = nf.channel("phone")
+    phone.retract = lambda prev, reason: replace(prev, raw={"tier": 9, "etag": "new"})
+    [gone] = nf.retract("n1", reason="replaced")
+    assert (gone.raw["tier"], gone.raw["etag"]) == (1, "new")
+
+
+def test_a_channel_is_told_the_first_reason_again():
+    nf, _ = _notifier()
+    nf.send(_ask(1))
+    mend = _stuck(nf.channel("phone"))
+    nf.retract("n1", reason="done")
+    mend()
+    told, works = [], nf.channel("phone").retract
+    nf.channel("phone").retract = lambda prev, reason: told.append(reason) or works(prev, reason=reason)
+    nf.retract("n1", reason="replaced")
+    assert told == ["done"], "a to-do is completed, not deleted"
+
+
+def test_without_demotion_a_copy_is_not_marked_unseen():
+    nf, clock = _notifier(demote={})
+    nf.send(_ask(1, at=clock.now + timedelta(hours=1)))
+    assert UNSEEN not in nf.retract("n1", reason="replaced")[0].raw
 
 
 def test_a_real_retraction_still_ends_it():
@@ -157,6 +235,7 @@ def test_a_copy_that_came_while_it_could_not_be_withdrawn_was_seen():
     [left] = nf.retract("n1", reason="replaced")
     assert left.status == "withdrawing" and left.raw[UNSEEN] is True
     clock.now += timedelta(hours=5)
+    nf.poll()  # its buttons still work: the inbox was looked at, and holds no reply
     mend()
     [gone] = nf.tick()
     assert gone.status == "retracted" and UNSEEN not in gone.raw
@@ -190,7 +269,7 @@ def test_a_list_never_read_says_nothing(monkeypatch):
     _send(nf, clock, _ask(1), poll=False), _send(nf, clock, _ask(2), poll=False)
     _real(nf.channel("phone"))  # under a test run it is not read
     nf.poll()
-    assert nf.ledger.state().get("read_at") is None
+    assert _send(nf, clock, _ask(3)) == ["phone"]
 
 
 def test_lists_read_at_different_times_do_not_hold_each_other_up(monkeypatch):
@@ -199,16 +278,22 @@ def test_lists_read_at_different_times_do_not_hold_each_other_up(monkeypatch):
     nf, clock = _notifier(routes=[{"match": {"tier": 1}, "channels": ["phone", "list"]}])
     for name in ("phone", "list"):
         _real(nf.channel(name))
-    nf.send(_ask(1))
+    nf.send(_ask(1)), nf.send(_ask(2))
     state = nf.ledger.state()
     state["readback_at"] = {"phone": START.isoformat(), "list": (START + timedelta(minutes=8)).isoformat()}
     nf.ledger.save_state(state)
-    seen = []
-    for _ in range(12):
+    for _ in range(16):
         clock.now += timedelta(minutes=5)
         nf.poll()
-        seen.append(nf.ledger.state()["read_at"])
-    assert clock.now - datetime.fromisoformat(seen[-1]) <= timedelta(minutes=15)
+    assert [r.channel for r in nf.send(_ask(3))] == ["list"]
+
+
+def test_one_list_that_is_refused_does_not_count_for_the_others(monkeypatch):
+    monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")
+    nf, clock = _notifier()
+    nf.send(Notice("old", "on the list", actions=(DONE,)))
+    monkeypatch.setattr(nf, "_held_off", lambda name: "skipped: blocked" if name == "list" else None)
+    assert [_send(nf, clock, _ask(i)) for i in range(1, 4)] == [["phone"], ["phone"], ["list"]]
 
 
 def test_a_list_that_fails_quietly_again_is_not_a_look(monkeypatch):
@@ -226,7 +311,8 @@ def test_a_list_that_fails_quietly_again_is_not_a_look(monkeypatch):
     clock.now += timedelta(days=1)
     nf.poll()
     assert not nf.errors, "it is said once"
-    assert nf.ledger.state().get("read_at") is None
+    _send(nf, clock, _ask(2))
+    assert _send(nf, clock, _ask(3)) == ["phone"]
 
 
 def test_a_skipped_list_with_nothing_to_reply_to_holds_nothing_up(monkeypatch):
@@ -237,15 +323,18 @@ def test_a_skipped_list_with_nothing_to_reply_to_holds_nothing_up(monkeypatch):
     _send(nf, clock, _ask(1)), _send(nf, clock, _ask(2), poll=False)
     monkeypatch.setattr(nf, "_held_off", lambda name: "skipped: blocked" if name == "list" else None)
     nf.poll()
-    assert nf.ledger.state()["read_at"] == clock.now.isoformat()
+    assert [r.channel for r in nf.send(_ask(3))] == ["list"]
 
 
-def test_a_clock_that_was_a_year_ahead_leaves_nothing_behind():
-    nf, clock = _notifier()
+@pytest.mark.parametrize("polled_again", [True, False])
+@pytest.mark.parametrize("features", [FEATURES, NO_READBACK])
+def test_a_clock_that_was_a_year_ahead_leaves_nothing_behind(features, polled_again):
+    nf, clock = _notifier(features=features)
     right, clock.now = clock.now, clock.now + timedelta(days=365)
     nf.poll()
     clock.now = right
-    nf.poll()
+    if polled_again:
+        nf.poll()
     for i in range(4):
         clock.now += timedelta(minutes=1)
         assert [r.channel for r in nf.send(_ask(i))] == ["phone"], "nobody had an hour to answer"
@@ -364,7 +453,8 @@ def test_reports_that_cannot_be_withdrawn_each_keep_an_id():
     assert [o["notice"].description for o in nf.channel("phone").outbox] == ["Allow 0?", "Allow 1?", "Allow 2?"]
 
 
-def test_a_channel_that_never_withdraws_fills_no_ledger():
+def test_a_channel_that_never_withdraws_fills_no_ledger(monkeypatch):
+    monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")
     nf, clock = _hook_notifier()
     phone, asked = nf.channel("phone"), []
 
@@ -374,15 +464,111 @@ def test_a_channel_that_never_withdraws_fills_no_ledger():
 
     phone.retract = refused
     for n in range(12):
-        clock.now += timedelta(minutes=1)
+        clock.now += timedelta(hours=25)
         before = len(asked)
         assert _hook(nf, message=f"Allow {n}?")["receipts"][0]["status"] == "sent"
         assert len(asked) - before <= 1, "the older ones are left to tick"
     assert len(phone.outbox) == 12
-    assert len(nf.ledger.ids()) <= tools.MAX_STUCK + 1
+    assert len(nf.ledger.ids()) <= tools.MAX_STUCK + 2
     before = len(asked)
     nf.tick()
     assert len(asked) - before <= tools.MAX_STUCK
+
+
+def _statuses(nf):
+    return [r.status for i in nf.ledger.ids() for r in nf.ledger.receipts(i).values()]
+
+
+def test_the_oldest_is_given_up_and_its_record_says_so(monkeypatch):
+    monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")
+    nf, clock = _hook_notifier()
+    _stuck(nf.channel("phone"))
+    _stuck(nf.channel("list"))  # where the reports of the night go
+    first = _hook(nf)["id"]
+    for n in range(tools.MAX_STUCK):
+        clock.now += timedelta(hours=9)
+        _hook(nf, message=f"Allow {n}?")
+    assert "orphaned" not in _statuses(nf)
+    clock.now += timedelta(hours=1)
+    _hook(nf, message="last")
+    [gone] = nf.ledger.receipts(first).values()
+    assert gone.status == "orphaned" and "given up" in gone.notes[0]
+    assert _statuses(nf).count("orphaned") == 1
+
+
+def test_a_short_outage_gives_nothing_up(monkeypatch):
+    monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")
+    nf, clock = _hook_notifier()
+    mend = _stuck(nf.channel("phone"))
+    for n in range(8):
+        clock.now += timedelta(minutes=1)
+        _hook(nf, message=f"Allow {n}?")
+    mend()
+    nf.tick()
+    assert _statuses(nf) == ["retracted"] * 7 + ["sent"]
+
+
+def test_a_test_run_gives_nothing_up():
+    nf, clock = _hook_notifier()
+    _stuck(nf.channel("phone"))
+    for n in range(8):
+        clock.now += timedelta(hours=25)
+        _hook(nf, message=f"Allow {n}?")
+    assert "orphaned" not in _statuses(nf)
+
+
+_PHONE = {"notice_id": "x", "channel": "phone", "status": "sent"}
+_NOTICE = Notice("x", "t").to_dict()
+
+
+@pytest.mark.parametrize("suffix", ["", ":2"])
+@pytest.mark.parametrize(
+    "record",
+    [
+        {"notice": _NOTICE, "receipts": {"phone": {"status": "sent"}}, "token": "t"},
+        {"notice": _NOTICE, "receipts": {"phone": None}, "token": "t"},
+        {"receipts": {"phone": _PHONE}},
+        {"notice": {**_NOTICE, "urgency": "weird"}, "receipts": {"phone": _PHONE}},
+        {"notice": _NOTICE, "receipts": {"phone": {**_PHONE, "status": "withdrawing", "at": 5}}, "token": "t"},
+    ],
+)
+def test_a_damaged_record_stops_no_report(record, suffix):
+    nf, _ = _hook_notifier()
+    first = _hook(nf)["id"]
+    nf.ledger.store[first + suffix] = record
+    got = _hook(nf, message="b")
+    assert got["receipts"][0]["status"] == "sent" and got["id"] != first + suffix
+
+
+def test_a_time_that_is_none_is_the_oldest():
+    nf, _ = _hook_notifier()
+    _stuck(nf.channel("phone"))
+    first = _hook(nf)["id"]
+    _hook(nf, message="b")
+    record = nf.ledger.store[first]
+    record["receipts"]["phone"]["at"] = 5
+    nf.ledger.store[first] = record
+    assert _hook(nf, message="c")["receipts"][0]["status"] == "sent"
+
+
+def test_a_file_that_is_no_record_is_passed_over(tmp_path):
+    files = JsonFiles(tmp_path)
+    files["a"] = {"notice": {}}
+    (tmp_path / "junk.json").write_text("5")
+    assert list(files) == ["a"]
+
+
+def test_the_ledger_is_locked_from_the_first_look_to_the_send(tmp_path, monkeypatch):
+    nf, _ = _hook_notifier()
+    nf.ledger.store = JsonFiles(tmp_path)
+    _hook(nf)
+    held, phone = [], nf.channel("phone")
+    ids, send = nf.ledger.ids, phone.send
+    depth = lambda: getattr(nf.ledger.store._held, "depth", 0)  # noqa: E731
+    monkeypatch.setattr(nf.ledger, "ids", lambda: held.append(depth()) or ids())
+    monkeypatch.setattr(phone, "send", lambda *a, **k: held.append(depth()) or send(*a, **k))
+    _hook(nf, message="b")
+    assert len(held) >= 2 and all(held)
 
 
 def test_an_id_in_the_middle_that_was_pruned_hides_no_later_one():

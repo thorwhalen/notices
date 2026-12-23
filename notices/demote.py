@@ -8,8 +8,8 @@ withdrawn only because another took its place does not.
 
 Silence only counts where a reply was possible and has been looked for: a copy with a reply
 action (Done, Snooze) that got a button reaching the reply inbox or that can be read back,
-and a ``poll`` that read those after its window closed (a list read back a while ago counts
-as looked at then, not now). So a host that never polls demotes
+and a ``poll`` that looked where the reply would be (the inbox, or that list) after its
+window closed. So a host that never polls demotes
 nothing, and a notice answered by opening its link alone is not judged.
 
 Off unless the settings say so::
@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta
-from typing import Any, Collection, Iterable, Mapping
+from typing import Any, Callable, Collection, Iterable, Mapping
 
 from notices.model import (
     DEFERRED,
@@ -48,7 +48,7 @@ REPLIABLE = "repliable"
 WITHDRAW_REASON = "withdraw_reason"
 REPLACED = "replaced"
 #: Set on a replaced copy that nobody can be said to have ignored: it was withdrawn before
-#: the time it was to arrive, or before its list was read back at the end of its window.
+#: the time it was to arrive, or before a reply was looked for at the end of its window.
 UNSEEN = "unseen"
 UNDELIVERED = (DEFERRED, FAILED, HELD, ORPHANED)
 _SPAN = re.compile(r"^(\d+)\s*([mhdw])$")
@@ -95,6 +95,14 @@ def _replaced(receipt: Receipt) -> bool:
     )
 
 
+def _can_reply(copies: Iterable[Receipt]) -> bool:
+    return any(r.raw.get(REPLIABLE) for r in copies)
+
+
+def _interrupts(copies: Iterable[Receipt]) -> bool:
+    return any(r.raw.get(TIER) == 1 for r in copies)
+
+
 def is_ignored(
     notice: Notice,
     records: Iterable[tuple[Notice, Mapping[str, Receipt]]],
@@ -103,11 +111,13 @@ def is_ignored(
     within: timedelta,
     answered: Collection[str],
     read_at: datetime | None,
+    looked_at: Callable[[Receipt], datetime | None] | None = None,
 ) -> bool:
     """Whether ``notice``'s sender has left ``after`` tier 1 notices in a row unanswered.
 
     ``records`` are the ledger's notices and receipts, ``answered`` the ids that got a
-    reply, ``read_at`` when replies were last looked for.
+    reply, ``read_at`` when replies were last looked for; ``looked_at`` says it for one
+    copy, where that differs (``None``: never).
     """
     sender = sender_of(notice)
     if sender is None or read_at is None:
@@ -118,25 +128,29 @@ def is_ignored(
             continue
         sent = [t for t in (_moment(r.at) for r in receipts.values() if r.at) if t]
         # a copy that never reached anyone is not one that went unanswered
-        reached = [
-            r
-            for r in receipts.values()
-            if r.status not in UNDELIVERED and not (_replaced(r) and r.raw.get(UNSEEN))
-        ]
-        interrupted = any(r.raw.get(TIER) == 1 for r in reached)
+        reached = [r for r in receipts.values() if r.status not in UNDELIVERED]
         held_back = any(r.raw.get(DEMOTED) for r in receipts.values())
-        replies = any(r.raw.get(REPLIABLE) for r in reached)
-        if sent and replies and (interrupted or held_back):
-            settled = other.id in answered or any(
-                r.status in (RETRACTED, WITHDRAWING) and not _replaced(r)
-                for r in receipts.values()
-            )
-            earlier.append((min(sent), settled, interrupted))
+        if not (sent and _can_reply(reached) and (_interrupts(reached) or held_back)):
+            continue
+        settled = other.id in answered or any(
+            r.status in (RETRACTED, WITHDRAWING) and not _replaced(r)
+            for r in receipts.values()
+        )
+        seen = [r for r in reached if not (_replaced(r) and r.raw.get(UNSEEN))]
+        looked = [
+            looked_at(r) if looked_at else read_at for r in seen if r.raw.get(REPLIABLE)
+        ]
+        ignored = (
+            _interrupts(seen)
+            and bool(looked)
+            and all(at is not None and min(sent) + within <= at for at in looked)
+        )
+        earlier.append((min(sent), settled, ignored))
     streak = 0
-    for sent_at, settled, interrupted in sorted(earlier, reverse=True):
+    for _, settled, ignored in sorted(earlier, reverse=True):
         if settled:
             break
-        if interrupted and sent_at + within <= read_at:
+        if ignored:
             streak += 1
             if streak >= after:
                 return True

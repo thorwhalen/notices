@@ -37,6 +37,7 @@ Snooze) and the caller, which owns the obligation, decides, then calls ``retract
 from __future__ import annotations
 
 import contextlib
+import functools
 import os
 from dataclasses import replace
 from datetime import datetime, timedelta
@@ -56,6 +57,7 @@ from notices.ledger import (
     when as _when,
 )
 from notices.model import (
+    Capabilities,
     DEFERRED,
     FAILED,
     HELD,
@@ -108,6 +110,8 @@ _MAX_SEARCHES = 2
 DFLT_READBACK_EVERY = timedelta(minutes=15)
 #: Where each channel's last read-back time is kept in the ledger's state.
 _READ_AT = "readback_at"
+#: What a copy remembers for the judging of demotions when it is withdrawn.
+_MARKS = (TIER, DEMOTED, REPLIABLE, WITHDRAW_REASON, UNSEEN)
 
 
 #: Set in ``Receipt.raw`` when its fingerprint is the current one. Releases up to 0.0.14
@@ -283,6 +287,7 @@ class Notifier:
         if tier_of(notice, s["tiers"], intervals=s["intervals"], now=at) != 1:
             return False
         state = self.ledger.state()
+        looked = functools.lru_cache(maxsize=None)(self._replies_looked_for)
         return is_ignored(
             notice,
             (
@@ -290,9 +295,33 @@ class Notifier:
                 for i in self.ledger.ids()
             ),
             answered=set(state.get("answered", [])),
-            read_at=_when(state.get("read_at")),
+            read_at=self._past(state.get("read_at")),
+            looked_at=lambda receipt: looked(receipt.channel),
             **self._demote,
         )
+
+    def _replies_looked_for(self, name: str) -> datetime | None:
+        """Up to when a reply on a copy of channel ``name`` was looked for, wherever it could
+        be: read back from the channel, or from the inbox its buttons reach. ``None``: never."""
+        if (caps := self._capabilities(name)) is None:
+            return None
+        times = [self._last_read(name)] if "readback" in caps else []
+        if "actions" in caps and self.inbox is not None:
+            times.append(self._past(self.ledger.state().get("read_at")))
+        return min(times) if times and None not in times else None
+
+    def _capabilities(self, name: str) -> Capabilities | None:
+        """What channel ``name`` can do; ``None`` when it is not configured any more."""
+        try:
+            return self.channel(name).capabilities
+        except UnknownChannel:
+            return None
+
+    def _past(self, text: str | None) -> datetime | None:
+        """A stored time; ``None`` for one that cannot be read, or has not come (the clock
+        was wrong)."""
+        at = _when(text)
+        return None if at is None or at > self.clock() else at
 
     def _tier_marks(self, notice: Notice) -> dict[str, Any]:
         """What a copy records so that later demotions can be judged."""
@@ -885,11 +914,9 @@ class Notifier:
         return last is None or self.clock() - last >= self.readback_every
 
     def _last_read(self, name: str) -> datetime | None:
-        """When channel ``name`` was read back last; ``None`` for never, for what cannot be
-        read, and for a time that has not come (the clock was wrong)."""
+        """When channel ``name`` was read back last; ``None``: never."""
         times = self.ledger.state().get(_READ_AT)
-        last = _when(times.get(name)) if isinstance(times, Mapping) else None
-        return None if last is None or last > self.clock() else last
+        return self._past(times.get(name)) if isinstance(times, Mapping) else None
 
     def _readback_done(self, name: str) -> None:
         state = self.ledger.state()
@@ -913,7 +940,7 @@ class Notifier:
         try:
             if held:
                 raise RuntimeError(held)
-            got = channel.retract(prev, reason=reason)
+            got = channel.retract(prev, reason=prev.raw[WITHDRAW_REASON])
         except Unsupported:
             notes.append(f"{channel.plugin} cannot withdraw a copy; the old one stays")
             got = prev
@@ -933,7 +960,8 @@ class Notifier:
             status=RETRACTED,
             error=None,
             notes=tuple(notes) + tuple(got.notes),
-            raw={**got.raw, **prev.raw},
+            # a channel may answer with a receipt of its own: these marks are not its business
+            raw={**got.raw, **{k: v for k, v in prev.raw.items() if k in _MARKS}},
         )
 
     def _marked_withdrawn(self, prev: Receipt, reason: str) -> Receipt:
@@ -948,24 +976,24 @@ class Notifier:
             and due > self.clock()
         )
         raw = {k: v for k, v in prev.raw.items() if k != UNSEEN}
-        unseen = early or self._reply_may_be_lost(prev, due)
+        unseen = self._demote is not None and (
+            early or self._reply_may_be_lost(prev, due)
+        )
         return replace(
             prev,
             raw={**raw, WITHDRAW_REASON: reason, **({UNSEEN: True} if unseen else {})},
         )
 
     def _reply_may_be_lost(self, prev: Receipt, came: datetime | None) -> bool:
-        """Whether a reply on this copy can go with it: its list is read back, and was not
-        read since the time a reply was waited for ended."""
-        if self._demote is None or not prev.raw.get(REPLIABLE):
+        """Whether a reply on this copy can go with it: none was looked for since the time
+        it was waited for ended."""
+        if not prev.raw.get(REPLIABLE):
             return False
-        try:
-            if "readback" not in self.channel(prev.channel).capabilities:
-                return False
-        except UnknownChannel:
-            return False
-        read = self._last_read(prev.channel)
-        return came is None or read is None or read < came + self._demote["within"]
+        caps = self._capabilities(prev.channel)
+        if prev.status == WITHDRAWING and caps is not None and "readback" in caps:
+            return UNSEEN in prev.raw  # such a copy is not read back while it waits
+        looked = self._replies_looked_for(prev.channel)
+        return came is None or looked is None or looked < came + self._demote["within"]
 
     def retract(
         self,
@@ -1087,7 +1115,7 @@ class Notifier:
             seen = set(state.get("seen", []))
             cursor = state.get("cursors", {}).get("inbox")
             from_inbox: list[Event] = []
-            self._read_something, self._looked_at = False, self.clock()
+            self._read_something = False
             if self.inbox is not None and (
                 real_ok or not getattr(self.inbox, "real", True)
             ):
@@ -1102,7 +1130,9 @@ class Notifier:
             ]
             self._pending = {
                 "answered": {e.key: e.subject for e in events},
-                "read_at": self._replies_read_at(),
+                "read_at": self.clock().isoformat()
+                if self._read_something and not self.errors
+                else None,
                 "cursor": cursor,
                 "keys": [e.key for e in events],
                 "inbox_keys": {e.key for e in from_inbox if e.key not in seen},
@@ -1110,21 +1140,6 @@ class Notifier:
             if commit:
                 self.ack()
         return events
-
-    def _replies_read_at(self) -> str | None:
-        """Up to when replies have been looked for, wherever one could be: silence only
-        counts until then. ``None`` when this poll cannot say so."""
-        if not self._read_something or self.errors or self._looked_at is None:
-            return None
-        return self._looked_at.isoformat()
-
-    def _not_looked_at(self, name: str, receipts: Iterable[Receipt]) -> None:
-        """Channel ``name`` is not read back in this poll: a reply on one of its copies was
-        last looked for when it was read before (``None``: never)."""
-        if self._looked_at is None or not any(r.raw.get(REPLIABLE) for r in receipts):
-            return
-        last = self._last_read(name)
-        self._looked_at = None if last is None else min(last, self._looked_at)
 
     def ack(self, events: Iterable[Event] | None = None) -> None:
         """Mark the last ``poll(commit=False)`` (or only these of its events) as handled.
@@ -1207,7 +1222,6 @@ class Notifier:
                     or self._held_off(name)  # blocked by the OS: not until its next try
                     or (channel.real and not self._readback_due(name))  # read lately
                 ):
-                    self._not_looked_at(name, receipts)
                     continue
                 events += list(channel.poll(receipts))
                 self._read_something = True
@@ -1217,7 +1231,6 @@ class Notifier:
                 Exception
             ) as e:  # one channel's failure never hides the others' events
                 self._access_failed(channel, e)
-                self._not_looked_at(name, receipts)
                 if name not in self.newly_blocked:
                     self.errors.append(f"read back {name}: {type(e).__name__}: {e}")
         return events
