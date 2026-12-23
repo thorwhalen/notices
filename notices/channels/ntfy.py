@@ -10,8 +10,10 @@ Settings (all keyword arguments, all optional):
 - ``topic``: a secret reference (see :mod:`notices.secrets`), default ``env:NTFY_TOPIC``.
   A topic on a public server is a shared secret: anyone who knows it can read it. It is
   resolved when sending, never when constructing.
-- ``server``: default ``$NTFY_URL``, else ``https://ntfy.sh``.
-- ``token``: a secret reference for an access token, sent as a Bearer token.
+- ``server``: default ``$NTFY_URL``, else ``https://ntfy.sh``. It may be under a sub-path
+  (``https://host.example/ntfy``).
+- ``token``: a secret reference for an access token, sent as a Bearer token. It is the one
+  way to give a token: an address with ntfy's ``?auth=`` is not read.
 - ``exposure``: ``public`` (default: the facade redacts unless ``Notice.reveal``) or
   ``private`` for a self-hosted server only you can read.
 - ``reliable_retract``: set ``True`` only when you have verified that on your server a
@@ -36,6 +38,7 @@ import hashlib
 import json
 from datetime import timedelta
 from typing import Any, Mapping
+from urllib.parse import urlsplit
 
 from notices.channels.base import Channel, http, no_links
 from notices.model import Capabilities, Notice, Receipt, URGENCIES
@@ -49,6 +52,9 @@ DFLT_EXPOSURE = "public"
 #: ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.
 SCHEDULE_HORIZON = timedelta(days=3) - timedelta(minutes=5)
 MAX_ACTIONS = 3
+#: The ``value`` of a ``view`` action whose tap also dismisses the notification. A reply
+#: button always does.
+CLEAR = "clear"
 #: ntfy's priority levels, one to one with :data:`notices.model.URGENCIES`.
 PRIORITY = dict(zip(URGENCIES, (1, 2, 3, 4, 5)))
 SEQUENCE_PREFIX = "n"
@@ -87,6 +93,18 @@ def ntfy_server(server: str | None = None) -> str:
     return chosen.rstrip("/")
 
 
+def publish_url(server: str) -> str:
+    """Where a JSON message is published: the server's root.
+
+    A server under a sub-path needs the slash that ends its root: a reverse proxy that
+    serves ``/ntfy/*`` does not match ``/ntfy``, so the message would be lost.
+
+    >>> publish_url("https://host.example/ntfy"), publish_url("https://ntfy.sh")
+    ('https://host.example/ntfy/', 'https://ntfy.sh')
+    """
+    return f"{server}/" if urlsplit(server).path else server
+
+
 def sequence_id(notice_id: str) -> str:
     """An ntfy-safe sequence id for a notice id: a hash, so the id never shows on the relay.
 
@@ -101,7 +119,8 @@ def sequence_id(notice_id: str) -> str:
 
 def _action_json(action, url: str) -> dict[str, Any]:
     if action.kind == "view":
-        return {"action": "view", "label": action.label, "url": url}
+        clear = {"clear": True} if action.value == CLEAR else {}
+        return {"action": "view", "label": action.label, "url": url, **clear}
     return {
         "action": "http",
         "label": action.label,
@@ -211,7 +230,9 @@ class NtfyChannel(Channel):
     def _publish(self, notice: Notice, at, links) -> Receipt:
         buttons, notes = self.action_buttons(notice, links, limit=MAX_ACTIONS)
         raw = self._request(
-            "POST", self._server, body=self._payload(notice, buttons, at)
+            "POST",
+            publish_url(self._server),
+            body=self._payload(notice, buttons, at),
         )
         return self.receipt(notice, handle=sequence_id(notice.id), notes=notes, raw=raw)
 
