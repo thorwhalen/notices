@@ -3,11 +3,13 @@
 A **sender** is what a notice says it is about: its ``kind`` and ``project`` (a notice with
 neither has no sender and is never demoted). When the last ``after`` tier 1 notices from one
 sender got no reply within ``within``, its next tier 1 notice is ranked 2. One reply (or the
-sender retracting one, which means it was dealt with elsewhere) ends the streak.
+sender retracting one, which means it was dealt with elsewhere) ends the streak; a copy
+withdrawn only because another took its place does not.
 
 Silence only counts where a reply was possible and has been looked for: a copy with a reply
-action (Done, Snooze) whose buttons reach the reply inbox or that can be read back, and a
-``poll`` that read one of those after its window closed. So a host that never polls demotes
+action (Done, Snooze) that got a button reaching the reply inbox or that can be read back,
+and a ``poll`` that read those after its window closed (a list read back a while ago counts
+as looked at then, not now). So a host that never polls demotes
 nothing, and a notice answered by opening its link alone is not judged.
 
 Off unless the settings say so::
@@ -42,6 +44,11 @@ TIER = "tier"
 DEMOTED = "demoted"
 #: Set on a copy that could be replied to.
 REPLIABLE = "repliable"
+#: Why a copy was withdrawn, and the reason that means another copy took its place.
+WITHDRAW_REASON = "withdraw_reason"
+REPLACED = "replaced"
+#: Set on a copy withdrawn before the time it was to arrive.
+UNSEEN = "unseen"
 UNDELIVERED = (DEFERRED, FAILED, HELD, ORPHANED)
 _SPAN = re.compile(r"^(\d+)\s*([mhdw])$")
 _UNIT = {"m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
@@ -80,6 +87,13 @@ def _moment(text: str) -> datetime | None:
         return None
 
 
+def _replaced(receipt: Receipt) -> bool:
+    return (
+        receipt.status in (RETRACTED, WITHDRAWING)
+        and receipt.raw.get(WITHDRAW_REASON) == REPLACED
+    )
+
+
 def is_ignored(
     notice: Notice,
     records: Iterable[tuple[Notice, Mapping[str, Receipt]]],
@@ -103,13 +117,18 @@ def is_ignored(
             continue
         sent = [t for t in (_moment(r.at) for r in receipts.values() if r.at) if t]
         # a copy that never reached anyone is not one that went unanswered
-        reached = [r for r in receipts.values() if r.status not in UNDELIVERED]
+        reached = [
+            r
+            for r in receipts.values()
+            if r.status not in UNDELIVERED and not (_replaced(r) and r.raw.get(UNSEEN))
+        ]
         interrupted = any(r.raw.get(TIER) == 1 for r in reached)
         held_back = any(r.raw.get(DEMOTED) for r in receipts.values())
         replies = any(r.raw.get(REPLIABLE) for r in reached)
         if sent and replies and (interrupted or held_back):
             settled = other.id in answered or any(
-                r.status in (RETRACTED, WITHDRAWING) for r in receipts.values()
+                r.status in (RETRACTED, WITHDRAWING) and not _replaced(r)
+                for r in receipts.values()
             )
             earlier.append((min(sent), settled, interrupted))
     streak = 0

@@ -37,9 +37,10 @@ Snooze) and the caller, which owns the obligation, decides, then calls ``retract
 from __future__ import annotations
 
 import os
+import contextlib
 from dataclasses import replace
 from datetime import datetime, timedelta
-from typing import Any, Callable, Iterable, Mapping, MutableMapping
+from typing import Any, Callable, Iterable, Iterator, Mapping, MutableMapping
 
 from notices import config as _config
 from notices.channels import Channel, Unsupported, make_channel
@@ -69,7 +70,16 @@ from notices.model import (
     Receipt,
     now_utc,
 )
-from notices.demote import DEMOTED, TIER, is_ignored, read_settings, REPLIABLE
+from notices.demote import (
+    DEMOTED,
+    REPLACED,
+    REPLIABLE,
+    TIER,
+    UNSEEN,
+    WITHDRAW_REASON,
+    is_ignored,
+    read_settings,
+)
 from notices.rules import asked_tier, tier_of
 from notices.rules import route as _route
 
@@ -149,6 +159,8 @@ class Notifier:
     ):
         self.settings = _config.load(settings)
         self._demote = read_settings(self.settings["demote"])
+        #: What :meth:`_deciding_once` has decided so far; ``None`` outside of it.
+        self._decided: dict[int, tuple[Notice, bool]] | None = None
         if isinstance(ledger, Ledger):
             self.ledger = ledger
         elif ledger is not None:
@@ -240,10 +252,29 @@ class Notifier:
         )
         return 2 if tier == 1 and self._demoted(notice) else tier
 
+    @contextlib.contextmanager
+    def _deciding_once(self) -> Iterator[None]:
+        """Within this block a notice's demotion is judged once, not at each question: the
+        first judgement reads the whole ledger."""
+        self._decided = {}
+        try:
+            yield
+        finally:
+            self._decided = None
+
     def _demoted(self, notice: Notice) -> bool:
         """Decided when a notice is first sent, and kept: its copies remember it."""
         if self._demote is None:
             return False
+        decided = self._decided
+        if decided is None:
+            return self._judge_demoted(notice)
+        # by identity: a notice and its earlier version share an id. Kept, so none is reused.
+        if id(notice) not in decided:
+            decided[id(notice)] = (notice, self._judge_demoted(notice))
+        return decided[id(notice)][1]
+
+    def _judge_demoted(self, notice: Notice) -> bool:
         sent = [r for r in self.ledger.receipts(notice.id).values() if r.live]
         if sent:
             return any(r.raw.get(DEMOTED) for r in sent)
@@ -270,12 +301,16 @@ class Notifier:
         marks = {TIER: self.tier(notice)}
         return {**marks, DEMOTED: True} if self._demoted(notice) else marks
 
-    def _reply_marks(self, channel: Channel, notice: Notice) -> dict[str, Any]:
-        """Whether this copy can be replied to: its buttons reach an inbox, or it is read back."""
+    def _reply_marks(self, channel: Channel, notice: Notice, links) -> dict[str, Any]:
+        """Whether this copy (``notice`` as the channel gets it) can be replied to: it is read
+        back, or one of the buttons it has room for reaches the inbox."""
         if self._demote is None or not any(a.kind != "view" for a in notice.actions):
             return {}
         caps = channel.capabilities
-        can = "readback" in caps or ("actions" in caps and self.inbox is not None)
+        can = "readback" in caps
+        if not can and "actions" in caps:
+            shown, _ = channel.action_buttons(notice, links, limit=caps.max_actions)
+            can = any(action.kind != "view" for action, _ in shown)
         return {REPLIABLE: True} if can else {}
 
     def _quieter(self, notice: Notice) -> bool:
@@ -509,7 +544,7 @@ class Notifier:
         dry_run: bool = False,
     ) -> list[Receipt] | list[dict[str, Any]]:
         """Make every routed (and every already-live) copy of ``notice`` say what it says."""
-        with self.ledger.lock():
+        with self.ledger.lock(), self._deciding_once():
             steps = self.plan(notice, channels=channels)
             if dry_run:
                 return steps
@@ -541,7 +576,7 @@ class Notifier:
                         prev, status=ORPHANED, notes=("channel no longer configured",)
                     )
                 elif step["op"] == "retract":
-                    reason = prev.raw.get("withdraw_reason", "replaced")
+                    reason = prev.raw.get(WITHDRAW_REASON, REPLACED)
                     got = self._withdraw(name, prev, reason=reason)
                 else:
                     got = self._execute(self.channel(name), notice, step, prev, token)
@@ -666,6 +701,7 @@ class Notifier:
             mode = "now"
         at_iso = notice.at.isoformat() if notice.at else self.clock().isoformat()
         sendable, notes = self._prepare(channel, notice, token)
+        links = self._links(token)
         unsure = {k: v for k, v in (prev.raw if prev else {}).items() if k == _UNSURE}
         base = _marked(
             Receipt(
@@ -675,7 +711,7 @@ class Notifier:
                 at=at_iso,
                 raw={
                     **self._tier_marks(notice),
-                    **self._reply_marks(channel, notice),
+                    **self._reply_marks(channel, sendable, links),
                     **unsure,
                 },
             ),
@@ -699,14 +735,13 @@ class Notifier:
             )
 
         if op == "replace" and live_prev:
-            gone = self._try_retract(channel, prev, reason="replaced")
+            gone = self._try_retract(channel, prev, reason=REPLACED)
             if gone.status == WITHDRAWING:
                 return kept(f"not replaced: {gone.error}")
             notes += gone.notes
         if mode == "defer":
             return replace(base, status=DEFERRED, notes=tuple(notes))
         at = notice.at if mode == "schedule" else None
-        links = self._links(token)
         held = self._held_off(channel.name)
         if held:  # the OS refused this channel lately: no call, no new prompt
             if op == "update" and live_prev:
@@ -859,6 +894,7 @@ class Notifier:
     def _try_retract(self, channel: Channel, prev: Receipt, *, reason: str) -> Receipt:
         """Withdraw one copy: ``retracted``, or ``withdrawing`` with the error if it failed."""
         notes = []
+        prev = self._marked_withdrawn(prev, reason)
         if prev.status == SCHEDULED and "reliable_retract" not in channel.capabilities:
             notes.append(f"{channel.plugin} may still deliver the copy it was holding")
         if "retract" not in channel.capabilities:
@@ -882,12 +918,24 @@ class Notifier:
                 error=error,
                 attempts=prev.attempts + 1,
                 notes=tuple(notes),
-                # a retry must withdraw for the same reason ("done" completes a to-do)
-                raw={**prev.raw, "withdraw_reason": reason},
             )
         return replace(
-            got, status=RETRACTED, error=None, notes=tuple(notes) + tuple(got.notes)
+            got,
+            status=RETRACTED,
+            error=None,
+            notes=tuple(notes) + tuple(got.notes),
+            raw={**got.raw, **prev.raw},
         )
+
+    def _marked_withdrawn(self, prev: Receipt, reason: str) -> Receipt:
+        """``prev`` remembering why it is withdrawn (a retry must do it for the same reason:
+        "done" completes a to-do), and whether that was before it was to arrive."""
+        due = _when(prev.at)
+        early = prev.status == DEFERRED or (
+            prev.status == SCHEDULED and due is not None and due > self.clock()
+        )
+        unseen = {UNSEEN: True} if early else {}
+        return replace(prev, raw={**prev.raw, WITHDRAW_REASON: reason, **unseen})
 
     def retract(
         self,
@@ -921,7 +969,9 @@ class Notifier:
             return replace(prev, status=HELD, notes=("not withdrawn: test run",))
         if prev.status == DEFERRED:
             return replace(
-                prev, status=RETRACTED, notes=("withdrawn before it was sent",)
+                self._marked_withdrawn(prev, reason),
+                status=RETRACTED,
+                notes=("withdrawn before it was sent",),
             )
         if channel is None:
             return replace(
@@ -951,7 +1001,7 @@ class Notifier:
         token = self.ledger.token(notice_id)
         for name, prev in self.ledger.receipts(notice_id).items():
             if prev.status == WITHDRAWING:
-                reason = prev.raw.get("withdraw_reason", "done")
+                reason = prev.raw.get(WITHDRAW_REASON, "done")
                 got = self._withdraw(name, prev, reason=reason)
             elif prev.status == DEFERRED:
                 got = self._send_deferred(name, prev, notice, now, token)
@@ -1007,7 +1057,7 @@ class Notifier:
             seen = set(state.get("seen", []))
             cursor = state.get("cursors", {}).get("inbox")
             from_inbox: list[Event] = []
-            self._read_something = False
+            self._read_something, self._looked_at = False, self.clock()
             if self.inbox is not None and (
                 real_ok or not getattr(self.inbox, "real", True)
             ):
@@ -1022,10 +1072,7 @@ class Notifier:
             ]
             self._pending = {
                 "answered": {e.key: e.subject for e in events},
-                # silence only counts when somewhere a reply could be was looked at
-                "read_at": self.clock().isoformat()
-                if self._read_something and not self.errors
-                else None,
+                "read_at": self._replies_read_at(state),
                 "cursor": cursor,
                 "keys": [e.key for e in events],
                 "inbox_keys": {e.key for e in from_inbox if e.key not in seen},
@@ -1033,6 +1080,22 @@ class Notifier:
             if commit:
                 self.ack()
         return events
+
+    def _replies_read_at(self, state: Mapping[str, Any]) -> str | None:
+        """Up to when replies have been looked for, wherever one could be: silence only
+        counts until then. ``None`` when this poll cannot say so."""
+        if not self._read_something or self.errors or self._looked_at is None:
+            return None
+        before = _when(state.get("read_at"))  # what was true then still is
+        return max(filter(None, (before, self._looked_at))).isoformat()
+
+    def _not_looked_at(self, name: str, receipts: Iterable[Receipt]) -> None:
+        """Channel ``name`` is not read back in this poll: a reply on one of its copies was
+        last looked for when it was read before (``None``: never)."""
+        if self._looked_at is None or not any(r.raw.get(REPLIABLE) for r in receipts):
+            return
+        last = _when((self.ledger.state().get(_READ_AT) or {}).get(name))
+        self._looked_at = None if last is None else min(last, self._looked_at)
 
     def ack(self, events: Iterable[Event] | None = None) -> None:
         """Mark the last ``poll(commit=False)`` (or only these of its events) as handled.
@@ -1108,17 +1171,14 @@ class Notifier:
                         )
                 continue
             try:
-                if "readback" not in channel.capabilities or (
-                    channel.real and not real_ok
+                if "readback" not in channel.capabilities:
+                    continue
+                if (
+                    (channel.real and not real_ok)
+                    or self._held_off(name)  # blocked by the OS: not until its next try
+                    or (channel.real and not self._readback_due(name))  # read lately
                 ):
-                    continue
-                if self._held_off(
-                    name
-                ):  # blocked by the OS: not read until its next try
-                    continue
-                if channel.real and not self._readback_due(
-                    name
-                ):  # read lately: not so soon
+                    self._not_looked_at(name, receipts)
                     continue
                 events += list(channel.poll(receipts))
                 self._read_something = True
@@ -1128,6 +1188,7 @@ class Notifier:
                 Exception
             ) as e:  # one channel's failure never hides the others' events
                 self._access_failed(channel, e)
+                self._not_looked_at(name, receipts)
                 if name not in self.newly_blocked:
                     self.errors.append(f"read back {name}: {type(e).__name__}: {e}")
         return events

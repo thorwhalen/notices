@@ -11,17 +11,20 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import itertools
 import json
 import re
 import secrets as _secrets
 import sys
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any, Iterator
 
 from notices.base import Notifier
 from notices.claude_code import notice_from_hook
 from notices.channels import plugins as _plugins
-from notices.model import Notice, aware, now_utc
+from notices.demote import REPLACED
+from notices.model import WITHDRAWING, Notice, aware, now_utc
 
 _RELATIVE = re.compile(r"^\+?(\d+)\s*([smhdw])$")
 _UNIT = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
@@ -225,9 +228,26 @@ def hook(payload: str | None = None) -> dict[str, Any]:
     nf = _nf()
     # The runtime reports each event once, so each report is a new one, even when it reads
     # like the last: withdraw that one, or nothing would be sent.
-    if nf.ledger.notice(notice.id) is not None:
-        nf.retract(notice.id, reason="replaced")
+    notice = replace(notice, id=_free_id(nf, notice.id))
     return {"id": notice.id, "receipts": [r.to_dict() for r in nf.send(notice)]}
+
+
+def _free_id(nf: Notifier, id: str) -> str:
+    """Withdraw what earlier reports left under ``id`` (or ``id:2``, ``id:3``, ...), and
+    return the first of these ids with no copy still out.
+
+    A copy that cannot be withdrawn now keeps its id, and ``tick`` tries again: under that
+    id the new report would be ranked at the old one's time, or not sent at all.
+    """
+    free = None
+    for n in itertools.count(1):
+        candidate = id if n == 1 else f"{id}:{n}"
+        if nf.ledger.notice(candidate) is None:
+            return free or candidate
+        nf.retract(candidate, reason=REPLACED)
+        left = nf.ledger.receipts(candidate).values()
+        if free is None and not any(r.status == WITHDRAWING for r in left):
+            free = candidate
 
 
 _dispatch_funcs = [send, retract, poll, tick, status, channels, route, digest, hook]
