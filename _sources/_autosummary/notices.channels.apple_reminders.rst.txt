@@ -8,6 +8,7 @@ notices.channels.apple\_reminders
 
    .. autosummary::
    
+      APP_ID
       URGENCY_MAP
       COMPLETING_REASONS
    
@@ -18,6 +19,7 @@ notices.channels.apple\_reminders
       amend_script
       body_text
       events_from_poll
+      find_script
       poll_script
       retract_script
       send_script

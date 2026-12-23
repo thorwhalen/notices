@@ -40,6 +40,7 @@ Snooze) and the caller, which owns the obligation, decides, then calls `retract`
 | [`DFLT_GIVE_UP`](#notices.base.DFLT_GIVE_UP)        | How long after its time `tick` keeps retrying a deferred copy before marking it failed.                                                                            |
 |----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`DFLT_ACCESS_BACKOFF`](#notices.base.DFLT_ACCESS_BACKOFF) | How long a channel the OS will not let us use (`Channel.access_problem`) is left alone before one more try: asking every minute only piles up permission requests. |
+| [`DFLT_SLOW_BACKOFF`](#notices.base.DFLT_SLOW_BACKOFF)   | the app was only slow to answer (a busy machine), so it is tried again soon, yet not on every call of a run.                                                       |
 | [`DFLT_READBACK_EVERY`](#notices.base.DFLT_READBACK_EVERY) | reading an Apple app back is one slow scripted call (tens of seconds on a big list), and a done tick on a to-do is not urgent to the minute.                       |
 
 ### Classes
@@ -71,7 +72,15 @@ an event not acknowledged is read again next time. `timedelta(0)` reads on every
 * **Type:**
   How often a real channel is read back at most, however often `poll` runs
 
-### *class* notices.base.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), readback_every=datetime.timedelta(seconds=900))
+### notices.base.DFLT_SLOW_BACKOFF *= datetime.timedelta(seconds=300)*
+
+the app was only slow to answer (a busy
+machine), so it is tried again soon, yet not on every call of a run.
+
+* **Type:**
+  The same when the OS says access is granted
+
+### *class* notices.base.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), slow_backoff=datetime.timedelta(seconds=300), readback_every=datetime.timedelta(seconds=900))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -110,7 +119,7 @@ next [`send()`](#notices.base.Notifier.send) brings its times up to date.
 
 #### blocked()
 
-The channels left alone because the OS refused them or never answered:
+The channels left alone because the OS refused them, or they never answered:
 `{name: {"why", "since", "until"}}` (`until`: the next try).
 
 * **Return type:**

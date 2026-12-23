@@ -41,6 +41,16 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
 
+#### access_granted()
+
+Whether the OS says, without asking the person anything, that this channel may be
+used: `None` when it cannot say. `True` turns an unanswered call from “a prompt
+is probably waiting” into “the app is slow”, which is left alone far less long: say
+it only in a channel that has [`find()`](#notices.channels.Channel.find), or each retry could leave another copy.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### access_problem(error)
 
 Why `error` means this channel may not be used at all (access refused, or a
@@ -71,6 +81,14 @@ Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### find(notice)
+
+The handle of an open copy of `notice` already on this channel, else `None`.
+Asked only after a send that got no answer; a channel that cannot tell says `None`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### poll(receipts)
 

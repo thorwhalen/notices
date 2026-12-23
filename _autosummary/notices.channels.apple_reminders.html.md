@@ -15,8 +15,9 @@ Reminders”); `check()` is the call that surfaces it.
 
 ### Module Attributes
 
-| [`URGENCY_MAP`](#notices.channels.apple_reminders.URGENCY_MAP)        | 0 none, 1 high, 5 medium, 9 low.                                                        |
+| [`APP_ID`](#notices.channels.apple_reminders.APP_ID)             | The app this channel controls, as macOS names it.                                       |
 |---------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`URGENCY_MAP`](#notices.channels.apple_reminders.URGENCY_MAP)        | 0 none, 1 high, 5 medium, 9 low.                                                        |
 | [`COMPLETING_REASONS`](#notices.channels.apple_reminders.COMPLETING_REASONS) | Retract reasons that mean "finished" (mark completed) rather than "withdrawn" (delete). |
 
 ### Functions
@@ -25,6 +26,7 @@ Reminders”); `check()` is the call that surfaces it.
 |-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
 | [`body_text`](#notices.channels.apple_reminders.body_text)(notice)                              | Description, then the url (unless the description has it), then the final `notices:<id>` line. |
 | [`events_from_poll`](#notices.channels.apple_reminders.events_from_poll)(output, receipts, \*, source) | Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).                |
+| [`find_script`](#notices.channels.apple_reminders.find_script)(notice_id, \*[, list_name])        | The id of the open reminder whose body ends with this notice's line, or nothing.               |
 | [`poll_script`](#notices.channels.apple_reminders.poll_script)(list_name)                         | One call: `id<TAB>completed` per reminder in the list (bulk property fetch).                   |
 | `retract_script`(handle, \*, complete)                                                          |                                                                                                |
 | `send_script`(notice, \*[, at, list_name])                                                      |                                                                                                |
@@ -35,11 +37,25 @@ Reminders”); `check()` is the call that surfaces it.
 | [`AppleRemindersChannel`](#notices.channels.apple_reminders.AppleRemindersChannel)([name, run])   | Reminders list on this Mac.   |
 |---------------------------------------------------------------------------------------|-------------------------------|
 
+### notices.channels.apple_reminders.APP_ID *= 'com.apple.reminders'*
+
+The app this channel controls, as macOS names it.
+
 ### *class* notices.channels.apple_reminders.AppleRemindersChannel(name=None, \*, run=<function run>, \*\*settings)
 
 Bases: [`Channel`](notices.channels.base.html.md#notices.channels.base.Channel)
 
 Reminders list on this Mac. Settings: `list`. `run` is the test seam.
+
+#### access_granted()
+
+Whether the OS says, without asking the person anything, that this channel may be
+used: `None` when it cannot say. `True` turns an unanswered call from “a prompt
+is probably waiting” into “the app is slow”, which is left alone far less long: say
+it only in a channel that has [`find()`](#notices.channels.apple_reminders.AppleRemindersChannel.find), or each retry could leave another copy.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### access_problem(error)
 
@@ -64,6 +80,14 @@ Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### find(notice)
+
+The handle of an open copy of `notice` already on this channel, else `None`.
+Asked only after a send that got no answer; a channel that cannot tell says `None`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### poll(receipts)
 
@@ -125,6 +149,13 @@ Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Event`](notices.model.html.md#notices.model.Event)]
+
+### notices.channels.apple_reminders.find_script(notice_id, `*`, list_name='notices')
+
+The id of the open reminder whose body ends with this notice’s line, or nothing.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### notices.channels.apple_reminders.poll_script(list_name)
 

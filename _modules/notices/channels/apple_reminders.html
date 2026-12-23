@@ -290,6 +290,7 @@
     <span class="n">FIELD_SEP</span><span class="p">,</span>
     <span class="n">date_lines</span><span class="p">,</span>
     <span class="n">hint_for</span><span class="p">,</span>
+    <span class="n">may_automate</span><span class="p">,</span>
     <span class="n">on_macos</span><span class="p">,</span>
     <span class="n">osascript</span><span class="p">,</span>
     <span class="n">quote</span><span class="p">,</span>
@@ -297,6 +298,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">no_links</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Capabilities</span><span class="p">,</span> <span class="n">Event</span><span class="p">,</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">now_utc</span>
 
+<span class="c1">#: The app this channel controls, as macOS names it.</span>
+<span class="n">APP_ID</span> <span class="o">=</span> <span class="s2">"com.apple.reminders"</span>
 <span class="n">DFLT_LIST</span> <span class="o">=</span> <span class="s2">"notices"</span>
 <span class="n">ID_PREFIX</span> <span class="o">=</span> <span class="s2">"notices:"</span>
 
@@ -347,6 +350,13 @@
         <span class="k">return</span> <span class="n">access_problem</span><span class="p">(</span><span class="n">error</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="AppleRemindersChannel.access_granted">
+<a class="viewcode-back" href="../../../_autosummary/notices.channels.apple_reminders.html#notices.channels.apple_reminders.AppleRemindersChannel.access_granted">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">access_granted</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># A substituted ``run`` is not this Mac: what macOS says does not apply to it.</span>
+        <span class="k">return</span> <span class="n">may_automate</span><span class="p">(</span><span class="n">APP_ID</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_run</span> <span class="ow">is</span> <span class="n">base</span><span class="o">.</span><span class="n">run</span> <span class="k">else</span> <span class="kc">None</span></div>
+
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_osa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">script</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="n">kw</span> <span class="o">=</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">timeout</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"timeout"</span><span class="p">:</span> <span class="n">timeout</span><span class="p">}</span>
         <span class="k">return</span> <span class="n">osascript</span><span class="p">(</span><span class="n">script</span><span class="p">,</span> <span class="n">run</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_run</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
@@ -366,6 +376,12 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_osa</span><span class="p">(</span><span class="n">update_script</span><span class="p">(</span><span class="n">receipt</span><span class="o">.</span><span class="n">handle</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">))</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">receipt</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">handle</span><span class="o">=</span><span class="n">receipt</span><span class="o">.</span><span class="n">handle</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">_notes</span><span class="p">(</span><span class="n">notice</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="AppleRemindersChannel.find">
+<a class="viewcode-back" href="../../../_autosummary/notices.channels.apple_reminders.html#notices.channels.apple_reminders.AppleRemindersChannel.find">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">find</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_osa</span><span class="p">(</span><span class="n">find_script</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">list_name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">list_name</span><span class="p">))</span> <span class="ow">or</span> <span class="kc">None</span></div>
 
 
 <div class="viewcode-block" id="AppleRemindersChannel.amend">
@@ -492,6 +508,25 @@
     <span class="p">)</span>
 
 
+<div class="viewcode-block" id="find_script">
+<a class="viewcode-back" href="../../../_autosummary/notices.channels.apple_reminders.html#notices.channels.apple_reminders.find_script">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_script</span><span class="p">(</span><span class="n">notice_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">list_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT_LIST</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The id of the open reminder whose body ends with this notice's line, or nothing."""</span>
+    <span class="n">line</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ID_PREFIX</span><span class="si">}{</span><span class="n">notice_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="s1">'tell application "Reminders"'</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"  set ln to </span><span class="si">{</span><span class="n">quote</span><span class="p">(</span><span class="n">list_name</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="s1">'  if not (exists list ln) then return ""'</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"  set found to id of (reminders of list ln whose completed is false and body ends with </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+            <span class="s1">'  if found is </span><span class="si">{}</span><span class="s1"> then return ""'</span><span class="p">,</span>
+            <span class="s2">"  return item 1 of found"</span><span class="p">,</span>
+            <span class="s2">"end tell"</span><span class="p">,</span>
+        <span class="p">]</span>
+    <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="amend_script">
 <a class="viewcode-back" href="../../../_autosummary/notices.channels.apple_reminders.html#notices.channels.apple_reminders.amend_script">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">amend_script</span><span class="p">(</span><span class="n">handle</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -615,7 +650,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=d500cd98"></script>
+</div><script src="../../../_static/documentation_options.js?v=f5b15773"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

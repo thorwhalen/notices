@@ -10,6 +10,7 @@ notices.base
    
       DFLT_GIVE_UP
       DFLT_ACCESS_BACKOFF
+      DFLT_SLOW_BACKOFF
       DFLT_READBACK_EVERY
    
    .. rubric:: Classes

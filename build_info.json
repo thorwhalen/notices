@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T11:01:53Z",
+  "built_at": "2026-12-23T11:24:48Z",
   "package": {
     "name": "notices",
-    "version": "0.0.21",
+    "version": "0.0.22",
     "display_name": "notices",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7",
-    "short_commit": "8fc9483",
+    "commit": "881f4b9cab35895ca12ddc3dfc9cc4127fe1b734",
+    "short_commit": "881f4b9",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/notices",
-    "commit_url": "https://github.com/thorwhalen/notices/commit/8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7",
+    "commit_url": "https://github.com/thorwhalen/notices/commit/881f4b9cab35895ca12ddc3dfc9cc4127fe1b734",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/notices",
-    "sha": "8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7",
+    "sha": "881f4b9cab35895ca12ddc3dfc9cc4127fe1b734",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51315600157",
-    "run_url": "https://github.com/thorwhalen/notices/actions/runs/51315600157",
+    "run_id": "51320024926",
+    "run_url": "https://github.com/thorwhalen/notices/actions/runs/51320024926",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,18 +56,20 @@
   },
   "site": {
     "modules_documented": 24,
-    "objects_documented": 252
+    "objects_documented": 263
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.21",
-    "relation": "same",
+    "latest": "0.0.23",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/notices && cd notices\ngit checkout 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/notices && cd notices\ngit checkout 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.22) is behind the latest release on PyPI (0.0.23): `pip install notices` gives newer code than these docs describe."
+    ]
   }
 }

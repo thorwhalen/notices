@@ -388,6 +388,24 @@
         <span class="k">return</span> <span class="kc">None</span></div>
 
 
+<div class="viewcode-block" id="Channel.access_granted">
+<a class="viewcode-back" href="../../../_autosummary/notices.channels.base.html#notices.Channel.access_granted">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">access_granted</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether the OS says, without asking the person anything, that this channel may be</span>
+<span class="sd">        used: ``None`` when it cannot say. ``True`` turns an unanswered call from "a prompt</span>
+<span class="sd">        is probably waiting" into "the app is slow", which is left alone far less long: say</span>
+<span class="sd">        it only in a channel that has :meth:`find`, or each retry could leave another copy."""</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="Channel.find">
+<a class="viewcode-back" href="../../../_autosummary/notices.channels.base.html#notices.Channel.find">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">find</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The handle of an open copy of ``notice`` already on this channel, else ``None``.</span>
+<span class="sd">        Asked only after a send that got no answer; a channel that cannot tell says ``None``."""</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
     <span class="c1"># --- helpers for plugins -------------------------------------------------------</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">receipt</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">handle</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(),</span> <span class="n">raw</span><span class="o">=</span><span class="kc">None</span>
@@ -535,7 +553,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=d500cd98"></script>
+</div><script src="../../../_static/documentation_options.js?v=f5b15773"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

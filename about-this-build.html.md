@@ -1,15 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-23 11:01 UTC** from commit 8fc9483 on branch main, for **notices 0.0.21** (from pyproject.toml).
+This documentation was built on **2026-12-23 11:24 UTC** from commit 881f4b9 on branch main, for **notices 0.0.22** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.22) is behind the latest release on PyPI (0.0.23): `pip install notices` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7 |
+| Commit              | 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 51315600157                                                                   |
+| Run          | 51320024926                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7 (in the history of the built commit) |
+| Event commit | 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.21, the same as the documented version.
+Latest release: 0.0.23, newer than the documented version (0.0.22).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7
+git checkout 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

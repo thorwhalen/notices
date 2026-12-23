@@ -289,10 +289,13 @@ Reminders”); <code class="xref py py-meth docutils literal notranslate"><span 
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.URGENCY_MAP" title="notices.channels.apple_reminders.URGENCY_MAP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">URGENCY_MAP</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.APP_ID" title="notices.channels.apple_reminders.APP_ID"><code class="xref py py-obj docutils literal notranslate"><span class="pre">APP_ID</span></code></a></p></td>
+<td><p>The app this channel controls, as macOS names it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.URGENCY_MAP" title="notices.channels.apple_reminders.URGENCY_MAP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">URGENCY_MAP</span></code></a></p></td>
 <td><p>0 none, 1 high, 5 medium, 9 low.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.COMPLETING_REASONS" title="notices.channels.apple_reminders.COMPLETING_REASONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COMPLETING_REASONS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.COMPLETING_REASONS" title="notices.channels.apple_reminders.COMPLETING_REASONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COMPLETING_REASONS</span></code></a></p></td>
 <td><p>Retract reasons that mean &quot;finished&quot; (mark completed) rather than &quot;withdrawn&quot; (delete).</p></td>
 </tr>
 </tbody>
@@ -311,16 +314,19 @@ Reminders”); <code class="xref py py-meth docutils literal notranslate"><span 
 <tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.events_from_poll" title="notices.channels.apple_reminders.events_from_poll"><code class="xref py py-obj docutils literal notranslate"><span class="pre">events_from_poll</span></code></a>(output, receipts, *, source)</p></td>
 <td><p>Events for receipts whose reminder is completed (<code class="docutils literal notranslate"><span class="pre">done</span></code>) or gone (<code class="docutils literal notranslate"><span class="pre">dismissed</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.poll_script" title="notices.channels.apple_reminders.poll_script"><code class="xref py py-obj docutils literal notranslate"><span class="pre">poll_script</span></code></a>(list_name)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.find_script" title="notices.channels.apple_reminders.find_script"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_script</span></code></a>(notice_id, *[, list_name])</p></td>
+<td><p>The id of the open reminder whose body ends with this notice's line, or nothing.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.poll_script" title="notices.channels.apple_reminders.poll_script"><code class="xref py py-obj docutils literal notranslate"><span class="pre">poll_script</span></code></a>(list_name)</p></td>
 <td><p>One call: <code class="docutils literal notranslate"><span class="pre">id&lt;TAB&gt;completed</span></code> per reminder in the list (bulk property fetch).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">retract_script</span></code>(handle, *, complete)</p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">retract_script</span></code>(handle, *, complete)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">send_script</span></code>(notice, *[, at, list_name])</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">send_script</span></code>(notice, *[, at, list_name])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_script</span></code>(handle, notice, *[, at])</p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_script</span></code>(handle, notice, *[, at])</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -336,6 +342,12 @@ Reminders”); <code class="xref py py-meth docutils literal notranslate"><span 
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.channels.apple_reminders.APP_ID">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.apple_reminders.</span></span><span class="sig-name descname"><span class="pre">APP_ID</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'com.apple.reminders'</span></span><a class="headerlink" href="#notices.channels.apple_reminders.APP_ID" title="Link to this definition">¶</a></dt>
+<dd><p>The app this channel controls, as macOS names it.</p>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="notices.channels.apple_reminders.AppleRemindersChannel">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.channels.apple_reminders.</span></span><span class="sig-name descname"><span class="pre">AppleRemindersChannel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">run&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">**settings</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_reminders.html#AppleRemindersChannel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_reminders.AppleRemindersChannel" title="Link to this definition">¶</a></dt>
@@ -343,6 +355,20 @@ Reminders”); <code class="xref py py-meth docutils literal notranslate"><span 
 <p>Reminders list on this Mac. Settings: <code class="docutils literal notranslate"><span class="pre">list</span></code>. <code class="docutils literal notranslate"><span class="pre">run</span></code> is the test seam.</p>
 <dl class="field-list simple">
 </dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.channels.apple_reminders.AppleRemindersChannel.access_granted">
+<span class="sig-name descname"><span class="pre">access_granted</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_reminders.html#AppleRemindersChannel.access_granted"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_reminders.AppleRemindersChannel.access_granted" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the OS says, without asking the person anything, that this channel may be
+used: <code class="docutils literal notranslate"><span class="pre">None</span></code> when it cannot say. <code class="docutils literal notranslate"><span class="pre">True</span></code> turns an unanswered call from “a prompt
+is probably waiting” into “the app is slow”, which is left alone far less long: say
+it only in a channel that has <a class="reference internal" href="#notices.channels.apple_reminders.AppleRemindersChannel.find" title="notices.channels.apple_reminders.AppleRemindersChannel.find"><code class="xref py py-meth docutils literal notranslate"><span class="pre">find()</span></code></a>, or each retry could leave another copy.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="notices.channels.apple_reminders.AppleRemindersChannel.access_problem">
 <span class="sig-name descname"><span class="pre">access_problem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">error</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_reminders.html#AppleRemindersChannel.access_problem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_reminders.AppleRemindersChannel.access_problem" title="Link to this definition">¶</a></dt>
@@ -375,6 +401,18 @@ alert, its times and its done mark left as they are (only with <code class="docu
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.channels.apple_reminders.AppleRemindersChannel.find">
+<span class="sig-name descname"><span class="pre">find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_reminders.html#AppleRemindersChannel.find"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_reminders.AppleRemindersChannel.find" title="Link to this definition">¶</a></dt>
+<dd><p>The handle of an open copy of <code class="docutils literal notranslate"><span class="pre">notice</span></code> already on this channel, else <code class="docutils literal notranslate"><span class="pre">None</span></code>.
+Asked only after a send that got no answer; a channel that cannot tell says <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -477,6 +515,17 @@ alert, its times and its done mark left as they are (only with <code class="docu
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="notices.channels.apple_reminders.find_script">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.apple_reminders.</span></span><span class="sig-name descname"><span class="pre">find_script</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice_id</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">list_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'notices'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_reminders.html#find_script"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_reminders.find_script" title="Link to this definition">¶</a></dt>
+<dd><p>The id of the open reminder whose body ends with this notice’s line, or nothing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="notices.channels.apple_reminders.poll_script">
 <span class="sig-prename descclassname"><span class="pre">notices.channels.apple_reminders.</span></span><span class="sig-name descname"><span class="pre">poll_script</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">list_name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_reminders.html#poll_script"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_reminders.poll_script" title="Link to this definition">¶</a></dt>
 <dd><p>One call: <code class="docutils literal notranslate"><span class="pre">id&lt;TAB&gt;completed</span></code> per reminder in the list (bulk property fetch).</p>
@@ -541,10 +590,13 @@ alert, its times and its done mark left as they are (only with <code class="docu
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">notices.channels.apple_reminders</a><ul>
+<li><a class="reference internal" href="#notices.channels.apple_reminders.APP_ID"><code class="docutils literal notranslate"><span class="pre">APP_ID</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_reminders.AppleRemindersChannel"><code class="docutils literal notranslate"><span class="pre">AppleRemindersChannel</span></code></a><ul>
+<li><a class="reference internal" href="#notices.channels.apple_reminders.AppleRemindersChannel.access_granted"><code class="docutils literal notranslate"><span class="pre">AppleRemindersChannel.access_granted()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_reminders.AppleRemindersChannel.access_problem"><code class="docutils literal notranslate"><span class="pre">AppleRemindersChannel.access_problem()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_reminders.AppleRemindersChannel.amend"><code class="docutils literal notranslate"><span class="pre">AppleRemindersChannel.amend()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_reminders.AppleRemindersChannel.check"><code class="docutils literal notranslate"><span class="pre">AppleRemindersChannel.check()</span></code></a></li>
+<li><a class="reference internal" href="#notices.channels.apple_reminders.AppleRemindersChannel.find"><code class="docutils literal notranslate"><span class="pre">AppleRemindersChannel.find()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_reminders.AppleRemindersChannel.poll"><code class="docutils literal notranslate"><span class="pre">AppleRemindersChannel.poll()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_reminders.AppleRemindersChannel.retract"><code class="docutils literal notranslate"><span class="pre">AppleRemindersChannel.retract()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_reminders.AppleRemindersChannel.send"><code class="docutils literal notranslate"><span class="pre">AppleRemindersChannel.send()</span></code></a></li>
@@ -556,6 +608,7 @@ alert, its times and its done mark left as they are (only with <code class="docu
 <li><a class="reference internal" href="#notices.channels.apple_reminders.amend_script"><code class="docutils literal notranslate"><span class="pre">amend_script()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_reminders.body_text"><code class="docutils literal notranslate"><span class="pre">body_text()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_reminders.events_from_poll"><code class="docutils literal notranslate"><span class="pre">events_from_poll()</span></code></a></li>
+<li><a class="reference internal" href="#notices.channels.apple_reminders.find_script"><code class="docutils literal notranslate"><span class="pre">find_script()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_reminders.poll_script"><code class="docutils literal notranslate"><span class="pre">poll_script()</span></code></a></li>
 </ul>
 </li>
@@ -568,7 +621,7 @@ alert, its times and its done mark left as they are (only with <code class="docu
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=d500cd98"></script>
+</div><script src="../_static/documentation_options.js?v=f5b15773"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

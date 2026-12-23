@@ -1,4 +1,4 @@
-> built 2026-12-23 11:01 UTC from 8fc9483 (main) · notices 0.0.21. Details: build_info.json
+> built 2026-12-23 11:24 UTC from 881f4b9 (main) · notices 0.0.22. Details: build_info.json
 
 # index.html.md
 
@@ -224,6 +224,16 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
 
+#### access_granted()
+
+Whether the OS says, without asking the person anything, that this channel may be
+used: `None` when it cannot say. `True` turns an unanswered call from “a prompt
+is probably waiting” into “the app is slow”, which is left alone far less long: say
+it only in a channel that has [`find()`](_autosummary/notices.html.md#notices.Channel.find), or each retry could leave another copy.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### access_problem(error)
 
 Why `error` means this channel may not be used at all (access refused, or a
@@ -254,6 +264,14 @@ Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### find(notice)
+
+The handle of an open copy of `notice` already on this channel, else `None`.
+Asked only after a send that got no answer; a channel that cannot tell says `None`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### poll(receipts)
 
@@ -427,7 +445,7 @@ The copy a private channel gets: `private_links` first in the text, one a line.
 * **Return type:**
   [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice)
 
-### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), readback_every=datetime.timedelta(seconds=900))
+### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), slow_backoff=datetime.timedelta(seconds=300), readback_every=datetime.timedelta(seconds=900))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -466,7 +484,7 @@ next [`send()`](_autosummary/notices.html.md#notices.send) brings its times up t
 
 #### blocked()
 
-The channels left alone because the OS refused them or never answered:
+The channels left alone because the OS refused them, or they never answered:
 `{name: {"why", "since", "until"}}` (`until`: the next try).
 
 * **Return type:**
@@ -674,6 +692,7 @@ Snooze) and the caller, which owns the obligation, decides, then calls `retract`
 | [`DFLT_GIVE_UP`](_autosummary/notices.base.html.md#notices.base.DFLT_GIVE_UP)        | How long after its time `tick` keeps retrying a deferred copy before marking it failed.                                                                            |
 |----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`DFLT_ACCESS_BACKOFF`](_autosummary/notices.base.html.md#notices.base.DFLT_ACCESS_BACKOFF) | How long a channel the OS will not let us use (`Channel.access_problem`) is left alone before one more try: asking every minute only piles up permission requests. |
+| [`DFLT_SLOW_BACKOFF`](_autosummary/notices.base.html.md#notices.base.DFLT_SLOW_BACKOFF)   | the app was only slow to answer (a busy machine), so it is tried again soon, yet not on every call of a run.                                                       |
 | [`DFLT_READBACK_EVERY`](_autosummary/notices.base.html.md#notices.base.DFLT_READBACK_EVERY) | reading an Apple app back is one slow scripted call (tens of seconds on a big list), and a done tick on a to-do is not urgent to the minute.                       |
 
 ### Classes
@@ -705,7 +724,15 @@ an event not acknowledged is read again next time. `timedelta(0)` reads on every
 * **Type:**
   How often a real channel is read back at most, however often `poll` runs
 
-### *class* notices.base.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), readback_every=datetime.timedelta(seconds=900))
+### notices.base.DFLT_SLOW_BACKOFF *= datetime.timedelta(seconds=300)*
+
+the app was only slow to answer (a busy
+machine), so it is tried again soon, yet not on every call of a run.
+
+* **Type:**
+  The same when the OS says access is granted
+
+### *class* notices.base.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), slow_backoff=datetime.timedelta(seconds=300), readback_every=datetime.timedelta(seconds=900))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -744,7 +771,7 @@ next [`send()`](_autosummary/notices.base.html.md#notices.base.Notifier.send) br
 
 #### blocked()
 
-The channels left alone because the OS refused them or never answered:
+The channels left alone because the OS refused them, or they never answered:
 `{name: {"why", "since", "until"}}` (`until`: the next try).
 
 * **Return type:**
@@ -880,6 +907,16 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
 
+#### access_granted()
+
+Whether the OS says, without asking the person anything, that this channel may be
+used: `None` when it cannot say. `True` turns an unanswered call from “a prompt
+is probably waiting” into “the app is slow”, which is left alone far less long: say
+it only in a channel that has [`find()`](_autosummary/notices.channels.html.md#notices.channels.Channel.find), or each retry could leave another copy.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### access_problem(error)
 
 Why `error` means this channel may not be used at all (access refused, or a
@@ -910,6 +947,14 @@ Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### find(notice)
+
+The handle of an open copy of `notice` already on this channel, else `None`.
+Asked only after a send that got no answer; a channel that cannot tell says `None`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### poll(receipts)
 
@@ -1080,8 +1125,9 @@ Reminders”); `check()` is the call that surfaces it.
 
 ### Module Attributes
 
-| [`URGENCY_MAP`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.URGENCY_MAP)        | 0 none, 1 high, 5 medium, 9 low.                                                        |
+| [`APP_ID`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.APP_ID)             | The app this channel controls, as macOS names it.                                       |
 |---------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`URGENCY_MAP`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.URGENCY_MAP)        | 0 none, 1 high, 5 medium, 9 low.                                                        |
 | [`COMPLETING_REASONS`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.COMPLETING_REASONS) | Retract reasons that mean "finished" (mark completed) rather than "withdrawn" (delete). |
 
 ### Functions
@@ -1090,6 +1136,7 @@ Reminders”); `check()` is the call that surfaces it.
 |-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
 | [`body_text`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.body_text)(notice)                              | Description, then the url (unless the description has it), then the final `notices:<id>` line. |
 | [`events_from_poll`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.events_from_poll)(output, receipts, \*, source) | Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).                |
+| [`find_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.find_script)(notice_id, \*[, list_name])        | The id of the open reminder whose body ends with this notice's line, or nothing.               |
 | [`poll_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.poll_script)(list_name)                         | One call: `id<TAB>completed` per reminder in the list (bulk property fetch).                   |
 | `retract_script`(handle, \*, complete)                                                          |                                                                                                |
 | `send_script`(notice, \*[, at, list_name])                                                      |                                                                                                |
@@ -1100,11 +1147,25 @@ Reminders”); `check()` is the call that surfaces it.
 | [`AppleRemindersChannel`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.AppleRemindersChannel)([name, run])   | Reminders list on this Mac.   |
 |---------------------------------------------------------------------------------------|-------------------------------|
 
+### notices.channels.apple_reminders.APP_ID *= 'com.apple.reminders'*
+
+The app this channel controls, as macOS names it.
+
 ### *class* notices.channels.apple_reminders.AppleRemindersChannel(name=None, \*, run=<function run>, \*\*settings)
 
 Bases: [`Channel`](_autosummary/notices.channels.base.html.md#notices.channels.base.Channel)
 
 Reminders list on this Mac. Settings: `list`. `run` is the test seam.
+
+#### access_granted()
+
+Whether the OS says, without asking the person anything, that this channel may be
+used: `None` when it cannot say. `True` turns an unanswered call from “a prompt
+is probably waiting” into “the app is slow”, which is left alone far less long: say
+it only in a channel that has [`find()`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.AppleRemindersChannel.find), or each retry could leave another copy.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### access_problem(error)
 
@@ -1129,6 +1190,14 @@ Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### find(notice)
+
+The handle of an open copy of `notice` already on this channel, else `None`.
+Asked only after a send that got no answer; a channel that cannot tell says `None`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### poll(receipts)
 
@@ -1190,6 +1259,13 @@ Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Event`](_autosummary/notices.model.html.md#notices.model.Event)]
+
+### notices.channels.apple_reminders.find_script(notice_id, `*`, list_name='notices')
+
+The id of the open reminder whose body ends with this notice’s line, or nothing.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### notices.channels.apple_reminders.poll_script(list_name)
 
@@ -1254,6 +1330,16 @@ Base class for channels. Subclasses set `plugin`, `capabilities` and `send`.
 by the facade under a test run. `settings` are this instance’s configuration (from
 `[channels.<name>]`), with secret references left unresolved until used.
 
+#### access_granted()
+
+Whether the OS says, without asking the person anything, that this channel may be
+used: `None` when it cannot say. `True` turns an unanswered call from “a prompt
+is probably waiting” into “the app is slow”, which is left alone far less long: say
+it only in a channel that has [`find()`](_autosummary/notices.channels.base.html.md#notices.channels.base.Channel.find), or each retry could leave another copy.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### access_problem(error)
 
 Why `error` means this channel may not be used at all (access refused, or a
@@ -1284,6 +1370,14 @@ Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### find(notice)
+
+The handle of an open copy of `notice` already on this channel, else `None`.
+Asked only after a send that got no answer; a channel that cannot tell says `None`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### poll(receipts)
 
@@ -3235,16 +3329,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 11:01 UTC** from commit 8fc9483 on branch main, for **notices 0.0.21** (from pyproject.toml).
+This documentation was built on **2026-12-23 11:24 UTC** from commit 881f4b9 on branch main, for **notices 0.0.22** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.22) is behind the latest release on PyPI (0.0.23): `pip install notices` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7 |
+| Commit              | 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -3255,9 +3351,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 51315600157                                                                   |
+| Run          | 51320024926                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7 (in the history of the built commit) |
+| Event commit | 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734 (in the history of the built commit) |
 
 ## Tools
 
@@ -3282,13 +3378,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.21, the same as the documented version.
+Latest release: 0.0.23, newer than the documented version (0.0.22).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7
+git checkout 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

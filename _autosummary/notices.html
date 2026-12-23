@@ -399,6 +399,20 @@ by the facade under a test run. <code class="docutils literal notranslate"><span
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="notices.Channel.access_granted">
+<span class="sig-name descname"><span class="pre">access_granted</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/base.html#Channel.access_granted"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Channel.access_granted" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the OS says, without asking the person anything, that this channel may be
+used: <code class="docutils literal notranslate"><span class="pre">None</span></code> when it cannot say. <code class="docutils literal notranslate"><span class="pre">True</span></code> turns an unanswered call from “a prompt
+is probably waiting” into “the app is slow”, which is left alone far less long: say
+it only in a channel that has <a class="reference internal" href="#notices.Channel.find" title="notices.Channel.find"><code class="xref py py-meth docutils literal notranslate"><span class="pre">find()</span></code></a>, or each retry could leave another copy.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="notices.Channel.access_problem">
 <span class="sig-name descname"><span class="pre">access_problem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">error</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/base.html#Channel.access_problem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Channel.access_problem" title="Link to this definition">¶</a></dt>
 <dd><p>Why <code class="docutils literal notranslate"><span class="pre">error</span></code> means this channel may not be used at all (access refused, or a
@@ -440,6 +454,18 @@ alert, its times and its done mark left as they are (only with <code class="docu
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="notices.Channel.find">
+<span class="sig-name descname"><span class="pre">find</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/base.html#Channel.find"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Channel.find" title="Link to this definition">¶</a></dt>
+<dd><p>The handle of an open copy of <code class="docutils literal notranslate"><span class="pre">notice</span></code> already on this channel, else <code class="docutils literal notranslate"><span class="pre">None</span></code>.
+Asked only after a send that got no answer; a channel that cannot tell says <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -661,7 +687,7 @@ is wrong.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="notices.Notifier">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.</span></span><span class="sig-name descname"><span class="pre">Notifier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ledger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inbox</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">now_utc&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=30)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">give_up</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=1)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">access_backoff</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(seconds=21600)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">readback_every</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(seconds=900)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Notifier" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.</span></span><span class="sig-name descname"><span class="pre">Notifier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ledger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inbox</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">now_utc&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=30)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">give_up</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(days=1)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">access_backoff</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(seconds=21600)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slow_backoff</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(seconds=300)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">readback_every</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.timedelta(seconds=900)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Notifier" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Sends notices to channels and keeps the ledger of copies.</p>
 <p>Every argument is a seam with a working default: <code class="docutils literal notranslate"><span class="pre">settings</span></code> (a path or mapping, see
@@ -705,7 +731,7 @@ next <a class="reference internal" href="#notices.send" title="notices.send"><co
 <dl class="py method">
 <dt class="sig sig-object py" id="notices.Notifier.blocked">
 <span class="sig-name descname"><span class="pre">blocked</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/base.html#Notifier.blocked"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.Notifier.blocked" title="Link to this definition">¶</a></dt>
-<dd><p>The channels left alone because the OS refused them or never answered:
+<dd><p>The channels left alone because the OS refused them, or they never answered:
 <code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">{&quot;why&quot;,</span> <span class="pre">&quot;since&quot;,</span> <span class="pre">&quot;until&quot;}}</span></code> (<code class="docutils literal notranslate"><span class="pre">until</span></code>: the next try).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -1027,10 +1053,12 @@ any demotion of its sender (<a class="reference internal" href="notices.demote.h
 <li><a class="reference internal" href="#notices.Action"><code class="docutils literal notranslate"><span class="pre">Action</span></code></a></li>
 <li><a class="reference internal" href="#notices.Capabilities"><code class="docutils literal notranslate"><span class="pre">Capabilities</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel"><code class="docutils literal notranslate"><span class="pre">Channel</span></code></a><ul>
+<li><a class="reference internal" href="#notices.Channel.access_granted"><code class="docutils literal notranslate"><span class="pre">Channel.access_granted()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel.access_problem"><code class="docutils literal notranslate"><span class="pre">Channel.access_problem()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel.action_buttons"><code class="docutils literal notranslate"><span class="pre">Channel.action_buttons()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel.amend"><code class="docutils literal notranslate"><span class="pre">Channel.amend()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel.check"><code class="docutils literal notranslate"><span class="pre">Channel.check()</span></code></a></li>
+<li><a class="reference internal" href="#notices.Channel.find"><code class="docutils literal notranslate"><span class="pre">Channel.find()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel.poll"><code class="docutils literal notranslate"><span class="pre">Channel.poll()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel.retract"><code class="docutils literal notranslate"><span class="pre">Channel.retract()</span></code></a></li>
 <li><a class="reference internal" href="#notices.Channel.send"><code class="docutils literal notranslate"><span class="pre">Channel.send()</span></code></a></li>
@@ -1091,7 +1119,7 @@ any demotion of its sender (<a class="reference internal" href="notices.demote.h
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=d500cd98"></script>
+</div><script src="../_static/documentation_options.js?v=f5b15773"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
