@@ -54,6 +54,10 @@ class RecordingChannel(Channel):
         )
         return self.receipt(notice, handle=receipt.handle, notes=notes)
 
+    def amend(self, receipt: Receipt, notice: Notice) -> Receipt:
+        self.outbox.append({"op": "amend", "handle": receipt.handle, "notice": notice})
+        return receipt
+
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
         self.outbox.append(
             {"op": "retract", "handle": receipt.handle, "reason": reason}

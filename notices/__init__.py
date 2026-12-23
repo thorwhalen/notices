@@ -38,6 +38,7 @@ from notices.model import (
     Action,
     Capabilities,
     Event,
+    Link,
     Notice,
     Receipt,
 )
@@ -77,6 +78,7 @@ __all__ = [
     "EVENT_TYPES",
     "Event",
     "FEATURES",
+    "Link",
     "Notice",
     "Notifier",
     "Receipt",

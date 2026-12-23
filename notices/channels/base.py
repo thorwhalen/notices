@@ -69,6 +69,11 @@ class Channel:
         """Change the copy ``receipt`` points at to say ``notice``."""
         raise Unsupported(f"{self.plugin}: update")
 
+    def amend(self, receipt: Receipt, notice: Notice) -> Receipt:
+        """Change the words of the copy ``receipt`` points at, and nothing else: no new
+        alert, its times and its done mark left as they are (only with ``amend``)."""
+        raise Unsupported(f"{self.plugin}: amend")
+
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
         """Withdraw the copy from the person's attention (``reason``: done, cancel, replaced)."""
         raise Unsupported(f"{self.plugin}: retract")
