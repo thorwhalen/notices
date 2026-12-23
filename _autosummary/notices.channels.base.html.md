@@ -67,6 +67,14 @@ channel alone for a while instead of asking again on every call.
 A `view` action uses its own url; the others need a reply link. Actions beyond
 `limit` (the channel’s maximum) are dropped, and the drop is noted.
 
+#### amend(receipt, notice)
+
+Change the words of the copy `receipt` points at, and nothing else: no new
+alert, its times and its done mark left as they are (only with `amend`).
+
+* **Return type:**
+  [`Receipt`](notices.model.html.md#notices.model.Receipt)
+
 #### check()
 
 Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.

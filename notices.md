@@ -1,4 +1,4 @@
-> built 2026-12-18 16:50 UTC from c327953 (main) · notices 0.0.21. Details: build_info.json
+> built 2026-12-23 11:01 UTC from 8fc9483 (main) · notices 0.0.21. Details: build_info.json
 
 # index.html.md
 
@@ -30,6 +30,7 @@ A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger
 
 - **Idempotent.** Sending the same notice again does nothing. Sending a changed one (same `id`) updates every copy in place where the channel can, and otherwise withdraws and re-sends.
 - **Scheduled where the channel can hold it**, and held back otherwise: `notices tick` (run it every minute) sends what is due.
+- **Reworded without a second alert** with `amend(notice)`: the title, text and links of the copies change where a channel can do that silently (Apple Reminders); times stay, and a channel that would alert again keeps its old words.
 - **Withdrawn everywhere** with `retract(id)`.
 - **Two-way.** Buttons publish to a private reply topic; `poll()` returns what the person did as events. Channels with their own state (Apple Reminders) are read back directly.
 - **Honest.** Every receipt says what was dropped (a channel without buttons, a public relay that only gets “a reminder is due”), and a failed channel is a `failed` receipt, not a crash.
@@ -117,6 +118,7 @@ notices digest NAME   # one summary of what the digest channel collected; run da
 ## Where your data goes
 
 - **ntfy.sh is a public relay**: anyone who knows a topic name can read it. `notices` sends a public relay only “A reminder is due” (with Done / Snooze buttons) or, for a notice without reply actions, “Update” (it may say something is over as well as something is wrong), unless you pass `reveal`. A `redacted_title` on the notice replaces both: it is published as it is, so write it to reveal nothing. (Before this change the no-actions title was “Something needs your attention”.) Use a long random topic, or run your own ntfy server and set `exposure = "private"` on that channel.
+- **Links are private by default**: `private_links` (`Link(url, label)`, https only) open the text on a channel that is private to your account (Apple Reminders, Slack), one a line, where they can be tapped. A public relay or a banner never gets them, with or without `reveal`; the receipt says how many were withheld.
 - **The reply topic acts as a password** for the buttons, and it appears inside the button links, so it travels with every push. Make it different from the push topic. A link only works for the notice it was made for.
 - **Slack and Google Calendar** receive the full title and text (they are private to your account); Apple Reminders and Calendar keep it on your devices and in iCloud.
 - **The ledger** (`~/.local/share/notices/`) keeps what was sent, so it can be updated or withdrawn; finished notices are pruned after 30 days.
@@ -186,6 +188,7 @@ functions ([`send()`](_autosummary/notices.html.md#notices.send), [`retract()`](
 | [`Capabilities`](_autosummary/notices.html.md#notices.Capabilities)([features, horizon, min_lead, ...]) | What a channel really does: a subset of `FEATURES`, plus its limits.                 |
 | [`Channel`](_autosummary/notices.html.md#notices.Channel)([name])                                  | Base class for channels.                                                             |
 | [`Event`](_autosummary/notices.html.md#notices.Event)(id, source, type, subject, time[, data])   | Something a person did to a copy, shaped like a CloudEvent (`source` + `id` unique). |
+| [`Link`](_autosummary/notices.html.md#notices.Link)(url[, label])                               | An address the person can tap, and optionally what they will find there.             |
 | [`Notice`](_autosummary/notices.html.md#notices.Notice)(id, title[, description, at, due, ...])   | What to tell someone, and when.                                                      |
 | [`Notifier`](_autosummary/notices.html.md#notices.Notifier)([settings, ledger, inbox, ...])         | Sends notices to channels and keeps the ledger of copies.                            |
 | [`Receipt`](_autosummary/notices.html.md#notices.Receipt)(notice_id, channel, status[, ...])       | One projection of a notice onto one channel.                                         |
@@ -236,6 +239,14 @@ channel alone for a while instead of asking again on every call.
 
 A `view` action uses its own url; the others need a reply link. Actions beyond
 `limit` (the channel’s maximum) are dropped, and the drop is noted.
+
+#### amend(receipt, notice)
+
+Change the words of the copy `receipt` points at, and nothing else: no new
+alert, its times and its done mark left as they are (only with `amend`).
+
+* **Return type:**
+  [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
 
 #### check()
 
@@ -289,7 +300,25 @@ The CloudEvents 1.0 JSON form.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### *class* notices.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None, redacted_text=None, redacted_url=None)
+### *class* notices.Link(url, label='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+An address the person can tap, and optionally what they will find there.
+
+```pycon
+>>> Link("https://example.com/a").line(), Link("https://example.com/a", "The plan").line()
+('https://example.com/a', 'The plan: https://example.com/a')
+```
+
+#### line()
+
+The link as one line of text; a phone turns the address into something to tap.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### *class* notices.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None, redacted_text=None, redacted_url=None, private_links=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -305,6 +334,11 @@ keeps the title and text off public relays (only a neutral title goes out: see [
 `redacted_text` its text, and `redacted_url` the link a tap on it opens (a page
 behind sign-in, so the copy stays actionable). All three are published as they are, so
 they must reveal nothing.
+
+`private_links` are addresses only the person may see. They go first in the text of a
+channel whose exposure is `private` ([`with_links_in_text()`](_autosummary/notices.html.md#notices.Notice.with_links_in_text)) and never to a public
+relay, \*\*whatever `reveal` says\*\*: revealing a title does not reveal an address. The
+one address a relay may carry is `url` (when revealed) or `redacted_url`.
 
 #### fingerprint()
 
@@ -380,6 +414,19 @@ A notice with the default Done / Snooze actions and `kind='reminder'`.
 * **Return type:**
   [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice)
 
+#### with_links_in_text()
+
+The copy a private channel gets: `private_links` first in the text, one a line.
+
+```pycon
+>>> n = Notice("a", "Call Dr Smith", "Back again.", private_links=(Link("https://example.com/a"),))
+>>> n.with_links_in_text().description.splitlines()
+['https://example.com/a', 'Back again.']
+```
+
+* **Return type:**
+  [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice)
+
 ### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), readback_every=datetime.timedelta(seconds=900))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -402,6 +449,20 @@ so an event left out is returned by the next poll.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### amend(notice)
+
+Change what the live copies of `notice` say, without telling the person again.
+
+Only the words change (title, text, links): the times, the urgency and what the
+rules route on stay as last sent, whatever `notice` says. A channel without the
+`amend` feature keeps its copy as it is, with a note: changing it there would
+interrupt again. Nothing new is ever sent, so a notice with no live copy gives `[]`.
+A copy that was already behind (a failed update) still counts as behind, so the
+next [`send()`](_autosummary/notices.html.md#notices.send) brings its times up to date.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)]
 
 #### blocked()
 
@@ -667,6 +728,20 @@ so an event left out is returned by the next poll.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### amend(notice)
+
+Change what the live copies of `notice` say, without telling the person again.
+
+Only the words change (title, text, links): the times, the urgency and what the
+rules route on stay as last sent, whatever `notice` says. A channel without the
+`amend` feature keeps its copy as it is, with a note: changing it there would
+interrupt again. Nothing new is ever sent, so a notice with no live copy gives `[]`.
+A copy that was already behind (a failed update) still counts as behind, so the
+next [`send()`](_autosummary/notices.base.html.md#notices.base.Notifier.send) brings its times up to date.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)]
+
 #### blocked()
 
 The channels left alone because the OS refused them or never answered:
@@ -820,6 +895,14 @@ channel alone for a while instead of asking again on every call.
 
 A `view` action uses its own url; the others need a reply link. Actions beyond
 `limit` (the channel’s maximum) are dropped, and the drop is noted.
+
+#### amend(receipt, notice)
+
+Change the words of the copy `receipt` points at, and nothing else: no new
+alert, its times and its done mark left as they are (only with `amend`).
+
+* **Return type:**
+  [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
 
 #### check()
 
@@ -986,7 +1069,9 @@ Apple Reminders channel (macOS, through AppleScript; iCloud carries it to the ph
 
 A notice becomes a reminder in one list (setting `list`, default `"notices"`, created
 if missing). The device fires the alarm, so there is no scheduling horizon. The reminder’s
-body ends with `notices:<notice id>` (and the url), the native checkbox is Done, and
+body holds the text, the url and, last, `notices:<notice id>`; an address in the body is
+what the app shows as something to tap (its own URL field cannot be written by a script).
+[`AppleRemindersChannel.amend()`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.AppleRemindersChannel.amend) changes the words alone, so nothing rings again. The native checkbox is Done, and
 [`AppleRemindersChannel.poll()`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.AppleRemindersChannel.poll) reads completion back in ONE osascript call (Reminders
 scripting is slow, so reads are batched over the whole list).
 
@@ -1001,13 +1086,14 @@ Reminders”); `check()` is the call that surfaces it.
 
 ### Functions
 
-| [`body_text`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.body_text)(notice)                              | Description, then the url, then the final `notices:<id>` line.                  |
-|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`events_from_poll`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.events_from_poll)(output, receipts, \*, source) | Events for receipts whose reminder is completed (`done`) or gone (`dismissed`). |
-| [`poll_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.poll_script)(list_name)                         | One call: `id<TAB>completed` per reminder in the list (bulk property fetch).    |
-| `retract_script`(handle, \*, complete)                                                          |                                                                                 |
-| `send_script`(notice, \*[, at, list_name])                                                      |                                                                                 |
-| `update_script`(handle, notice, \*[, at])                                                       |                                                                                 |
+| [`amend_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.amend_script)(handle, notice)                   | Set the title and the body, and nothing else: no date, no priority, no done mark.              |
+|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
+| [`body_text`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.body_text)(notice)                              | Description, then the url (unless the description has it), then the final `notices:<id>` line. |
+| [`events_from_poll`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.events_from_poll)(output, receipts, \*, source) | Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).                |
+| [`poll_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.poll_script)(list_name)                         | One call: `id<TAB>completed` per reminder in the list (bulk property fetch).                   |
+| `retract_script`(handle, \*, complete)                                                          |                                                                                                |
+| `send_script`(notice, \*[, at, list_name])                                                      |                                                                                                |
+| `update_script`(handle, notice, \*[, at])                                                       |                                                                                                |
 
 ### Classes
 
@@ -1028,6 +1114,14 @@ channel alone for a while instead of asking again on every call.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### amend(receipt, notice)
+
+Change the words of the copy `receipt` points at, and nothing else: no new
+alert, its times and its done mark left as they are (only with `amend`).
+
+* **Return type:**
+  [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
 
 #### check()
 
@@ -1075,9 +1169,17 @@ Retract reasons that mean “finished” (mark completed) rather than “withdra
 * **Type:**
   Reminders AppleScript priority
 
+### notices.channels.apple_reminders.amend_script(handle, notice)
+
+Set the title and the body, and nothing else: no date, no priority, no done mark.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### notices.channels.apple_reminders.body_text(notice)
 
-Description, then the url, then the final `notices:<id>` line.
+Description, then the url (unless the description has it), then the final
+`notices:<id>` line.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -1167,6 +1269,14 @@ channel alone for a while instead of asking again on every call.
 
 A `view` action uses its own url; the others need a reply link. Actions beyond
 `limit` (the channel’s maximum) are dropped, and the drop is noted.
+
+#### amend(receipt, notice)
+
+Change the words of the copy `receipt` points at, and nothing else: no new
+alert, its times and its done mark left as they are (only with `amend`).
+
+* **Return type:**
+  [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
 
 #### check()
 
@@ -1644,6 +1754,14 @@ Simulate the person acting on a copy; returned by the next `poll`.
 
 * **Return type:**
   [`Event`](_autosummary/notices.model.html.md#notices.model.Event)
+
+#### amend(receipt, notice)
+
+Change the words of the copy `receipt` points at, and nothing else: no new
+alert, its times and its done mark left as they are (only with `amend`).
+
+* **Return type:**
+  [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
 
 #### poll(receipts)
 
@@ -2244,6 +2362,7 @@ round-trip through JSON.
 |---------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | [`Capabilities`](_autosummary/notices.model.html.md#notices.model.Capabilities)([features, horizon, min_lead, ...]) | What a channel really does: a subset of [`FEATURES`](_autosummary/notices.model.html.md#notices.model.FEATURES), plus its limits. |
 | [`Event`](_autosummary/notices.model.html.md#notices.model.Event)(id, source, type, subject, time[, data])   | Something a person did to a copy, shaped like a CloudEvent (`source` + `id` unique).                                |
+| [`Link`](_autosummary/notices.model.html.md#notices.model.Link)(url[, label])                               | An address the person can tap, and optionally what they will find there.                                            |
 | [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice)(id, title[, description, at, due, ...])   | What to tell someone, and when.                                                                                     |
 | [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)(notice_id, channel, status[, ...])       | One projection of a notice onto one channel.                                                                        |
 
@@ -2325,7 +2444,7 @@ schedule that far, or at all); `held`: a real send refused under a test run;
 * **Type:**
   Receipt statuses. `deferred`
 
-### notices.model.FEATURES *= frozenset({'actions', 'due', 'lists', 'readback', 'recurrence', 'reliable_retract', 'retract', 'schedule', 'update', 'urgency'})*
+### notices.model.FEATURES *= frozenset({'actions', 'amend', 'due', 'lists', 'readback', 'recurrence', 'reliable_retract', 'retract', 'schedule', 'update', 'urgency'})*
 
 The capability vocabulary. A plugin declares the subset it really implements.
 
@@ -2343,7 +2462,25 @@ schedule that far, or at all); `held`: a real send refused under a test run;
 * **Type:**
   Receipt statuses. `deferred`
 
-### *class* notices.model.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None, redacted_text=None, redacted_url=None)
+### *class* notices.model.Link(url, label='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+An address the person can tap, and optionally what they will find there.
+
+```pycon
+>>> Link("https://example.com/a").line(), Link("https://example.com/a", "The plan").line()
+('https://example.com/a', 'The plan: https://example.com/a')
+```
+
+#### line()
+
+The link as one line of text; a phone turns the address into something to tap.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### *class* notices.model.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None, redacted_text=None, redacted_url=None, private_links=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -2359,6 +2496,11 @@ keeps the title and text off public relays (only a neutral title goes out: see [
 `redacted_text` its text, and `redacted_url` the link a tap on it opens (a page
 behind sign-in, so the copy stays actionable). All three are published as they are, so
 they must reveal nothing.
+
+`private_links` are addresses only the person may see. They go first in the text of a
+channel whose exposure is `private` ([`with_links_in_text()`](_autosummary/notices.model.html.md#notices.model.Notice.with_links_in_text)) and never to a public
+relay, \*\*whatever `reveal` says\*\*: revealing a title does not reveal an address. The
+one address a relay may carry is `url` (when revealed) or `redacted_url`.
 
 #### fingerprint()
 
@@ -2430,6 +2572,19 @@ is wrong.
 #### *classmethod* reminder(id, title, \*\*kwargs)
 
 A notice with the default Done / Snooze actions and `kind='reminder'`.
+
+* **Return type:**
+  [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice)
+
+#### with_links_in_text()
+
+The copy a private channel gets: `private_links` first in the text, one a line.
+
+```pycon
+>>> n = Notice("a", "Call Dr Smith", "Back again.", private_links=(Link("https://example.com/a"),))
+>>> n.with_links_in_text().description.splitlines()
+['https://example.com/a', 'Back again.']
+```
 
 * **Return type:**
   [`Notice`](_autosummary/notices.model.html.md#notices.model.Notice)
@@ -2529,6 +2684,12 @@ or with `OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery`. openloops then ca
   real title: notices withholds it on public relays unless `loop.reveal`. `public` is
   what openloops says a public relay may show instead (`title`, `text`, `url`: a hint
   and a link to the loop behind sign-in), as the notice’s `redacted_*` fields.
+- Both also take `links=` (what the loop is about: private addresses) and `page=` (the
+  loop’s own page behind sign-in, where it can be marked done or snoozed). A private
+  channel’s copy starts with all of them; a public relay gets the page and never the
+  links, **even for a revealed loop** (`Notice.private_links`).
+- `amend(loop, title=, text=, links=, page=, public=)`: new words for the copies already
+  out, without a new alert or a moved time (`Notifier.amend()`).
 - `cancel(loop)`: `Notifier.retract()`, `reason="done"` for a completed loop.
 - `replies()` / `ack(keys)`: `Notifier.poll()` with `commit=False`, as plain
   `{key, type, loop, value}` mappings; openloops’ remind tick applies them, then acks.
@@ -2583,6 +2744,13 @@ Mark these replies applied; any left out come back on the next poll.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### amend(loop, `*`, title, text, public=None, links=None, page=None)
+
+New words on the copies already out: `[{channel, amended, why}]`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### problems()
 
@@ -3067,20 +3235,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-18 16:50 UTC** from commit c327953 on branch main, for **notices 0.0.21** (from pyproject.toml).
+This documentation was built on **2026-12-23 11:01 UTC** from commit 8fc9483 on branch main, for **notices 0.0.21** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.21) is ahead of the latest release on PyPI (0.0.20): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c3279539a549737d870d73022e70fda6ea1212a5 |
+| Commit              | 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.21                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/notices    |
 
@@ -3089,9 +3255,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 50342046442                                                                   |
+| Run          | 51315600157                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 50fab30817dafef4cc51681d09236b2f268dbbf2 (in the history of the built commit) |
+| Event commit | 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7 (in the history of the built commit) |
 
 ## Tools
 
@@ -3116,13 +3282,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.20, older than the documented version (0.0.21).
+Latest release: 0.0.21, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout c3279539a549737d870d73022e70fda6ea1212a5
+git checkout 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

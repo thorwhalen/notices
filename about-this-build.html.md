@@ -1,19 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-18 16:50 UTC** from commit c327953 on branch main, for **notices 0.0.21** (from pyproject.toml).
+This documentation was built on **2026-12-23 11:01 UTC** from commit 8fc9483 on branch main, for **notices 0.0.21** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.21) is ahead of the latest release on PyPI (0.0.20): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c3279539a549737d870d73022e70fda6ea1212a5 |
+| Commit              | 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.21                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/notices    |
 
@@ -22,9 +20,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 50342046442                                                                   |
+| Run          | 51315600157                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 50fab30817dafef4cc51681d09236b2f268dbbf2 (in the history of the built commit) |
+| Event commit | 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7 (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +47,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.20, older than the documented version (0.0.21).
+Latest release: 0.0.21, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout c3279539a549737d870d73022e70fda6ea1212a5
+git checkout 8fc948380a0dd8d9c92f0aa775bf7a7fb9f9e0c7
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

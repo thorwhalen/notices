@@ -307,6 +307,18 @@ button, and the next <code class="docutils literal notranslate"><span class="pre
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="notices.channels.recording.RecordingChannel.amend">
+<span class="sig-name descname"><span class="pre">amend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">receipt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notice</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/recording.html#RecordingChannel.amend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.recording.RecordingChannel.amend" title="Link to this definition">¶</a></dt>
+<dd><p>Change the words of the copy <code class="docutils literal notranslate"><span class="pre">receipt</span></code> points at, and nothing else: no new
+alert, its times and its done mark left as they are (only with <code class="docutils literal notranslate"><span class="pre">amend</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="notices.model.html#notices.model.Receipt" title="notices.model.Receipt"><code class="xref py py-class docutils literal notranslate"><span class="pre">Receipt</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="notices.channels.recording.RecordingChannel.poll">
 <span class="sig-name descname"><span class="pre">poll</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">receipts</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/recording.html#RecordingChannel.poll"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.recording.RecordingChannel.poll" title="Link to this definition">¶</a></dt>
 <dd><p>What the person did to these copies, as events (only with <code class="docutils literal notranslate"><span class="pre">readback</span></code>).</p>
@@ -408,6 +420,7 @@ button, and the next <code class="docutils literal notranslate"><span class="pre
 <li><a class="reference internal" href="#">notices.channels.recording</a><ul>
 <li><a class="reference internal" href="#notices.channels.recording.RecordingChannel"><code class="docutils literal notranslate"><span class="pre">RecordingChannel</span></code></a><ul>
 <li><a class="reference internal" href="#notices.channels.recording.RecordingChannel.act"><code class="docutils literal notranslate"><span class="pre">RecordingChannel.act()</span></code></a></li>
+<li><a class="reference internal" href="#notices.channels.recording.RecordingChannel.amend"><code class="docutils literal notranslate"><span class="pre">RecordingChannel.amend()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.recording.RecordingChannel.poll"><code class="docutils literal notranslate"><span class="pre">RecordingChannel.poll()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.recording.RecordingChannel.retract"><code class="docutils literal notranslate"><span class="pre">RecordingChannel.retract()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.recording.RecordingChannel.send"><code class="docutils literal notranslate"><span class="pre">RecordingChannel.send()</span></code></a></li>

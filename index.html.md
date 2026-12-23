@@ -26,6 +26,7 @@ A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger
 
 - **Idempotent.** Sending the same notice again does nothing. Sending a changed one (same `id`) updates every copy in place where the channel can, and otherwise withdraws and re-sends.
 - **Scheduled where the channel can hold it**, and held back otherwise: `notices tick` (run it every minute) sends what is due.
+- **Reworded without a second alert** with `amend(notice)`: the title, text and links of the copies change where a channel can do that silently (Apple Reminders); times stay, and a channel that would alert again keeps its old words.
 - **Withdrawn everywhere** with `retract(id)`.
 - **Two-way.** Buttons publish to a private reply topic; `poll()` returns what the person did as events. Channels with their own state (Apple Reminders) are read back directly.
 - **Honest.** Every receipt says what was dropped (a channel without buttons, a public relay that only gets “a reminder is due”), and a failed channel is a `failed` receipt, not a crash.
@@ -113,6 +114,7 @@ notices digest NAME   # one summary of what the digest channel collected; run da
 ## Where your data goes
 
 - **ntfy.sh is a public relay**: anyone who knows a topic name can read it. `notices` sends a public relay only “A reminder is due” (with Done / Snooze buttons) or, for a notice without reply actions, “Update” (it may say something is over as well as something is wrong), unless you pass `reveal`. A `redacted_title` on the notice replaces both: it is published as it is, so write it to reveal nothing. (Before this change the no-actions title was “Something needs your attention”.) Use a long random topic, or run your own ntfy server and set `exposure = "private"` on that channel.
+- **Links are private by default**: `private_links` (`Link(url, label)`, https only) open the text on a channel that is private to your account (Apple Reminders, Slack), one a line, where they can be tapped. A public relay or a banner never gets them, with or without `reveal`; the receipt says how many were withheld.
 - **The reply topic acts as a password** for the buttons, and it appears inside the button links, so it travels with every push. Make it different from the push topic. A link only works for the notice it was made for.
 - **Slack and Google Calendar** receive the full title and text (they are private to your account); Apple Reminders and Calendar keep it on your devices and in iCloud.
 - **The ledger** (`~/.local/share/notices/`) keeps what was sent, so it can be updated or withdrawn; finished notices are pruned after 30 days.

@@ -329,6 +329,13 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">receipt</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">handle</span><span class="o">=</span><span class="n">receipt</span><span class="o">.</span><span class="n">handle</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="RecordingChannel.amend">
+<a class="viewcode-back" href="../../../_autosummary/notices.channels.recording.html#notices.channels.recording.RecordingChannel.amend">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">amend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">outbox</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"op"</span><span class="p">:</span> <span class="s2">"amend"</span><span class="p">,</span> <span class="s2">"handle"</span><span class="p">:</span> <span class="n">receipt</span><span class="o">.</span><span class="n">handle</span><span class="p">,</span> <span class="s2">"notice"</span><span class="p">:</span> <span class="n">notice</span><span class="p">})</span>
+        <span class="k">return</span> <span class="n">receipt</span></div>
+
+
 <div class="viewcode-block" id="RecordingChannel.retract">
 <a class="viewcode-back" href="../../../_autosummary/notices.channels.recording.html#notices.channels.recording.RecordingChannel.retract">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">retract</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"done"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>

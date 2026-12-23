@@ -15,6 +15,7 @@ notices.channels.apple\_reminders
 
    .. autosummary::
    
+      amend_script
       body_text
       events_from_poll
       poll_script

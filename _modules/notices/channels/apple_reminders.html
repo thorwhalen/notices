@@ -269,7 +269,9 @@
 
 <span class="sd">A notice becomes a reminder in one list (setting ``list``, default ``"notices"``, created</span>
 <span class="sd">if missing). The device fires the alarm, so there is no scheduling horizon. The reminder's</span>
-<span class="sd">body ends with ``notices:&lt;notice id&gt;`` (and the url), the native checkbox is Done, and</span>
+<span class="sd">body holds the text, the url and, last, ``notices:&lt;notice id&gt;``; an address in the body is</span>
+<span class="sd">what the app shows as something to tap (its own URL field cannot be written by a script).</span>
+<span class="sd">:meth:`AppleRemindersChannel.amend` changes the words alone, so nothing rings again. The native checkbox is Done, and</span>
 <span class="sd">:meth:`AppleRemindersChannel.poll` reads completion back in ONE osascript call (Reminders</span>
 <span class="sd">scripting is slow, so reads are batched over the whole list).</span>
 
@@ -323,6 +325,7 @@
                 <span class="s2">"urgency"</span><span class="p">,</span>
                 <span class="s2">"lists"</span><span class="p">,</span>
                 <span class="s2">"readback"</span><span class="p">,</span>
+                <span class="s2">"amend"</span><span class="p">,</span>
             <span class="p">}</span>
         <span class="p">),</span>
         <span class="n">exposure</span><span class="o">=</span><span class="s2">"private"</span><span class="p">,</span>
@@ -363,6 +366,13 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_osa</span><span class="p">(</span><span class="n">update_script</span><span class="p">(</span><span class="n">receipt</span><span class="o">.</span><span class="n">handle</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">))</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">receipt</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">handle</span><span class="o">=</span><span class="n">receipt</span><span class="o">.</span><span class="n">handle</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">_notes</span><span class="p">(</span><span class="n">notice</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="AppleRemindersChannel.amend">
+<a class="viewcode-back" href="../../../_autosummary/notices.channels.apple_reminders.html#notices.channels.apple_reminders.AppleRemindersChannel.amend">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">amend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_osa</span><span class="p">(</span><span class="n">amend_script</span><span class="p">(</span><span class="n">receipt</span><span class="o">.</span><span class="n">handle</span><span class="p">,</span> <span class="n">notice</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">receipt</span></div>
 
 
 <div class="viewcode-block" id="AppleRemindersChannel.retract">
@@ -414,9 +424,10 @@
 <div class="viewcode-block" id="body_text">
 <a class="viewcode-back" href="../../../_autosummary/notices.channels.apple_reminders.html#notices.channels.apple_reminders.body_text">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">body_text</span><span class="p">(</span><span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Description, then the url, then the final ``notices:&lt;id&gt;`` line."""</span>
+<span class="w">    </span><span class="sd">"""Description, then the url (unless the description has it), then the final</span>
+<span class="sd">    ``notices:&lt;id&gt;`` line."""</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">notice</span><span class="o">.</span><span class="n">description</span><span class="p">]</span> <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">description</span> <span class="k">else</span> <span class="p">[]</span>
-    <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">url</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">url</span> <span class="ow">and</span> <span class="n">notice</span><span class="o">.</span><span class="n">url</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">notice</span><span class="o">.</span><span class="n">description</span><span class="o">.</span><span class="n">split</span><span class="p">():</span>
         <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">url</span><span class="p">)</span>
     <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ID_PREFIX</span><span class="si">}{</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span></div>
@@ -479,6 +490,23 @@
             <span class="s2">"end tell"</span><span class="p">,</span>
         <span class="p">]</span>
     <span class="p">)</span>
+
+
+<div class="viewcode-block" id="amend_script">
+<a class="viewcode-back" href="../../../_autosummary/notices.channels.apple_reminders.html#notices.channels.apple_reminders.amend_script">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">amend_script</span><span class="p">(</span><span class="n">handle</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set the title and the body, and nothing else: no date, no priority, no done mark."""</span>
+    <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="s1">'tell application "Reminders"'</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"  set r to reminder id </span><span class="si">{</span><span class="n">quote</span><span class="p">(</span><span class="n">handle</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"  set name of r to </span><span class="si">{</span><span class="n">quote</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">title</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"  set body of r to </span><span class="si">{</span><span class="n">quote</span><span class="p">(</span><span class="n">body_text</span><span class="p">(</span><span class="n">notice</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="s2">"  return id of r"</span><span class="p">,</span>
+            <span class="s2">"end tell"</span><span class="p">,</span>
+        <span class="p">]</span>
+    <span class="p">)</span></div>
+
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">retract_script</span><span class="p">(</span><span class="n">handle</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">complete</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>

@@ -350,6 +350,14 @@
         <span class="k">raise</span> <span class="n">Unsupported</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2">: update"</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="Channel.amend">
+<a class="viewcode-back" href="../../../_autosummary/notices.channels.base.html#notices.Channel.amend">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">amend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Change the words of the copy ``receipt`` points at, and nothing else: no new</span>
+<span class="sd">        alert, its times and its done mark left as they are (only with ``amend``)."""</span>
+        <span class="k">raise</span> <span class="n">Unsupported</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2">: amend"</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="Channel.retract">
 <a class="viewcode-back" href="../../../_autosummary/notices.channels.base.html#notices.Channel.retract">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">retract</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"done"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>

@@ -374,6 +374,18 @@ channel alone for a while instead of asking again on every call.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="notices.channels.base.Channel.amend">
+<span class="sig-name descname"><span class="pre">amend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">receipt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notice</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/base.html#Channel.amend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.base.Channel.amend" title="Link to this definition">¶</a></dt>
+<dd><p>Change the words of the copy <code class="docutils literal notranslate"><span class="pre">receipt</span></code> points at, and nothing else: no new
+alert, its times and its done mark left as they are (only with <code class="docutils literal notranslate"><span class="pre">amend</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="notices.model.html#notices.model.Receipt" title="notices.model.Receipt"><code class="xref py py-class docutils literal notranslate"><span class="pre">Receipt</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="notices.channels.base.Channel.check">
 <span class="sig-name descname"><span class="pre">check</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/base.html#Channel.check"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.base.Channel.check" title="Link to this definition">¶</a></dt>
 <dd><p>Is this channel set up? <code class="docutils literal notranslate"><span class="pre">{&quot;ok&quot;:</span> <span class="pre">bool,</span> <span class="pre">&quot;detail&quot;:</span> <span class="pre">str}</span></code>; never sends anything.</p>
@@ -547,6 +559,7 @@ explicit opt-in for a test that fakes the transport and wants the real path.</p>
 <li><a class="reference internal" href="#notices.channels.base.Channel"><code class="docutils literal notranslate"><span class="pre">Channel</span></code></a><ul>
 <li><a class="reference internal" href="#notices.channels.base.Channel.access_problem"><code class="docutils literal notranslate"><span class="pre">Channel.access_problem()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.base.Channel.action_buttons"><code class="docutils literal notranslate"><span class="pre">Channel.action_buttons()</span></code></a></li>
+<li><a class="reference internal" href="#notices.channels.base.Channel.amend"><code class="docutils literal notranslate"><span class="pre">Channel.amend()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.base.Channel.check"><code class="docutils literal notranslate"><span class="pre">Channel.check()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.base.Channel.poll"><code class="docutils literal notranslate"><span class="pre">Channel.poll()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.base.Channel.retract"><code class="docutils literal notranslate"><span class="pre">Channel.retract()</span></code></a></li>

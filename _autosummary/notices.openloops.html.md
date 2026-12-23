@@ -17,6 +17,12 @@ or with `OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery`. openloops then ca
   real title: notices withholds it on public relays unless `loop.reveal`. `public` is
   what openloops says a public relay may show instead (`title`, `text`, `url`: a hint
   and a link to the loop behind sign-in), as the notice’s `redacted_*` fields.
+- Both also take `links=` (what the loop is about: private addresses) and `page=` (the
+  loop’s own page behind sign-in, where it can be marked done or snoozed). A private
+  channel’s copy starts with all of them; a public relay gets the page and never the
+  links, **even for a revealed loop** (`Notice.private_links`).
+- `amend(loop, title=, text=, links=, page=, public=)`: new words for the copies already
+  out, without a new alert or a moved time (`Notifier.amend()`).
 - `cancel(loop)`: `Notifier.retract()`, `reason="done"` for a completed loop.
 - `replies()` / `ack(keys)`: `Notifier.poll()` with `commit=False`, as plain
   `{key, type, loop, value}` mappings; openloops’ remind tick applies them, then acks.
@@ -71,6 +77,13 @@ Mark these replies applied; any left out come back on the next poll.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### amend(loop, `*`, title, text, public=None, links=None, page=None)
+
+New words on the copies already out: `[{channel, amended, why}]`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
 #### problems()
 

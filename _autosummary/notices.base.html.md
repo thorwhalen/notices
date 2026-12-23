@@ -94,6 +94,20 @@ so an event left out is returned by the next poll.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### amend(notice)
+
+Change what the live copies of `notice` say, without telling the person again.
+
+Only the words change (title, text, links): the times, the urgency and what the
+rules route on stay as last sent, whatever `notice` says. A channel without the
+`amend` feature keeps its copy as it is, with a note: changing it there would
+interrupt again. Nothing new is ever sent, so a notice with no live copy gives `[]`.
+A copy that was already behind (a failed update) still counts as behind, so the
+next [`send()`](#notices.base.Notifier.send) brings its times up to date.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)]
+
 #### blocked()
 
 The channels left alone because the OS refused them or never answered:

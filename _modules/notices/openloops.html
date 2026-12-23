@@ -280,6 +280,12 @@
 <span class="sd">  real title: notices withholds it on public relays unless ``loop.reveal``. ``public`` is</span>
 <span class="sd">  what openloops says a public relay may show instead (``title``, ``text``, ``url``: a hint</span>
 <span class="sd">  and a link to the loop behind sign-in), as the notice's ``redacted_*`` fields.</span>
+<span class="sd">- Both also take ``links=`` (what the loop is about: private addresses) and ``page=`` (the</span>
+<span class="sd">  loop's own page behind sign-in, where it can be marked done or snoozed). A private</span>
+<span class="sd">  channel's copy starts with all of them; a public relay gets the page and never the</span>
+<span class="sd">  links, **even for a revealed loop** (``Notice.private_links``).</span>
+<span class="sd">- ``amend(loop, title=, text=, links=, page=, public=)``: new words for the copies already</span>
+<span class="sd">  out, without a new alert or a moved time (:meth:`Notifier.amend`).</span>
 <span class="sd">- ``cancel(loop)``: :meth:`Notifier.retract`, ``reason="done"`` for a completed loop.</span>
 <span class="sd">- ``replies()`` / ``ack(keys)``: :meth:`Notifier.poll` with ``commit=False``, as plain</span>
 <span class="sd">  ``{key, type, loop, value}`` mappings; openloops' remind tick applies them, then acks.</span>
@@ -319,9 +325,12 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notifier</span><span class="p">,</span> <span class="n">UnknownChannel</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_real_send_allowed</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">FAILED</span><span class="p">,</span> <span class="n">SENT</span><span class="p">,</span> <span class="n">Event</span><span class="p">,</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">Receipt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">FAILED</span><span class="p">,</span> <span class="n">HELD</span><span class="p">,</span> <span class="n">SENT</span><span class="p">,</span> <span class="n">Event</span><span class="p">,</span> <span class="n">Link</span><span class="p">,</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">Receipt</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"OpenloopsDelivery"</span><span class="p">,</span> <span class="s2">"delivery"</span><span class="p">]</span>
+
+<span class="c1">#: What the person can do on the loop's own page, said before its address.</span>
+<span class="n">PAGE_LABEL</span> <span class="o">=</span> <span class="s2">"Done or snooze"</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_failed</span><span class="p">(</span><span class="n">loop_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">receipts</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -421,9 +430,22 @@
         <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">public</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">links</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">page</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Notice</span><span class="p">:</span>
         <span class="n">source</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="s2">"source"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
         <span class="n">public</span> <span class="o">=</span> <span class="n">public</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">private</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">Link</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="s2">"url"</span><span class="p">],</span> <span class="n">x</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"label"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">links</span> <span class="ow">or</span> <span class="p">()</span> <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="n">page</span><span class="p">:</span>
+            <span class="n">private</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Link</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">PAGE_LABEL</span><span class="p">))</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">links</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">page</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="p">):</span>  <span class="c1"># an openloops that only knows a source's url</span>
+            <span class="n">url</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">else</span><span class="p">:</span>  <span class="c1"># the only address a relay may carry, and only the page is safe there</span>
+            <span class="n">url</span> <span class="o">=</span> <span class="n">page</span>
         <span class="k">return</span> <span class="n">Notice</span><span class="o">.</span><span class="n">reminder</span><span class="p">(</span>
             <span class="nb">id</span><span class="o">=</span><span class="n">loop</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
             <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
@@ -434,7 +456,8 @@
             <span class="n">project</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="s2">"project"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
             <span class="n">tags</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="s2">"contexts"</span><span class="p">,</span> <span class="p">())</span> <span class="ow">or</span> <span class="p">()),</span>
             <span class="n">reveal</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="s2">"reveal"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)),</span>
-            <span class="n">url</span><span class="o">=</span><span class="n">source</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">,</span>
+            <span class="n">private_links</span><span class="o">=</span><span class="n">private</span><span class="p">,</span>
             <span class="n">redacted_title</span><span class="o">=</span><span class="n">public</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">redacted_text</span><span class="o">=</span><span class="n">public</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">redacted_url</span><span class="o">=</span><span class="n">public</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"url"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
@@ -448,9 +471,13 @@
         <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">public</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">links</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">page</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_withdraw_legacy</span><span class="p">(</span><span class="n">loop</span><span class="p">)</span>
-        <span class="n">notice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_notice</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">public</span><span class="o">=</span><span class="n">public</span><span class="p">)</span>
+        <span class="n">notice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_notice</span><span class="p">(</span>
+            <span class="n">loop</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">public</span><span class="o">=</span><span class="n">public</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="n">links</span><span class="p">,</span> <span class="n">page</span><span class="o">=</span><span class="n">page</span>
+        <span class="p">)</span>
         <span class="n">_failed</span><span class="p">(</span><span class="n">loop</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nf</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span>
@@ -460,10 +487,43 @@
         <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">public</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">links</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">page</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_withdraw_legacy</span><span class="p">(</span><span class="n">loop</span><span class="p">)</span>
-        <span class="n">notice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_notice</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">public</span><span class="o">=</span><span class="n">public</span><span class="p">)</span>
+        <span class="n">notice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_notice</span><span class="p">(</span>
+            <span class="n">loop</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">public</span><span class="o">=</span><span class="n">public</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="n">links</span><span class="p">,</span> <span class="n">page</span><span class="o">=</span><span class="n">page</span>
+        <span class="p">)</span>
         <span class="n">_failed</span><span class="p">(</span><span class="n">loop</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nf</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">))</span>
+
+<div class="viewcode-block" id="OpenloopsDelivery.amend">
+<a class="viewcode-back" href="../../_autosummary/notices.openloops.html#notices.openloops.OpenloopsDelivery.amend">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">amend</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">loop</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">public</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">links</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">page</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""New words on the copies already out: ``[{channel, amended, why}]``."""</span>
+        <span class="n">notice</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_notice</span><span class="p">(</span>
+            <span class="n">loop</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">public</span><span class="o">=</span><span class="n">public</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="n">links</span><span class="p">,</span> <span class="n">page</span><span class="o">=</span><span class="n">page</span>
+        <span class="p">)</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">nf</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">loop</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"channel"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">channel</span><span class="p">,</span>
+                <span class="s2">"amended"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">error</span> <span class="ow">is</span> <span class="kc">None</span>
+                <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">HELD</span>
+                <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">raw</span> <span class="o">!=</span> <span class="n">before</span><span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">channel</span><span class="p">]</span><span class="o">.</span><span class="n">raw</span><span class="p">,</span>
+                <span class="s2">"why"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">error</span> <span class="ow">or</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">notes</span><span class="p">),</span>
+            <span class="p">}</span>
+            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">nf</span><span class="o">.</span><span class="n">amend</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span>
+        <span class="p">]</span></div>
+
 
     <span class="k">def</span><span class="w"> </span><span class="nf">cancel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loop</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">reason</span> <span class="o">=</span> <span class="s2">"done"</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="s2">"state"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"completed"</span> <span class="k">else</span> <span class="s2">"cancel"</span>

@@ -40,6 +40,7 @@ functions ([`send()`](#notices.send), [`retract()`](#notices.retract), [`poll()`
 | [`Capabilities`](#notices.Capabilities)([features, horizon, min_lead, ...]) | What a channel really does: a subset of `FEATURES`, plus its limits.                 |
 | [`Channel`](#notices.Channel)([name])                                  | Base class for channels.                                                             |
 | [`Event`](#notices.Event)(id, source, type, subject, time[, data])   | Something a person did to a copy, shaped like a CloudEvent (`source` + `id` unique). |
+| [`Link`](#notices.Link)(url[, label])                               | An address the person can tap, and optionally what they will find there.             |
 | [`Notice`](#notices.Notice)(id, title[, description, at, due, ...])   | What to tell someone, and when.                                                      |
 | [`Notifier`](#notices.Notifier)([settings, ledger, inbox, ...])         | Sends notices to channels and keeps the ledger of copies.                            |
 | [`Receipt`](#notices.Receipt)(notice_id, channel, status[, ...])       | One projection of a notice onto one channel.                                         |
@@ -90,6 +91,14 @@ channel alone for a while instead of asking again on every call.
 
 A `view` action uses its own url; the others need a reply link. Actions beyond
 `limit` (the channel’s maximum) are dropped, and the drop is noted.
+
+#### amend(receipt, notice)
+
+Change the words of the copy `receipt` points at, and nothing else: no new
+alert, its times and its done mark left as they are (only with `amend`).
+
+* **Return type:**
+  [`Receipt`](notices.model.html.md#notices.model.Receipt)
 
 #### check()
 
@@ -143,7 +152,25 @@ The CloudEvents 1.0 JSON form.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### *class* notices.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None, redacted_text=None, redacted_url=None)
+### *class* notices.Link(url, label='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+An address the person can tap, and optionally what they will find there.
+
+```pycon
+>>> Link("https://example.com/a").line(), Link("https://example.com/a", "The plan").line()
+('https://example.com/a', 'The plan: https://example.com/a')
+```
+
+#### line()
+
+The link as one line of text; a phone turns the address into something to tap.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### *class* notices.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None, redacted_text=None, redacted_url=None, private_links=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -159,6 +186,11 @@ keeps the title and text off public relays (only a neutral title goes out: see [
 `redacted_text` its text, and `redacted_url` the link a tap on it opens (a page
 behind sign-in, so the copy stays actionable). All three are published as they are, so
 they must reveal nothing.
+
+`private_links` are addresses only the person may see. They go first in the text of a
+channel whose exposure is `private` ([`with_links_in_text()`](#notices.Notice.with_links_in_text)) and never to a public
+relay, \*\*whatever `reveal` says\*\*: revealing a title does not reveal an address. The
+one address a relay may carry is `url` (when revealed) or `redacted_url`.
 
 #### fingerprint()
 
@@ -234,6 +266,19 @@ A notice with the default Done / Snooze actions and `kind='reminder'`.
 * **Return type:**
   [`Notice`](notices.model.html.md#notices.model.Notice)
 
+#### with_links_in_text()
+
+The copy a private channel gets: `private_links` first in the text, one a line.
+
+```pycon
+>>> n = Notice("a", "Call Dr Smith", "Back again.", private_links=(Link("https://example.com/a"),))
+>>> n.with_links_in_text().description.splitlines()
+['https://example.com/a', 'Back again.']
+```
+
+* **Return type:**
+  [`Notice`](notices.model.html.md#notices.model.Notice)
+
 ### *class* notices.Notifier(settings=None, \*, ledger=None, inbox=None, channels=None, clock=<function now_utc>, keep=datetime.timedelta(days=30), give_up=datetime.timedelta(days=1), access_backoff=datetime.timedelta(seconds=21600), readback_every=datetime.timedelta(seconds=900))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -256,6 +301,20 @@ so an event left out is returned by the next poll.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### amend(notice)
+
+Change what the live copies of `notice` say, without telling the person again.
+
+Only the words change (title, text, links): the times, the urgency and what the
+rules route on stay as last sent, whatever `notice` says. A channel without the
+`amend` feature keeps its copy as it is, with a note: changing it there would
+interrupt again. Nothing new is ever sent, so a notice with no live copy gives `[]`.
+A copy that was already behind (a failed update) still counts as behind, so the
+next [`send()`](#notices.send) brings its times up to date.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)]
 
 #### blocked()
 

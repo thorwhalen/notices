@@ -22,6 +22,14 @@ Simulate the person acting on a copy; returned by the next `poll`.
 * **Return type:**
   [`Event`](notices.model.html.md#notices.model.Event)
 
+#### amend(receipt, notice)
+
+Change the words of the copy `receipt` points at, and nothing else: no new
+alert, its times and its done mark left as they are (only with `amend`).
+
+* **Return type:**
+  [`Receipt`](notices.model.html.md#notices.model.Receipt)
+
 #### poll(receipts)
 
 What the person did to these copies, as events (only with `readback`).

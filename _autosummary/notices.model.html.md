@@ -49,6 +49,7 @@ round-trip through JSON.
 |---------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
 | [`Capabilities`](#notices.model.Capabilities)([features, horizon, min_lead, ...]) | What a channel really does: a subset of [`FEATURES`](#notices.model.FEATURES), plus its limits. |
 | [`Event`](#notices.model.Event)(id, source, type, subject, time[, data])   | Something a person did to a copy, shaped like a CloudEvent (`source` + `id` unique).                                |
+| [`Link`](#notices.model.Link)(url[, label])                               | An address the person can tap, and optionally what they will find there.                                            |
 | [`Notice`](#notices.model.Notice)(id, title[, description, at, due, ...])   | What to tell someone, and when.                                                                                     |
 | [`Receipt`](#notices.model.Receipt)(notice_id, channel, status[, ...])       | One projection of a notice onto one channel.                                                                        |
 
@@ -130,7 +131,7 @@ schedule that far, or at all); `held`: a real send refused under a test run;
 * **Type:**
   Receipt statuses. `deferred`
 
-### notices.model.FEATURES *= frozenset({'actions', 'due', 'lists', 'readback', 'recurrence', 'reliable_retract', 'retract', 'schedule', 'update', 'urgency'})*
+### notices.model.FEATURES *= frozenset({'actions', 'amend', 'due', 'lists', 'readback', 'recurrence', 'reliable_retract', 'retract', 'schedule', 'update', 'urgency'})*
 
 The capability vocabulary. A plugin declares the subset it really implements.
 
@@ -148,7 +149,25 @@ schedule that far, or at all); `held`: a real send refused under a test run;
 * **Type:**
   Receipt statuses. `deferred`
 
-### *class* notices.model.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None, redacted_text=None, redacted_url=None)
+### *class* notices.model.Link(url, label='')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+An address the person can tap, and optionally what they will find there.
+
+```pycon
+>>> Link("https://example.com/a").line(), Link("https://example.com/a", "The plan").line()
+('https://example.com/a', 'The plan: https://example.com/a')
+```
+
+#### line()
+
+The link as one line of text; a phone turns the address into something to tap.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### *class* notices.model.Notice(id, title, description='', at=None, due=None, urgency='normal', kind=None, project=None, tags=(), url=None, actions=(), duration_min=None, reveal=False, native=dict(), meta=dict(), redacted_title=None, redacted_text=None, redacted_url=None, private_links=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -164,6 +183,11 @@ keeps the title and text off public relays (only a neutral title goes out: see [
 `redacted_text` its text, and `redacted_url` the link a tap on it opens (a page
 behind sign-in, so the copy stays actionable). All three are published as they are, so
 they must reveal nothing.
+
+`private_links` are addresses only the person may see. They go first in the text of a
+channel whose exposure is `private` ([`with_links_in_text()`](#notices.model.Notice.with_links_in_text)) and never to a public
+relay, \*\*whatever `reveal` says\*\*: revealing a title does not reveal an address. The
+one address a relay may carry is `url` (when revealed) or `redacted_url`.
 
 #### fingerprint()
 
@@ -235,6 +259,19 @@ is wrong.
 #### *classmethod* reminder(id, title, \*\*kwargs)
 
 A notice with the default Done / Snooze actions and `kind='reminder'`.
+
+* **Return type:**
+  [`Notice`](#notices.model.Notice)
+
+#### with_links_in_text()
+
+The copy a private channel gets: `private_links` first in the text, one a line.
+
+```pycon
+>>> n = Notice("a", "Call Dr Smith", "Back again.", private_links=(Link("https://example.com/a"),))
+>>> n.with_links_in_text().description.splitlines()
+['https://example.com/a', 'Back again.']
+```
 
 * **Return type:**
   [`Notice`](#notices.model.Notice)

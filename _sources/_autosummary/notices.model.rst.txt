@@ -39,6 +39,7 @@ notices.model
       Action
       Capabilities
       Event
+      Link
       Notice
       Receipt
    

@@ -361,6 +361,13 @@
 <span class="n">_CURRENT_FINGERPRINT</span> <span class="o">=</span> <span class="s2">"current_fingerprint"</span>
 
 
+<span class="c1">#: The fingerprint of a copy whose words alone are behind (an amend left or failed it),</span>
+<span class="c1">#: in ``Receipt.raw``: its times are still right, though the stored notice has moved on.</span>
+<span class="n">_WORDS_BEHIND</span> <span class="o">=</span> <span class="s2">"words_behind"</span>
+<span class="c1">#: The fingerprint of what :meth:`Notifier.amend` last made a copy say, in ``Receipt.raw``.</span>
+<span class="n">_AMENDED</span> <span class="o">=</span> <span class="s2">"amended"</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_marked</span><span class="p">(</span><span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">fingerprint</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""``receipt`` carrying ``fingerprint``, marked as computed the current way."""</span>
     <span class="n">raw</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">receipt</span><span class="o">.</span><span class="n">raw</span><span class="p">,</span> <span class="n">_CURRENT_FINGERPRINT</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
@@ -593,6 +600,20 @@
             <span class="n">notice</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span>
                 <span class="n">notice</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="sa">f</span><span class="s2">"r</span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span>
             <span class="p">)</span>  <span class="c1"># the same alias whether redacted or not</span>
+        <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">private_links</span> <span class="ow">and</span> <span class="n">caps</span><span class="o">.</span><span class="n">exposure</span> <span class="o">==</span> <span class="s2">"private"</span><span class="p">:</span>
+            <span class="n">notice</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">with_links_in_text</span><span class="p">()</span>
+        <span class="k">elif</span> <span class="p">(</span>
+            <span class="n">notice</span><span class="o">.</span><span class="n">private_links</span>
+        <span class="p">):</span>  <span class="c1"># whatever ``reveal`` says: a title is not an address</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">private_links</span><span class="p">)</span><span class="si">}</span><span class="s2"> private link(s) withheld: "</span>
+                <span class="o">+</span> <span class="p">(</span>
+                    <span class="s2">"public relay"</span>
+                    <span class="k">if</span> <span class="n">caps</span><span class="o">.</span><span class="n">exposure</span> <span class="o">==</span> <span class="s2">"public"</span>
+                    <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2"> is not a private account"</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">notice</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">private_links</span><span class="o">=</span><span class="p">())</span>
         <span class="k">if</span> <span class="n">caps</span><span class="o">.</span><span class="n">exposure</span> <span class="o">==</span> <span class="s2">"public"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">notice</span><span class="o">.</span><span class="n">reveal</span><span class="p">:</span>
             <span class="n">notice</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">redacted</span><span class="p">()</span>
             <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
@@ -810,6 +831,103 @@
             <span class="k">return</span> <span class="n">out</span></div>
 
 
+<div class="viewcode-block" id="Notifier.amend">
+<a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.amend">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">amend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Change what the live copies of ``notice`` say, without telling the person again.</span>
+
+<span class="sd">        Only the words change (title, text, links): the times, the urgency and what the</span>
+<span class="sd">        rules route on stay as last sent, whatever ``notice`` says. A channel without the</span>
+<span class="sd">        ``amend`` feature keeps its copy as it is, with a note: changing it there would</span>
+<span class="sd">        interrupt again. Nothing new is ever sent, so a notice with no live copy gives ``[]``.</span>
+<span class="sd">        A copy that was already behind (a failed update) still counts as behind, so the</span>
+<span class="sd">        next :meth:`send` brings its times up to date.</span>
+<span class="sd">        """</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">lock</span><span class="p">():</span>
+            <span class="n">before</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">before</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="p">[]</span>
+            <span class="n">notice</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span>
+                <span class="n">notice</span><span class="p">,</span>
+                <span class="n">at</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">at</span><span class="p">,</span>
+                <span class="n">due</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">due</span><span class="p">,</span>
+                <span class="n">urgency</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">urgency</span><span class="p">,</span>
+                <span class="n">kind</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span>
+                <span class="n">project</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">project</span><span class="p">,</span>
+                <span class="n">tags</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">tags</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">token</span><span class="p">,</span> <span class="n">out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">token</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">),</span> <span class="p">[]</span>
+            <span class="n">receipts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+            <span class="n">receipts</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_upgraded</span><span class="p">(</span><span class="n">receipts</span><span class="p">,</span> <span class="n">before</span><span class="p">))</span>
+            <span class="n">changed</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Receipt</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">prev</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">prev</span><span class="o">.</span><span class="n">live</span> <span class="ow">or</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_amend_copy</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">before</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
+                <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">got</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">got</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">HELD</span> <span class="ow">and</span> <span class="n">got</span><span class="o">.</span><span class="n">error</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">got</span><span class="o">.</span><span class="n">raw</span> <span class="o">!=</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="p">:</span>
+                    <span class="n">changed</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">got</span>
+            <span class="k">if</span> <span class="n">changed</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">prev</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">changed</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_times_right</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">before</span><span class="p">):</span>
+                        <span class="n">raw</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="p">,</span> <span class="n">_WORDS_BEHIND</span><span class="p">:</span> <span class="n">prev</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">}</span>
+                        <span class="n">changed</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">changed</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">out</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_times_right</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">before</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether this live copy is what ``before`` says, or differs in its words alone."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">receipt</span><span class="o">.</span><span class="n">live</span> <span class="ow">or</span> <span class="n">receipt</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="n">receipt</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_WORDS_BEHIND</span><span class="p">)</span> <span class="o">==</span> <span class="n">receipt</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">copy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">before</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">except</span> <span class="n">UnknownChannel</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">receipt</span><span class="o">.</span><span class="n">fingerprint</span> <span class="o">==</span> <span class="n">copy</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_amend_copy</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">prev</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">before</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""One copy's new words; ``error`` set when the channel failed (the copy stands)."""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">channel</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">UnknownChannel</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"channel no longer configured"</span><span class="p">,))</span>
+        <span class="n">copy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="n">token</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="c1"># fingerprints are taken without the alias a public relay's copy carries</span>
+        <span class="n">says</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">says</span> <span class="ow">in</span> <span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">,</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_AMENDED</span><span class="p">)):</span>
+            <span class="k">return</span> <span class="n">prev</span>
+        <span class="n">raw</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="p">,</span> <span class="n">_AMENDED</span><span class="p">:</span> <span class="n">says</span><span class="p">}</span>
+        <span class="n">done</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span>
+            <span class="n">prev</span><span class="p">,</span>
+            <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">,</span>
+            <span class="n">fingerprint</span><span class="o">=</span><span class="n">says</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_times_right</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">before</span><span class="p">)</span>
+            <span class="k">else</span> <span class="n">prev</span><span class="o">.</span><span class="n">fingerprint</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">DEFERRED</span><span class="p">:</span>  <span class="c1"># still held here: it goes out with the new words</span>
+            <span class="k">return</span> <span class="n">done</span>
+        <span class="k">if</span> <span class="s2">"amend"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+                <span class="n">prev</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="sa">f</span><span class="s2">"left as it was: </span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2"> would alert again"</span><span class="p">,)</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_real_send_allowed</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">HELD</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"not amended: test run"</span><span class="p">,))</span>
+        <span class="n">held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_off</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">held</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="sa">f</span><span class="s2">"amend </span><span class="si">{</span><span class="n">held</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">channel</span><span class="o">.</span><span class="n">amend</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">copy</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># a channel failure is a receipt, never a crash</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_access_failed</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="sa">f</span><span class="s2">"amend failed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_access_ok</span><span class="p">(</span><span class="n">channel</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">done</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_execute</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span>
@@ -842,8 +960,11 @@
         <span class="k">def</span><span class="w"> </span><span class="nf">kept</span><span class="p">(</span>
             <span class="n">error</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>  <span class="c1"># a failure never loses the copy that is out there</span>
+            <span class="c1"># its times may be behind too now, not its words alone</span>
+            <span class="n">raw</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="n">_WORDS_BEHIND</span><span class="p">}</span>
             <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
                 <span class="n">prev</span><span class="p">,</span>
+                <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">,</span>
                 <span class="n">error</span><span class="o">=</span><span class="n">error</span><span class="p">,</span>
                 <span class="n">attempts</span><span class="o">=</span><span class="n">prev</span><span class="o">.</span><span class="n">attempts</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
                 <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">error</span><span class="p">,),</span>

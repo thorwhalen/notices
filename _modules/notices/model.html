@@ -332,6 +332,7 @@
         <span class="s2">"lists"</span><span class="p">,</span>  <span class="c1"># grouping into named lists / calendars</span>
         <span class="s2">"readback"</span><span class="p">,</span>  <span class="c1"># the channel can be polled for what the person did to a copy</span>
         <span class="s2">"recurrence"</span><span class="p">,</span>  <span class="c1"># the channel repeats natively (not used by the facade in v1)</span>
+        <span class="s2">"amend"</span><span class="p">,</span>  <span class="c1"># a copy's words can change without alerting again or moving its times</span>
     <span class="p">}</span>
 <span class="p">)</span>
 
@@ -411,6 +412,33 @@
 <span class="p">)</span>
 
 
+<div class="viewcode-block" id="Link">
+<a class="viewcode-back" href="../../_autosummary/notices.model.html#notices.Link">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Link</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""An address the person can tap, and optionally what they will find there.</span>
+
+<span class="sd">    &gt;&gt;&gt; Link("https://example.com/a").line(), Link("https://example.com/a", "The plan").line()</span>
+<span class="sd">    ('https://example.com/a', 'The plan: https://example.com/a')</span>
+<span class="sd">    """</span>
+
+    <span class="n">url</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_https</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">url</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a link is an https:// address, not </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">url</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">,</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">()))</span>
+
+<div class="viewcode-block" id="Link.line">
+<a class="viewcode-back" href="../../_autosummary/notices.model.html#notices.Link.line">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">line</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The link as one line of text; a phone turns the address into something to tap."""</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">url</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">url</span></div>
+</div>
+
+
+
 <span class="c1">#: The titles a public relay shows for a redacted notice with, and without, reply actions</span>
 <span class="c1">#: (unless the notice sets its own ``redacted_title``).</span>
 <span class="n">REDACTED_TITLE_REPLIES</span> <span class="o">=</span> <span class="s2">"A reminder is due"</span>
@@ -452,6 +480,11 @@
 <span class="sd">    ``redacted_text`` its text, and ``redacted_url`` the link a tap on it opens (a page</span>
 <span class="sd">    behind sign-in, so the copy stays actionable). All three are published as they are, so</span>
 <span class="sd">    they must reveal nothing.</span>
+
+<span class="sd">    ``private_links`` are addresses only the person may see. They go first in the text of a</span>
+<span class="sd">    channel whose exposure is ``private`` (:meth:`with_links_in_text`) and never to a public</span>
+<span class="sd">    relay, **whatever ``reveal`` says**: revealing a title does not reveal an address. The</span>
+<span class="sd">    one address a relay may carry is ``url`` (when revealed) or ``redacted_url``.</span>
 <span class="sd">    """</span>
 
     <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
@@ -472,6 +505,7 @@
     <span class="n">redacted_title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">redacted_text</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">redacted_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">private_links</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Link</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">id</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
@@ -490,6 +524,14 @@
             <span class="s2">"actions"</span><span class="p">,</span>
             <span class="nb">tuple</span><span class="p">(</span><span class="n">a</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">Action</span><span class="p">)</span> <span class="k">else</span> <span class="n">Action</span><span class="p">(</span><span class="o">**</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">actions</span><span class="p">),</span>
         <span class="p">)</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="s2">"private_links"</span><span class="p">,</span>
+            <span class="nb">tuple</span><span class="p">(</span>
+                <span class="n">x</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">Link</span><span class="p">)</span> <span class="k">else</span> <span class="n">Link</span><span class="p">(</span><span class="o">**</span><span class="n">x</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">private_links</span> <span class="ow">or</span> <span class="p">())</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
 
 <div class="viewcode-block" id="Notice.reminder">
 <a class="viewcode-back" href="../../_autosummary/notices.model.html#notices.Notice.reminder">[docs]</a>
@@ -499,6 +541,21 @@
         <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"actions"</span><span class="p">,</span> <span class="n">DFLT_REMINDER_ACTIONS</span><span class="p">)</span>
         <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"reminder"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="nb">id</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Notice.with_links_in_text">
+<a class="viewcode-back" href="../../_autosummary/notices.model.html#notices.Notice.with_links_in_text">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">with_links_in_text</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Notice"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The copy a private channel gets: ``private_links`` first in the text, one a line.</span>
+
+<span class="sd">        &gt;&gt;&gt; n = Notice("a", "Call Dr Smith", "Back again.", private_links=(Link("https://example.com/a"),))</span>
+<span class="sd">        &gt;&gt;&gt; n.with_links_in_text().description.splitlines()</span>
+<span class="sd">        ['https://example.com/a', 'Back again.']</span>
+<span class="sd">        """</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">link</span><span class="o">.</span><span class="n">line</span><span class="p">()</span> <span class="k">for</span> <span class="n">link</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">private_links</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">description</span><span class="p">:</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">description</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span> <span class="n">private_links</span><span class="o">=</span><span class="p">())</span></div>
 
 
 <div class="viewcode-block" id="Notice.redacted">
@@ -545,6 +602,7 @@
             <span class="n">project</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
             <span class="n">actions</span><span class="o">=</span><span class="n">replies</span><span class="p">,</span>
             <span class="n">meta</span><span class="o">=</span><span class="p">{},</span>
+            <span class="n">private_links</span><span class="o">=</span><span class="p">(),</span>
         <span class="p">)</span></div>
 
 
@@ -553,6 +611,7 @@
         <span class="n">d</span><span class="p">[</span><span class="s2">"at"</span><span class="p">],</span> <span class="n">d</span><span class="p">[</span><span class="s2">"due"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_iso</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">at</span><span class="p">),</span> <span class="n">_iso</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">due</span><span class="p">)</span>
         <span class="n">d</span><span class="p">[</span><span class="s2">"tags"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tags</span><span class="p">)</span>
         <span class="n">d</span><span class="p">[</span><span class="s2">"actions"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">asdict</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">actions</span><span class="p">]</span>
+        <span class="n">d</span><span class="p">[</span><span class="s2">"private_links"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">asdict</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">private_links</span><span class="p">]</span>
         <span class="n">d</span><span class="p">[</span><span class="s2">"native"</span><span class="p">],</span> <span class="n">d</span><span class="p">[</span><span class="s2">"meta"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">native</span><span class="p">),</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">meta</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">d</span>
 
