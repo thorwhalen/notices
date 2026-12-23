@@ -94,6 +94,13 @@ _READ_AT = "readback_at"
 _CURRENT_FINGERPRINT = "current_fingerprint"
 
 
+#: The fingerprint of a copy whose words alone are behind (an amend left or failed it),
+#: in ``Receipt.raw``: its times are still right, though the stored notice has moved on.
+_WORDS_BEHIND = "words_behind"
+#: The fingerprint of what :meth:`Notifier.amend` last made a copy say, in ``Receipt.raw``.
+_AMENDED = "amended"
+
+
 def _marked(receipt: Receipt, fingerprint: str) -> Receipt:
     """``receipt`` carrying ``fingerprint``, marked as computed the current way."""
     raw = {**receipt.raw, _CURRENT_FINGERPRINT: True}
@@ -312,6 +319,20 @@ class Notifier:
             notice = replace(
                 notice, id=f"r{token}"
             )  # the same alias whether redacted or not
+        if notice.private_links and caps.exposure == "private":
+            notice = notice.with_links_in_text()
+        elif (
+            notice.private_links
+        ):  # whatever ``reveal`` says: a title is not an address
+            notes.append(
+                f"{len(notice.private_links)} private link(s) withheld: "
+                + (
+                    "public relay"
+                    if caps.exposure == "public"
+                    else f"{channel.plugin} is not a private account"
+                )
+            )
+            notice = replace(notice, private_links=())
         if caps.exposure == "public" and not notice.reveal:
             notice = notice.redacted()
             notes.append(
@@ -523,6 +544,100 @@ class Notifier:
                 self.ledger.record(notice, {}, token=token)
             return out
 
+    def amend(self, notice: Notice) -> list[Receipt]:
+        """Change what the live copies of ``notice`` say, without telling the person again.
+
+        Only the words change (title, text, links): the times, the urgency and what the
+        rules route on stay as last sent, whatever ``notice`` says. A channel without the
+        ``amend`` feature keeps its copy as it is, with a note: changing it there would
+        interrupt again. Nothing new is ever sent, so a notice with no live copy gives ``[]``.
+        A copy that was already behind (a failed update) still counts as behind, so the
+        next :meth:`send` brings its times up to date.
+        """
+        with self.ledger.lock():
+            before = self.ledger.notice(notice.id)
+            if before is None:
+                return []
+            notice = replace(
+                notice,
+                at=before.at,
+                due=before.due,
+                urgency=before.urgency,
+                kind=before.kind,
+                project=before.project,
+                tags=before.tags,
+            )
+            token, out = self.ledger.token(notice.id), []
+            receipts = self.ledger.receipts(notice.id)
+            receipts.update(self._upgraded(receipts, before))
+            changed: dict[str, Receipt] = {}
+            for name, prev in receipts.items():
+                if not prev.live or prev.status == WITHDRAWING:
+                    continue
+                got = self._amend_copy(name, prev, before, notice, token)
+                out.append(got)
+                if got.status != HELD and got.error is None and got.raw != prev.raw:
+                    changed[name] = got
+            if changed:
+                for name, prev in receipts.items():
+                    if name not in changed and self._times_right(name, prev, before):
+                        raw = {**prev.raw, _WORDS_BEHIND: prev.fingerprint}
+                        changed[name] = replace(prev, raw=raw)
+                self.ledger.record(notice, changed, token=token)
+            return out
+
+    def _times_right(self, name: str, receipt: Receipt, before: Notice) -> bool:
+        """Whether this live copy is what ``before`` says, or differs in its words alone."""
+        if not receipt.live or receipt.status == WITHDRAWING:
+            return False
+        if receipt.raw.get(_WORDS_BEHIND) == receipt.fingerprint:
+            return True
+        try:
+            copy = self._prepare(self.channel(name), before)[0]
+        except UnknownChannel:
+            return False
+        return receipt.fingerprint == copy.fingerprint()
+
+    def _amend_copy(
+        self, name: str, prev: Receipt, before: Notice, notice: Notice, token: str
+    ) -> Receipt:
+        """One copy's new words; ``error`` set when the channel failed (the copy stands)."""
+        try:
+            channel = self.channel(name)
+        except UnknownChannel:
+            return replace(prev, notes=("channel no longer configured",))
+        copy = self._prepare(channel, notice, token)[0]
+        # fingerprints are taken without the alias a public relay's copy carries
+        says = self._prepare(channel, notice)[0].fingerprint()
+        if says in (prev.fingerprint, prev.raw.get(_AMENDED)):
+            return prev
+        raw = {**prev.raw, _AMENDED: says}
+        done = replace(
+            prev,
+            raw=raw,
+            fingerprint=says
+            if self._times_right(name, prev, before)
+            else prev.fingerprint,
+        )
+        if prev.status == DEFERRED:  # still held here: it goes out with the new words
+            return done
+        if "amend" not in channel.capabilities:
+            return replace(
+                prev, notes=(f"left as it was: {channel.plugin} would alert again",)
+            )
+        if channel.real and not is_real_send_allowed():
+            return replace(prev, status=HELD, notes=("not amended: test run",))
+        held = self._held_off(name)
+        if held:
+            return replace(prev, error=f"amend {held}")
+        try:
+            channel.amend(prev, copy)
+        except Exception as e:  # a channel failure is a receipt, never a crash
+            self._access_failed(channel, e)
+            return replace(prev, error=f"amend failed: {type(e).__name__}: {e}")
+        self._access_ok(channel)
+        return replace(done, error=None)
+
     def _execute(
         self,
         channel: Channel,
@@ -555,8 +670,11 @@ class Notifier:
         def kept(
             error: str,
         ) -> Receipt:  # a failure never loses the copy that is out there
+            # its times may be behind too now, not its words alone
+            raw = {k: v for k, v in prev.raw.items() if k != _WORDS_BEHIND}
             return replace(
                 prev,
+                raw=raw,
                 error=error,
                 attempts=prev.attempts + 1,
                 notes=tuple(notes) + (error,),

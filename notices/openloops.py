@@ -13,6 +13,12 @@ or with ``OPENLOOPS_REMIND_DELIVER=notices.openloops:delivery``. openloops then 
   real title: notices withholds it on public relays unless ``loop.reveal``. ``public`` is
   what openloops says a public relay may show instead (``title``, ``text``, ``url``: a hint
   and a link to the loop behind sign-in), as the notice's ``redacted_*`` fields.
+- Both also take ``links=`` (what the loop is about: private addresses) and ``page=`` (the
+  loop's own page behind sign-in, where it can be marked done or snoozed). A private
+  channel's copy starts with all of them; a public relay gets the page and never the
+  links, **even for a revealed loop** (``Notice.private_links``).
+- ``amend(loop, title=, text=, links=, page=, public=)``: new words for the copies already
+  out, without a new alert or a moved time (:meth:`Notifier.amend`).
 - ``cancel(loop)``: :meth:`Notifier.retract`, ``reason="done"`` for a completed loop.
 - ``replies()`` / ``ack(keys)``: :meth:`Notifier.poll` with ``commit=False``, as plain
   ``{key, type, loop, value}`` mappings; openloops' remind tick applies them, then acks.
@@ -52,9 +58,12 @@ from typing import Any
 
 from notices.base import Notifier, UnknownChannel
 from notices.channels.base import is_real_send_allowed
-from notices.model import FAILED, SENT, Event, Notice, Receipt
+from notices.model import FAILED, HELD, SENT, Event, Link, Notice, Receipt
 
 __all__ = ["OpenloopsDelivery", "delivery"]
+
+#: What the person can do on the loop's own page, said before its address.
+PAGE_LABEL = "Done or snooze"
 
 
 def _failed(loop_id: str, receipts: Iterable[Any]) -> None:
@@ -149,9 +158,22 @@ class OpenloopsDelivery:
         title: str,
         text: str,
         public: Mapping[str, Any] | None = None,
+        links: Iterable[Mapping[str, Any]] | None = None,
+        page: str | None = None,
     ) -> Notice:
         source = getattr(loop, "source", None) or {}
         public = public or {}
+        private = [
+            Link(x["url"], x.get("label") or "") for x in links or () if x.get("url")
+        ]
+        if page:
+            private.append(Link(page, PAGE_LABEL))
+        if (
+            links is None and page is None
+        ):  # an openloops that only knows a source's url
+            url = source.get("url") if isinstance(source, Mapping) else None
+        else:  # the only address a relay may carry, and only the page is safe there
+            url = page
         return Notice.reminder(
             id=loop.id,
             title=title,
@@ -162,7 +184,8 @@ class OpenloopsDelivery:
             project=getattr(loop, "project", None),
             tags=tuple(getattr(loop, "contexts", ()) or ()),
             reveal=bool(getattr(loop, "reveal", False)),
-            url=source.get("url") if isinstance(source, Mapping) else None,
+            url=url,
+            private_links=private,
             redacted_title=public.get("title") or None,
             redacted_text=public.get("text") or None,
             redacted_url=public.get("url") or None,
@@ -176,9 +199,13 @@ class OpenloopsDelivery:
         title: str,
         text: str,
         public: Mapping[str, Any] | None = None,
+        links: Iterable[Mapping[str, Any]] | None = None,
+        page: str | None = None,
     ) -> None:
         self._withdraw_legacy(loop)
-        notice = self._notice(loop, at=at, title=title, text=text, public=public)
+        notice = self._notice(
+            loop, at=at, title=title, text=text, public=public, links=links, page=page
+        )
         _failed(loop.id, self.nf.send(notice))
 
     def now(
@@ -188,10 +215,40 @@ class OpenloopsDelivery:
         title: str,
         text: str,
         public: Mapping[str, Any] | None = None,
+        links: Iterable[Mapping[str, Any]] | None = None,
+        page: str | None = None,
     ) -> None:
         self._withdraw_legacy(loop)
-        notice = self._notice(loop, at=None, title=title, text=text, public=public)
+        notice = self._notice(
+            loop, at=None, title=title, text=text, public=public, links=links, page=page
+        )
         _failed(loop.id, self.nf.send(notice))
+
+    def amend(
+        self,
+        loop: Any,
+        *,
+        title: str,
+        text: str,
+        public: Mapping[str, Any] | None = None,
+        links: Iterable[Mapping[str, Any]] | None = None,
+        page: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """New words on the copies already out: ``[{channel, amended, why}]``."""
+        notice = self._notice(
+            loop, at=None, title=title, text=text, public=public, links=links, page=page
+        )
+        before = self.nf.ledger.receipts(loop.id)
+        return [
+            {
+                "channel": r.channel,
+                "amended": r.error is None
+                and r.status != HELD
+                and r.raw != before[r.channel].raw,
+                "why": r.error or "; ".join(r.notes),
+            }
+            for r in self.nf.amend(notice)
+        ]
 
     def cancel(self, loop: Any) -> None:
         reason = "done" if getattr(loop, "state", "") == "completed" else "cancel"

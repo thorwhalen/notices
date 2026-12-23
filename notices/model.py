@@ -65,6 +65,7 @@ FEATURES = frozenset(
         "lists",  # grouping into named lists / calendars
         "readback",  # the channel can be polled for what the person did to a copy
         "recurrence",  # the channel repeats natively (not used by the facade in v1)
+        "amend",  # a copy's words can change without alerting again or moving its times
     }
 )
 
@@ -138,6 +139,27 @@ DFLT_REMINDER_ACTIONS = (
 )
 
 
+@dataclass(frozen=True)
+class Link:
+    """An address the person can tap, and optionally what they will find there.
+
+    >>> Link("https://example.com/a").line(), Link("https://example.com/a", "The plan").line()
+    ('https://example.com/a', 'The plan: https://example.com/a')
+    """
+
+    url: str
+    label: str = ""
+
+    def __post_init__(self):
+        if not _is_https(self.url):
+            raise ValueError(f"a link is an https:// address, not {self.url!r}")
+        object.__setattr__(self, "label", " ".join(str(self.label or "").split()))
+
+    def line(self) -> str:
+        """The link as one line of text; a phone turns the address into something to tap."""
+        return f"{self.label}: {self.url}" if self.label else self.url
+
+
 #: The titles a public relay shows for a redacted notice with, and without, reply actions
 #: (unless the notice sets its own ``redacted_title``).
 REDACTED_TITLE_REPLIES = "A reminder is due"
@@ -177,6 +199,11 @@ class Notice:
     ``redacted_text`` its text, and ``redacted_url`` the link a tap on it opens (a page
     behind sign-in, so the copy stays actionable). All three are published as they are, so
     they must reveal nothing.
+
+    ``private_links`` are addresses only the person may see. They go first in the text of a
+    channel whose exposure is ``private`` (:meth:`with_links_in_text`) and never to a public
+    relay, **whatever ``reveal`` says**: revealing a title does not reveal an address. The
+    one address a relay may carry is ``url`` (when revealed) or ``redacted_url``.
     """
 
     id: str
@@ -197,6 +224,7 @@ class Notice:
     redacted_title: str | None = None
     redacted_text: str | None = None
     redacted_url: str | None = None
+    private_links: tuple[Link, ...] = ()
 
     def __post_init__(self):
         if not self.id or not str(self.id).strip():
@@ -215,6 +243,14 @@ class Notice:
             "actions",
             tuple(a if isinstance(a, Action) else Action(**a) for a in self.actions),
         )
+        object.__setattr__(
+            self,
+            "private_links",
+            tuple(
+                x if isinstance(x, Link) else Link(**x)
+                for x in (self.private_links or ())
+            ),
+        )
 
     @classmethod
     def reminder(cls, id: str, title: str, **kwargs) -> "Notice":
@@ -222,6 +258,18 @@ class Notice:
         kwargs.setdefault("actions", DFLT_REMINDER_ACTIONS)
         kwargs.setdefault("kind", "reminder")
         return cls(id=id, title=title, **kwargs)
+
+    def with_links_in_text(self) -> "Notice":
+        """The copy a private channel gets: ``private_links`` first in the text, one a line.
+
+        >>> n = Notice("a", "Call Dr Smith", "Back again.", private_links=(Link("https://example.com/a"),))
+        >>> n.with_links_in_text().description.splitlines()
+        ['https://example.com/a', 'Back again.']
+        """
+        lines = [link.line() for link in self.private_links]
+        if self.description:
+            lines.append(self.description)
+        return replace(self, description="\n".join(lines), private_links=())
 
     def redacted(self) -> "Notice":
         """The copy a public relay may carry: nothing that says what it is about.
@@ -265,6 +313,7 @@ class Notice:
             project=None,
             actions=replies,
             meta={},
+            private_links=(),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -272,6 +321,7 @@ class Notice:
         d["at"], d["due"] = _iso(self.at), _iso(self.due)
         d["tags"] = list(self.tags)
         d["actions"] = [asdict(a) for a in self.actions]
+        d["private_links"] = [asdict(x) for x in self.private_links]
         d["native"], d["meta"] = dict(self.native), dict(self.meta)
         return d
 

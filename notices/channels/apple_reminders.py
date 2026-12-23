@@ -2,7 +2,9 @@
 
 A notice becomes a reminder in one list (setting ``list``, default ``"notices"``, created
 if missing). The device fires the alarm, so there is no scheduling horizon. The reminder's
-body ends with ``notices:<notice id>`` (and the url), the native checkbox is Done, and
+body holds the text, the url and, last, ``notices:<notice id>``; an address in the body is
+what the app shows as something to tap (its own URL field cannot be written by a script).
+:meth:`AppleRemindersChannel.amend` changes the words alone, so nothing rings again. The native checkbox is Done, and
 :meth:`AppleRemindersChannel.poll` reads completion back in ONE osascript call (Reminders
 scripting is slow, so reads are batched over the whole list).
 
@@ -54,6 +56,7 @@ class AppleRemindersChannel(Channel):
                 "urgency",
                 "lists",
                 "readback",
+                "amend",
             }
         ),
         exposure="private",
@@ -86,6 +89,10 @@ class AppleRemindersChannel(Channel):
     ) -> Receipt:
         self._osa(update_script(receipt.handle, notice, at=at))
         return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
+
+    def amend(self, receipt: Receipt, notice: Notice) -> Receipt:
+        self._osa(amend_script(receipt.handle, notice))
+        return receipt
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
         self._osa(retract_script(receipt.handle, complete=reason in COMPLETING_REASONS))
@@ -124,9 +131,10 @@ class AppleRemindersChannel(Channel):
 
 # --- script builders (pure: tested without osascript) --------------------------------
 def body_text(notice: Notice) -> str:
-    """Description, then the url, then the final ``notices:<id>`` line."""
+    """Description, then the url (unless the description has it), then the final
+    ``notices:<id>`` line."""
     lines = [notice.description] if notice.description else []
-    if notice.url:
+    if notice.url and notice.url not in notice.description.split():
         lines.append(notice.url)
     lines.append(f"{ID_PREFIX}{notice.id}")
     return "\n".join(lines)
@@ -184,6 +192,20 @@ def update_script(handle: str | None, notice: Notice, *, at=None) -> str:
             f"  set priority of r to {URGENCY_MAP[notice.urgency]}",
             "  set completed of r to false",  # a changed notice is open again
             *[f"  {s}" for s in sets],
+            "  return id of r",
+            "end tell",
+        ]
+    )
+
+
+def amend_script(handle: str | None, notice: Notice) -> str:
+    """Set the title and the body, and nothing else: no date, no priority, no done mark."""
+    return "\n".join(
+        [
+            'tell application "Reminders"',
+            f"  set r to reminder id {quote(handle)}",
+            f"  set name of r to {quote(notice.title)}",
+            f"  set body of r to {quote(body_text(notice))}",
             "  return id of r",
             "end tell",
         ]
