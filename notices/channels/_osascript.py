@@ -25,6 +25,7 @@ set time of d to 34215
 
 from __future__ import annotations
 
+import threading
 import sys
 from datetime import datetime
 from typing import Callable
@@ -118,6 +119,66 @@ def access_problem(error: Exception) -> str | None:
     if "timed out" in text:
         return "no answer: a permission prompt is probably waiting on screen"
     return None
+
+
+#: What macOS answers when this process may already control the app ("noErr"), or may not.
+_GRANTED = {0: True, -1743: False}
+#: How long :func:`may_automate` waits for that answer on a busy machine.
+ASK_TIMEOUT_S = 2
+
+
+def may_automate(bundle_id: str, *, timeout: float = ASK_TIMEOUT_S) -> bool | None:
+    """Whether this program may already control the app ``bundle_id``: ``True``, ``False``
+    (refused), or ``None`` when macOS cannot say: never asked, no answer in time, not a
+    Mac, or the app is not running (macOS answers only for one that is).
+    It never shows a prompt, so it can be asked at any time.
+
+    >>> may_automate("com.example.no-such-app") is None
+    True
+    """
+    if not on_macos():
+        return None
+    said: list[int] = []
+    ask = threading.Thread(
+        target=lambda: said.append(_ask_permission(bundle_id)), daemon=True
+    )
+    ask.start()
+    ask.join(timeout)
+    return _GRANTED.get(said[0]) if said else None
+
+
+def _ask_permission(bundle_id: str) -> int:
+    """macOS's own status for "may this program control that app", with asking turned off."""
+    import ctypes as c
+
+    class Desc(c.Structure):
+        _pack_ = 2
+        _fields_ = [("type", c.c_uint32), ("handle", c.c_void_p)]
+
+    def code(four: str) -> int:
+        return int.from_bytes(four.encode(), "big")
+
+    unknown = -1
+    try:
+        lib = c.CDLL("/System/Library/Frameworks/CoreServices.framework/CoreServices")
+        make, ask, drop = (
+            lib.AECreateDesc,
+            lib.AEDeterminePermissionToAutomateTarget,
+            lib.AEDisposeDesc,
+        )
+    except (OSError, AttributeError):
+        return unknown
+    make.argtypes = [c.c_uint32, c.c_char_p, c.c_long, c.POINTER(Desc)]
+    ask.argtypes = [c.POINTER(Desc), c.c_uint32, c.c_uint32, c.c_ubyte]
+    drop.argtypes = [c.POINTER(Desc)]
+    make.restype, ask.restype, drop.restype = c.c_int16, c.c_int32, c.c_int16
+    target, name = Desc(), bundle_id.encode()
+    if make(code("bund"), name, len(name), c.byref(target)):
+        return unknown
+    try:
+        return ask(c.byref(target), code("****"), code("****"), 0)
+    finally:
+        drop(c.byref(target))
 
 
 #: How long ``check()`` waits for an Apple app (a pending permission prompt never answers).
