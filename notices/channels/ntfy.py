@@ -13,7 +13,7 @@ Settings (all keyword arguments, all optional):
 - ``server``: default ``$NTFY_URL``, else ``https://ntfy.sh``. It may be under a sub-path
   (``https://host.example/ntfy``).
 - ``token``: a secret reference for an access token, sent as a Bearer token. It is the one
-  way to give a token: an address with ntfy's ``?auth=`` is not read.
+  way to give a token: with ntfy's ``?auth=`` in ``server`` a message cannot be withdrawn.
 - ``exposure``: ``public`` (default: the facade redacts unless ``Notice.reveal``) or
   ``private`` for a self-hosted server only you can read.
 - ``reliable_retract``: set ``True`` only when you have verified that on your server a
@@ -93,16 +93,19 @@ def ntfy_server(server: str | None = None) -> str:
     return chosen.rstrip("/")
 
 
-def publish_url(server: str) -> str:
+def _publish_url(server: str) -> str:
     """Where a JSON message is published: the server's root.
 
     A server under a sub-path needs the slash that ends its root: a reverse proxy that
     serves ``/ntfy/*`` does not match ``/ntfy``, so the message would be lost.
 
-    >>> publish_url("https://host.example/ntfy"), publish_url("https://ntfy.sh")
+    >>> _publish_url("https://host.example/ntfy"), _publish_url("https://ntfy.sh")
     ('https://host.example/ntfy/', 'https://ntfy.sh')
     """
-    return f"{server}/" if urlsplit(server).path else server
+    parts = urlsplit(server)
+    if not parts.path:
+        return server
+    return parts._replace(path=parts.path.rstrip("/") + "/").geturl()
 
 
 def sequence_id(notice_id: str) -> str:
@@ -231,7 +234,7 @@ class NtfyChannel(Channel):
         buttons, notes = self.action_buttons(notice, links, limit=MAX_ACTIONS)
         raw = self._request(
             "POST",
-            publish_url(self._server),
+            _publish_url(self._server),
             body=self._payload(notice, buttons, at),
         )
         return self.receipt(notice, handle=sequence_id(notice.id), notes=notes, raw=raw)

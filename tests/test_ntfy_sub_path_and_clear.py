@@ -25,6 +25,11 @@ def _channel(**kw):
         # the root of a host is the same request with or without the slash
         ("https://host.example", "https://host.example"),
         ("https://host.example:8443/", "https://host.example:8443"),
+        ("http://[::1]:8080/ntfy", "http://[::1]:8080/ntfy/"),
+        # a query stays what it was: the slash is the path's
+        ("https://host.example/ntfy?auth=abc", "https://host.example/ntfy/?auth=abc"),
+        ("https://host.example/?auth=abc", "https://host.example/?auth=abc"),
+        ("https://host.example?auth=abc", "https://host.example?auth=abc"),
     ],
 )
 def test_a_message_is_posted_to_the_root_of_the_server(server, posted_to):
