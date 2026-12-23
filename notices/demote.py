@@ -47,7 +47,8 @@ REPLIABLE = "repliable"
 #: Why a copy was withdrawn, and the reason that means another copy took its place.
 WITHDRAW_REASON = "withdraw_reason"
 REPLACED = "replaced"
-#: Set on a copy withdrawn before the time it was to arrive.
+#: Set on a replaced copy that nobody can be said to have ignored: it was withdrawn before
+#: the time it was to arrive, or before its list was read back at the end of its window.
 UNSEEN = "unseen"
 UNDELIVERED = (DEFERRED, FAILED, HELD, ORPHANED)
 _SPAN = re.compile(r"^(\d+)\s*([mhdw])$")
@@ -83,7 +84,7 @@ def _moment(text: str) -> datetime | None:
     """A receipt's time, or None for a record that cannot be read: it must not stop a send."""
     try:
         return aware(text)
-    except (TypeError, ValueError):
+    except (AttributeError, TypeError, ValueError):
         return None
 
 

@@ -36,8 +36,8 @@ Snooze) and the caller, which owns the obligation, decides, then calls ``retract
 
 from __future__ import annotations
 
-import os
 import contextlib
+import os
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any, Callable, Iterable, Iterator, Mapping, MutableMapping
@@ -306,10 +306,15 @@ class Notifier:
         back, or one of the buttons it has room for reaches the inbox."""
         if self._demote is None or not any(a.kind != "view" for a in notice.actions):
             return {}
+        if channel.real and not is_real_send_allowed():
+            return {}  # nothing goes out, and a link would read a secret
         caps = channel.capabilities
         can = "readback" in caps
         if not can and "actions" in caps:
-            shown, _ = channel.action_buttons(notice, links, limit=caps.max_actions)
+            try:
+                shown, _ = channel.action_buttons(notice, links, limit=caps.max_actions)
+            except Exception:  # the channel meets the same error, and reports it
+                return {}
             can = any(action.kind != "view" for action, _ in shown)
         return {REPLIABLE: True} if can else {}
 
@@ -876,17 +881,21 @@ class Notifier:
 
     def _readback_due(self, name: str) -> bool:
         """Whether channel ``name`` was last read back at least :attr:`readback_every` ago."""
-        last = (self.ledger.state().get(_READ_AT) or {}).get(name)
-        return (
-            not last
-            or _when(last) is None
-            or self.clock() - _when(last) >= self.readback_every
-        )
+        last = self._last_read(name)
+        return last is None or self.clock() - last >= self.readback_every
+
+    def _last_read(self, name: str) -> datetime | None:
+        """When channel ``name`` was read back last; ``None`` for never, for what cannot be
+        read, and for a time that has not come (the clock was wrong)."""
+        times = self.ledger.state().get(_READ_AT)
+        last = _when(times.get(name)) if isinstance(times, Mapping) else None
+        return None if last is None or last > self.clock() else last
 
     def _readback_done(self, name: str) -> None:
         state = self.ledger.state()
+        times = state.get(_READ_AT)
         state[_READ_AT] = {
-            **(state.get(_READ_AT) or {}),
+            **(times if isinstance(times, Mapping) else {}),
             name: self.clock().isoformat(),
         }
         self.ledger.save_state(state)
@@ -929,13 +938,34 @@ class Notifier:
 
     def _marked_withdrawn(self, prev: Receipt, reason: str) -> Receipt:
         """``prev`` remembering why it is withdrawn (a retry must do it for the same reason:
-        "done" completes a to-do), and whether that was before it was to arrive."""
+        "done" completes a to-do), and whether anybody can have seen and ignored it."""
+        if prev.status == WITHDRAWING and reason == REPLACED:  # "done" still says more
+            reason = prev.raw.get(WITHDRAW_REASON, reason)
         due = _when(prev.at)
         early = prev.status == DEFERRED or (
-            prev.status == SCHEDULED and due is not None and due > self.clock()
+            prev.status in (SCHEDULED, WITHDRAWING)
+            and due is not None
+            and due > self.clock()
         )
-        unseen = {UNSEEN: True} if early else {}
-        return replace(prev, raw={**prev.raw, WITHDRAW_REASON: reason, **unseen})
+        raw = {k: v for k, v in prev.raw.items() if k != UNSEEN}
+        unseen = early or self._reply_may_be_lost(prev, due)
+        return replace(
+            prev,
+            raw={**raw, WITHDRAW_REASON: reason, **({UNSEEN: True} if unseen else {})},
+        )
+
+    def _reply_may_be_lost(self, prev: Receipt, came: datetime | None) -> bool:
+        """Whether a reply on this copy can go with it: its list is read back, and was not
+        read since the time a reply was waited for ended."""
+        if self._demote is None or not prev.raw.get(REPLIABLE):
+            return False
+        try:
+            if "readback" not in self.channel(prev.channel).capabilities:
+                return False
+        except UnknownChannel:
+            return False
+        read = self._last_read(prev.channel)
+        return came is None or read is None or read < came + self._demote["within"]
 
     def retract(
         self,
@@ -1072,7 +1102,7 @@ class Notifier:
             ]
             self._pending = {
                 "answered": {e.key: e.subject for e in events},
-                "read_at": self._replies_read_at(state),
+                "read_at": self._replies_read_at(),
                 "cursor": cursor,
                 "keys": [e.key for e in events],
                 "inbox_keys": {e.key for e in from_inbox if e.key not in seen},
@@ -1081,20 +1111,19 @@ class Notifier:
                 self.ack()
         return events
 
-    def _replies_read_at(self, state: Mapping[str, Any]) -> str | None:
+    def _replies_read_at(self) -> str | None:
         """Up to when replies have been looked for, wherever one could be: silence only
         counts until then. ``None`` when this poll cannot say so."""
         if not self._read_something or self.errors or self._looked_at is None:
             return None
-        before = _when(state.get("read_at"))  # what was true then still is
-        return max(filter(None, (before, self._looked_at))).isoformat()
+        return self._looked_at.isoformat()
 
     def _not_looked_at(self, name: str, receipts: Iterable[Receipt]) -> None:
         """Channel ``name`` is not read back in this poll: a reply on one of its copies was
         last looked for when it was read before (``None``: never)."""
         if self._looked_at is None or not any(r.raw.get(REPLIABLE) for r in receipts):
             return
-        last = _when((self.ledger.state().get(_READ_AT) or {}).get(name))
+        last = self._last_read(name)
         self._looked_at = None if last is None else min(last, self._looked_at)
 
     def ack(self, events: Iterable[Event] | None = None) -> None:

@@ -24,9 +24,11 @@ from notices.base import Notifier
 from notices.claude_code import notice_from_hook
 from notices.channels import plugins as _plugins
 from notices.demote import REPLACED
-from notices.model import WITHDRAWING, Notice, aware, now_utc
+from notices.model import ORPHANED, WITHDRAWING, Notice, Receipt, aware, now_utc
 
 _RELATIVE = re.compile(r"^\+?(\d+)\s*([smhdw])$")
+#: How many earlier reports of one kind ``hook`` keeps trying to withdraw.
+MAX_STUCK = 3
 _UNIT = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
 
 
@@ -228,26 +230,41 @@ def hook(payload: str | None = None) -> dict[str, Any]:
     nf = _nf()
     # The runtime reports each event once, so each report is a new one, even when it reads
     # like the last: withdraw that one, or nothing would be sent.
-    notice = replace(notice, id=_free_id(nf, notice.id))
-    return {"id": notice.id, "receipts": [r.to_dict() for r in nf.send(notice)]}
+    with nf.ledger.lock():
+        notice = replace(notice, id=_free_id(nf, notice.id))
+        return {"id": notice.id, "receipts": [r.to_dict() for r in nf.send(notice)]}
 
 
 def _free_id(nf: Notifier, id: str) -> str:
     """Withdraw what earlier reports left under ``id`` (or ``id:2``, ``id:3``, ...), and
     return the first of these ids with no copy still out.
 
-    A copy that cannot be withdrawn now keeps its id, and ``tick`` tries again: under that
-    id the new report would be ranked at the old one's time, or not sent at all.
+    A copy that cannot be withdrawn keeps its id, and ``tick`` tries again: under that id
+    the new report would be ranked at the old one's time, or not sent at all. Past
+    :data:`MAX_STUCK` of them the oldest is given up, so a channel that never withdraws
+    does not fill the ledger.
     """
-    free = None
-    for n in itertools.count(1):
-        candidate = id if n == 1 else f"{id}:{n}"
-        if nf.ledger.notice(candidate) is None:
-            return free or candidate
-        nf.retract(candidate, reason=REPLACED)
-        left = nf.ledger.receipts(candidate).values()
-        if free is None and not any(r.status == WITHDRAWING for r in left):
-            free = candidate
+    earlier = re.compile(rf"{re.escape(id)}(?::(\d+))?")
+    stuck = {}
+    for known in nf.ledger.ids():
+        if not (found := earlier.fullmatch(known)):
+            continue
+        if any(r.live and r.status != WITHDRAWING for r in _copies(nf, known)):
+            nf.retract(known, reason=REPLACED)
+        if left := [r for r in _copies(nf, known) if r.status == WITHDRAWING]:
+            stuck[int(found[1] or 1)] = (known, left)
+    by_age = sorted(stuck, key=lambda n: min(r.at or "" for r in stuck[n][1]))
+    for n in by_age[: max(0, len(stuck) - MAX_STUCK)]:
+        known, left = stuck.pop(n)
+        note = f"given up: it could not be withdrawn ({left[0].error})"
+        gone = {r.channel: replace(r, status=ORPHANED, notes=(note,)) for r in left}
+        nf.ledger.record(nf.ledger.notice(known), gone)
+    n = next(n for n in itertools.count(1) if n not in stuck)
+    return id if n == 1 else f"{id}:{n}"
+
+
+def _copies(nf: Notifier, id: str) -> list[Receipt]:
+    return list(nf.ledger.receipts(id).values())
 
 
 _dispatch_funcs = [send, retract, poll, tick, status, channels, route, digest, hook]

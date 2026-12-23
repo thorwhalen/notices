@@ -288,7 +288,7 @@ def when(text: str | None) -> datetime | None:
     """An aware datetime from a stored time, or None if missing or unreadable."""
     try:
         return aware(text) if text else None
-    except (TypeError, ValueError):
+    except (AttributeError, TypeError, ValueError):
         return None
 
 
