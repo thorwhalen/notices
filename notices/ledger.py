@@ -132,7 +132,7 @@ class JsonFiles(MutableMapping):
             if path.name.startswith(".tmp-"):
                 continue
             data = self._read(path)
-            if isinstance(data, dict) and "key" in data:
+            if isinstance(data, dict) and isinstance(data.get("key"), str):
                 yield data["key"]
 
     def __len__(self) -> int:

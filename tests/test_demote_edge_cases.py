@@ -288,6 +288,24 @@ def test_lists_read_at_different_times_do_not_hold_each_other_up(monkeypatch):
     assert [r.channel for r in nf.send(_ask(3))] == ["list"]
 
 
+@pytest.mark.parametrize("inbox", [Inbox(), None])
+def test_replies_that_are_not_acknowledged_yet_are_not_silence(inbox):
+    """A host settles the replies of ``poll(commit=False)`` one by one, and may send meanwhile."""
+    nf, clock = _notifier()
+    nf.inbox = inbox
+    phone = nf.channel("phone")
+    phone.capabilities = Capabilities(features=FEATURES - {"actions"}, exposure="local")
+    _send(nf, clock, Notice("earlier", "read back, long ago"))
+    nf.send(_ask(1)), nf.send(_ask(2))
+    for i in (1, 2):
+        phone.act(f"n{i}", "done")
+    clock.now += timedelta(hours=2)
+    assert {e.subject for e in nf.poll(commit=False)} == {"n1", "n2"}
+    assert nf.route(_ask(3)) == ["phone"]
+    nf.ack()
+    assert nf.route(_ask(3)) == ["phone"]
+
+
 def test_one_list_that_is_refused_does_not_count_for_the_others(monkeypatch):
     monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")
     nf, clock = _notifier()
@@ -540,6 +558,19 @@ def test_a_damaged_record_stops_no_report(record, suffix):
     assert got["receipts"][0]["status"] == "sent" and got["id"] != first + suffix
 
 
+def test_a_damaged_record_that_is_to_be_given_up_stops_no_report(monkeypatch):
+    monkeypatch.setenv("NOTICES_ALLOW_UNDER_TEST", "1")
+    nf, clock = _hook_notifier()
+    _stuck(nf.channel("phone"))
+    first = _hook(nf)["id"]
+    for n in range(tools.MAX_STUCK + 1):
+        clock.now += timedelta(hours=1)
+        _hook(nf, message=f"Allow {n}?")
+    nf.ledger.store[first] = {k: v for k, v in nf.ledger.store[first].items() if k != "notice"}
+    clock.now += timedelta(hours=24)
+    assert _hook(nf, message="last")["receipts"][0]["status"] == "sent"
+
+
 def test_a_time_that_is_none_is_the_oldest():
     nf, _ = _hook_notifier()
     _stuck(nf.channel("phone"))
@@ -555,6 +586,7 @@ def test_a_file_that_is_no_record_is_passed_over(tmp_path):
     files = JsonFiles(tmp_path)
     files["a"] = {"notice": {}}
     (tmp_path / "junk.json").write_text("5")
+    (tmp_path / "odd.json").write_text('{"key": 5}')
     assert list(files) == ["a"]
 
 

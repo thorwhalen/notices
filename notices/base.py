@@ -302,11 +302,13 @@ class Notifier:
 
     def _replies_looked_for(self, name: str) -> datetime | None:
         """Up to when a reply on a copy of channel ``name`` was looked for, wherever it could
-        be: read back from the channel, or from the inbox its buttons reach. ``None``: never."""
+        be: read back from the channel, or from the inbox its buttons reach. ``None``: never.
+        Never later than the last poll whose replies were acknowledged: those of a
+        ``poll(commit=False)`` are not in the ledger yet."""
         if (caps := self._capabilities(name)) is None:
             return None
         times = [self._last_read(name)] if "readback" in caps else []
-        if "actions" in caps and self.inbox is not None:
+        if times or ("actions" in caps and self.inbox is not None):
             times.append(self._past(self.ledger.state().get("read_at")))
         return min(times) if times and None not in times else None
 

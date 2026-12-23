@@ -222,7 +222,11 @@ def route(
 
 
 def hook(payload: str | None = None) -> dict[str, Any]:
-    """Send what a Claude Code ``Notification`` hook reports (JSON on stdin, or ``payload``)."""
+    """Send what a Claude Code ``Notification`` hook reports (JSON on stdin, or ``payload``).
+
+    It replaces the session's last report of the same kind. When that one cannot be
+    withdrawn, ``tick`` tries again: schedule it, or the old copy stays.
+    """
     data = json.loads(payload if payload is not None else sys.stdin.read())
     if not isinstance(data, dict):
         raise ValueError("a hook payload is a JSON object")
@@ -268,7 +272,8 @@ def _free_id(nf: Notifier, id: str) -> str:
     if is_real_send_allowed():
         for sent_at, known, left in sorted(stuck, key=lambda s: s[0])[:-MAX_STUCK]:
             if nf.clock() - sent_at > nf.give_up:
-                _give_up(nf, known, left)
+                with contextlib.suppress(Exception):  # damaged: ``tick`` reports it
+                    _give_up(nf, known, left)
     n = next(n for n in itertools.count(1) if n not in taken)
     return id if n == 1 else f"{id}:{n}"
 
