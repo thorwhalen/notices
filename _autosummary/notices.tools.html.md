@@ -41,6 +41,9 @@ Send what the `digest` channel collected as one notice on `to`. Run it daily.
 
 Send what a Claude Code `Notification` hook reports (JSON on stdin, or `payload`).
 
+It replaces the session’s last report of the same kind. When that one cannot be
+withdrawn, `tick` tries again: schedule it, or the old copy stays.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 

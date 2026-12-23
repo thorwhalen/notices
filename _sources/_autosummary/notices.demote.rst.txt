@@ -10,6 +10,8 @@ notices.demote
    
       TIER
       REPLIABLE
+      WITHDRAW_REASON
+      UNSEEN
    
    .. rubric:: Functions
 

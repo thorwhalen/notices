@@ -270,11 +270,13 @@
 <span class="sd">A **sender** is what a notice says it is about: its ``kind`` and ``project`` (a notice with</span>
 <span class="sd">neither has no sender and is never demoted). When the last ``after`` tier 1 notices from one</span>
 <span class="sd">sender got no reply within ``within``, its next tier 1 notice is ranked 2. One reply (or the</span>
-<span class="sd">sender retracting one, which means it was dealt with elsewhere) ends the streak.</span>
+<span class="sd">sender retracting one, which means it was dealt with elsewhere) ends the streak; a copy</span>
+<span class="sd">withdrawn only because another took its place does not.</span>
 
 <span class="sd">Silence only counts where a reply was possible and has been looked for: a copy with a reply</span>
-<span class="sd">action (Done, Snooze) whose buttons reach the reply inbox or that can be read back, and a</span>
-<span class="sd">``poll`` that read one of those after its window closed. So a host that never polls demotes</span>
+<span class="sd">action (Done, Snooze) that got a button reaching the reply inbox or that can be read back,</span>
+<span class="sd">and a ``poll`` that looked where the reply would be (the inbox, or that list) after its</span>
+<span class="sd">window closed. So a host that never polls demotes</span>
 <span class="sd">nothing, and a notice answered by opening its link alone is not judged.</span>
 
 <span class="sd">Off unless the settings say so::</span>
@@ -288,7 +290,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Collection</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Collection</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">DEFERRED</span><span class="p">,</span>
@@ -309,6 +311,12 @@
 <span class="n">DEMOTED</span> <span class="o">=</span> <span class="s2">"demoted"</span>
 <span class="c1">#: Set on a copy that could be replied to.</span>
 <span class="n">REPLIABLE</span> <span class="o">=</span> <span class="s2">"repliable"</span>
+<span class="c1">#: Why a copy was withdrawn, and the reason that means another copy took its place.</span>
+<span class="n">WITHDRAW_REASON</span> <span class="o">=</span> <span class="s2">"withdraw_reason"</span>
+<span class="n">REPLACED</span> <span class="o">=</span> <span class="s2">"replaced"</span>
+<span class="c1">#: Set on a replaced copy that nobody can be said to have ignored: it was withdrawn before</span>
+<span class="c1">#: the time it was to arrive, or before a reply was looked for at the end of its window.</span>
+<span class="n">UNSEEN</span> <span class="o">=</span> <span class="s2">"unseen"</span>
 <span class="n">UNDELIVERED</span> <span class="o">=</span> <span class="p">(</span><span class="n">DEFERRED</span><span class="p">,</span> <span class="n">FAILED</span><span class="p">,</span> <span class="n">HELD</span><span class="p">,</span> <span class="n">ORPHANED</span><span class="p">)</span>
 <span class="n">_SPAN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^(\d+)\s*([mhdw])$"</span><span class="p">)</span>
 <span class="n">_UNIT</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"m"</span><span class="p">:</span> <span class="s2">"minutes"</span><span class="p">,</span> <span class="s2">"h"</span><span class="p">:</span> <span class="s2">"hours"</span><span class="p">,</span> <span class="s2">"d"</span><span class="p">:</span> <span class="s2">"days"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">:</span> <span class="s2">"weeks"</span><span class="p">}</span>
@@ -346,8 +354,23 @@
 <span class="w">    </span><span class="sd">"""A receipt's time, or None for a record that cannot be read: it must not stop a send."""</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">aware</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-    <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">AttributeError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_replaced</span><span class="p">(</span><span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">receipt</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">WITHDRAWING</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="n">receipt</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">WITHDRAW_REASON</span><span class="p">)</span> <span class="o">==</span> <span class="n">REPLACED</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_can_reply</span><span class="p">(</span><span class="n">copies</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Receipt</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">REPLIABLE</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">copies</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_interrupts</span><span class="p">(</span><span class="n">copies</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Receipt</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">TIER</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">copies</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="is_ignored">
@@ -360,11 +383,13 @@
     <span class="n">within</span><span class="p">:</span> <span class="n">timedelta</span><span class="p">,</span>
     <span class="n">answered</span><span class="p">:</span> <span class="n">Collection</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
     <span class="n">read_at</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">looked_at</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Receipt</span><span class="p">],</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Whether ``notice``'s sender has left ``after`` tier 1 notices in a row unanswered.</span>
 
 <span class="sd">    ``records`` are the ledger's notices and receipts, ``answered`` the ids that got a</span>
-<span class="sd">    reply, ``read_at`` when replies were last looked for.</span>
+<span class="sd">    reply, ``read_at`` when replies were last looked for; ``looked_at`` says it for one</span>
+<span class="sd">    copy, where that differs (``None``: never).</span>
 <span class="sd">    """</span>
     <span class="n">sender</span> <span class="o">=</span> <span class="n">sender_of</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">sender</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">read_at</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -376,19 +401,28 @@
         <span class="n">sent</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">(</span><span class="n">_moment</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">at</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">at</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span><span class="p">]</span>
         <span class="c1"># a copy that never reached anyone is not one that went unanswered</span>
         <span class="n">reached</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">UNDELIVERED</span><span class="p">]</span>
-        <span class="n">interrupted</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">TIER</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">reached</span><span class="p">)</span>
         <span class="n">held_back</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">DEMOTED</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
-        <span class="n">replies</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">REPLIABLE</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">reached</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">sent</span> <span class="ow">and</span> <span class="n">replies</span> <span class="ow">and</span> <span class="p">(</span><span class="n">interrupted</span> <span class="ow">or</span> <span class="n">held_back</span><span class="p">):</span>
-            <span class="n">settled</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">id</span> <span class="ow">in</span> <span class="n">answered</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
-                <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">WITHDRAWING</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
-            <span class="p">)</span>
-            <span class="n">earlier</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">min</span><span class="p">(</span><span class="n">sent</span><span class="p">),</span> <span class="n">settled</span><span class="p">,</span> <span class="n">interrupted</span><span class="p">))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">sent</span> <span class="ow">and</span> <span class="n">_can_reply</span><span class="p">(</span><span class="n">reached</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">_interrupts</span><span class="p">(</span><span class="n">reached</span><span class="p">)</span> <span class="ow">or</span> <span class="n">held_back</span><span class="p">)):</span>
+            <span class="k">continue</span>
+        <span class="n">settled</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">id</span> <span class="ow">in</span> <span class="n">answered</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">WITHDRAWING</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_replaced</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+        <span class="p">)</span>
+        <span class="n">seen</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">reached</span> <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">_replaced</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">UNSEEN</span><span class="p">))]</span>
+        <span class="n">looked</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">looked_at</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">if</span> <span class="n">looked_at</span> <span class="k">else</span> <span class="n">read_at</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">seen</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">REPLIABLE</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="n">ignored</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">_interrupts</span><span class="p">(</span><span class="n">seen</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="n">looked</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">at</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">min</span><span class="p">(</span><span class="n">sent</span><span class="p">)</span> <span class="o">+</span> <span class="n">within</span> <span class="o">&lt;=</span> <span class="n">at</span> <span class="k">for</span> <span class="n">at</span> <span class="ow">in</span> <span class="n">looked</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">earlier</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">min</span><span class="p">(</span><span class="n">sent</span><span class="p">),</span> <span class="n">settled</span><span class="p">,</span> <span class="n">ignored</span><span class="p">))</span>
     <span class="n">streak</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="k">for</span> <span class="n">sent_at</span><span class="p">,</span> <span class="n">settled</span><span class="p">,</span> <span class="n">interrupted</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">earlier</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">settled</span><span class="p">,</span> <span class="n">ignored</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">earlier</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">settled</span><span class="p">:</span>
             <span class="k">break</span>
-        <span class="k">if</span> <span class="n">interrupted</span> <span class="ow">and</span> <span class="n">sent_at</span> <span class="o">+</span> <span class="n">within</span> <span class="o">&lt;=</span> <span class="n">read_at</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">ignored</span><span class="p">:</span>
             <span class="n">streak</span> <span class="o">+=</span> <span class="mi">1</span>
             <span class="k">if</span> <span class="n">streak</span> <span class="o">&gt;=</span> <span class="n">after</span><span class="p">:</span>
                 <span class="k">return</span> <span class="kc">True</span>
@@ -422,7 +456,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5cf12315"></script>
+</div><script src="../../_static/documentation_options.js?v=b4d262a5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

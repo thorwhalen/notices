@@ -303,10 +303,12 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">contextlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">MutableMapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">MutableMapping</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span> <span class="k">as</span> <span class="n">_config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels</span><span class="w"> </span><span class="kn">import</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">Unsupported</span><span class="p">,</span> <span class="n">make_channel</span>
@@ -322,6 +324,7 @@
     <span class="n">when</span> <span class="k">as</span> <span class="n">_when</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">Capabilities</span><span class="p">,</span>
     <span class="n">DEFERRED</span><span class="p">,</span>
     <span class="n">FAILED</span><span class="p">,</span>
     <span class="n">HELD</span><span class="p">,</span>
@@ -336,7 +339,16 @@
     <span class="n">Receipt</span><span class="p">,</span>
     <span class="n">now_utc</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">notices.demote</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEMOTED</span><span class="p">,</span> <span class="n">TIER</span><span class="p">,</span> <span class="n">is_ignored</span><span class="p">,</span> <span class="n">read_settings</span><span class="p">,</span> <span class="n">REPLIABLE</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.demote</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DEMOTED</span><span class="p">,</span>
+    <span class="n">REPLACED</span><span class="p">,</span>
+    <span class="n">REPLIABLE</span><span class="p">,</span>
+    <span class="n">TIER</span><span class="p">,</span>
+    <span class="n">UNSEEN</span><span class="p">,</span>
+    <span class="n">WITHDRAW_REASON</span><span class="p">,</span>
+    <span class="n">is_ignored</span><span class="p">,</span>
+    <span class="n">read_settings</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.rules</span><span class="w"> </span><span class="kn">import</span> <span class="n">asked_tier</span><span class="p">,</span> <span class="n">tier_of</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.rules</span><span class="w"> </span><span class="kn">import</span> <span class="n">route</span> <span class="k">as</span> <span class="n">_route</span>
 
@@ -365,6 +377,8 @@
 <span class="n">DFLT_READBACK_EVERY</span> <span class="o">=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
 <span class="c1">#: Where each channel's last read-back time is kept in the ledger's state.</span>
 <span class="n">_READ_AT</span> <span class="o">=</span> <span class="s2">"readback_at"</span>
+<span class="c1">#: What a copy remembers for the judging of demotions when it is withdrawn.</span>
+<span class="n">_MARKS</span> <span class="o">=</span> <span class="p">(</span><span class="n">TIER</span><span class="p">,</span> <span class="n">DEMOTED</span><span class="p">,</span> <span class="n">REPLIABLE</span><span class="p">,</span> <span class="n">WITHDRAW_REASON</span><span class="p">,</span> <span class="n">UNSEEN</span><span class="p">)</span>
 
 
 <span class="c1">#: Set in ``Receipt.raw`` when its fingerprint is the current one. Releases up to 0.0.14</span>
@@ -421,6 +435,8 @@
     <span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">settings</span> <span class="o">=</span> <span class="n">_config</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_demote</span> <span class="o">=</span> <span class="n">read_settings</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"demote"</span><span class="p">])</span>
+        <span class="c1">#: What :meth:`_deciding_once` has decided so far; ``None`` outside of it.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_decided</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Notice</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ledger</span><span class="p">,</span> <span class="n">Ledger</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span> <span class="o">=</span> <span class="n">ledger</span>
         <span class="k">elif</span> <span class="n">ledger</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -521,10 +537,29 @@
         <span class="k">return</span> <span class="mi">2</span> <span class="k">if</span> <span class="n">tier</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demoted</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span> <span class="k">else</span> <span class="n">tier</span></div>
 
 
+    <span class="nd">@contextlib</span><span class="o">.</span><span class="n">contextmanager</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_deciding_once</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Within this block a notice's demotion is judged once, not at each question: the</span>
+<span class="sd">        first judgement reads the whole ledger."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_decided</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">yield</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_decided</span> <span class="o">=</span> <span class="kc">None</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_demoted</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Decided when a notice is first sent, and kept: its copies remember it."""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demote</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">decided</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decided</span>
+        <span class="k">if</span> <span class="n">decided</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_judge_demoted</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span>
+        <span class="c1"># by identity: a notice and its earlier version share an id. Kept, so none is reused.</span>
+        <span class="k">if</span> <span class="nb">id</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">decided</span><span class="p">:</span>
+            <span class="n">decided</span><span class="p">[</span><span class="nb">id</span><span class="p">(</span><span class="n">notice</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_judge_demoted</span><span class="p">(</span><span class="n">notice</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">decided</span><span class="p">[</span><span class="nb">id</span><span class="p">(</span><span class="n">notice</span><span class="p">)][</span><span class="mi">1</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_judge_demoted</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="n">sent</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">live</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">sent</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">DEMOTED</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">sent</span><span class="p">)</span>
@@ -533,6 +568,7 @@
         <span class="k">if</span> <span class="n">tier_of</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">s</span><span class="p">[</span><span class="s2">"tiers"</span><span class="p">],</span> <span class="n">intervals</span><span class="o">=</span><span class="n">s</span><span class="p">[</span><span class="s2">"intervals"</span><span class="p">],</span> <span class="n">now</span><span class="o">=</span><span class="n">at</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>
         <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
+        <span class="n">looked</span> <span class="o">=</span> <span class="n">functools</span><span class="o">.</span><span class="n">lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)(</span><span class="bp">self</span><span class="o">.</span><span class="n">_replies_looked_for</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">is_ignored</span><span class="p">(</span>
             <span class="n">notice</span><span class="p">,</span>
             <span class="p">(</span>
@@ -540,9 +576,35 @@
                 <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">ids</span><span class="p">()</span>
             <span class="p">),</span>
             <span class="n">answered</span><span class="o">=</span><span class="nb">set</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"answered"</span><span class="p">,</span> <span class="p">[])),</span>
-            <span class="n">read_at</span><span class="o">=</span><span class="n">_when</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"read_at"</span><span class="p">)),</span>
+            <span class="n">read_at</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_past</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"read_at"</span><span class="p">)),</span>
+            <span class="n">looked_at</span><span class="o">=</span><span class="k">lambda</span> <span class="n">receipt</span><span class="p">:</span> <span class="n">looked</span><span class="p">(</span><span class="n">receipt</span><span class="o">.</span><span class="n">channel</span><span class="p">),</span>
             <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_demote</span><span class="p">,</span>
         <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_replies_looked_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Up to when a reply on a copy of channel ``name`` was looked for, wherever it could</span>
+<span class="sd">        be: read back from the channel, or from the inbox its buttons reach. ``None``: never.</span>
+<span class="sd">        Never later than the last poll whose replies were acknowledged: those of a</span>
+<span class="sd">        ``poll(commit=False)`` are not in the ledger yet."""</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">caps</span> <span class="o">:=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_capabilities</span><span class="p">(</span><span class="n">name</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">times</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_last_read</span><span class="p">(</span><span class="n">name</span><span class="p">)]</span> <span class="k">if</span> <span class="s2">"readback"</span> <span class="ow">in</span> <span class="n">caps</span> <span class="k">else</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">times</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">"actions"</span> <span class="ow">in</span> <span class="n">caps</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">inbox</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="n">times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_past</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"read_at"</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">times</span><span class="p">)</span> <span class="k">if</span> <span class="n">times</span> <span class="ow">and</span> <span class="kc">None</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">times</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_capabilities</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Capabilities</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""What channel ``name`` can do; ``None`` when it is not configured any more."""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">capabilities</span>
+        <span class="k">except</span> <span class="n">UnknownChannel</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_past</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""A stored time; ``None`` for one that cannot be read, or has not come (the clock</span>
+<span class="sd">        was wrong)."""</span>
+        <span class="n">at</span> <span class="o">=</span> <span class="n">_when</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">at</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">at</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span> <span class="k">else</span> <span class="n">at</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_tier_marks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""What a copy records so that later demotions can be judged."""</span>
@@ -551,12 +613,21 @@
         <span class="n">marks</span> <span class="o">=</span> <span class="p">{</span><span class="n">TIER</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">tier</span><span class="p">(</span><span class="n">notice</span><span class="p">)}</span>
         <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">marks</span><span class="p">,</span> <span class="n">DEMOTED</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demoted</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span> <span class="k">else</span> <span class="n">marks</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_reply_marks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Whether this copy can be replied to: its buttons reach an inbox, or it is read back."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reply_marks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">links</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Whether this copy (``notice`` as the channel gets it) can be replied to: it is read</span>
+<span class="sd">        back, or one of the buttons it has room for reaches the inbox."""</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demote</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">kind</span> <span class="o">!=</span> <span class="s2">"view"</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">notice</span><span class="o">.</span><span class="n">actions</span><span class="p">):</span>
             <span class="k">return</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_real_send_allowed</span><span class="p">():</span>
+            <span class="k">return</span> <span class="p">{}</span>  <span class="c1"># nothing goes out, and a link would read a secret</span>
         <span class="n">caps</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span>
-        <span class="n">can</span> <span class="o">=</span> <span class="s2">"readback"</span> <span class="ow">in</span> <span class="n">caps</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">"actions"</span> <span class="ow">in</span> <span class="n">caps</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">inbox</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">can</span> <span class="o">=</span> <span class="s2">"readback"</span> <span class="ow">in</span> <span class="n">caps</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">can</span> <span class="ow">and</span> <span class="s2">"actions"</span> <span class="ow">in</span> <span class="n">caps</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">shown</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">action_buttons</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">links</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">caps</span><span class="o">.</span><span class="n">max_actions</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># the channel meets the same error, and reports it</span>
+                <span class="k">return</span> <span class="p">{}</span>
+            <span class="n">can</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">action</span><span class="o">.</span><span class="n">kind</span> <span class="o">!=</span> <span class="s2">"view"</span> <span class="k">for</span> <span class="n">action</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">shown</span><span class="p">)</span>
         <span class="k">return</span> <span class="p">{</span><span class="n">REPLIABLE</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span> <span class="k">if</span> <span class="n">can</span> <span class="k">else</span> <span class="p">{}</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_quieter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -795,7 +866,7 @@
         <span class="n">dry_run</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">]</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""Make every routed (and every already-live) copy of ``notice`` say what it says."""</span>
-        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">lock</span><span class="p">():</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">lock</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_deciding_once</span><span class="p">():</span>
             <span class="n">steps</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="n">channels</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">steps</span>
@@ -827,7 +898,7 @@
                         <span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">ORPHANED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"channel no longer configured"</span><span class="p">,)</span>
                     <span class="p">)</span>
                 <span class="k">elif</span> <span class="n">step</span><span class="p">[</span><span class="s2">"op"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"retract"</span><span class="p">:</span>
-                    <span class="n">reason</span> <span class="o">=</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"withdraw_reason"</span><span class="p">,</span> <span class="s2">"replaced"</span><span class="p">)</span>
+                    <span class="n">reason</span> <span class="o">=</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">WITHDRAW_REASON</span><span class="p">,</span> <span class="n">REPLACED</span><span class="p">)</span>
                     <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_withdraw</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_execute</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">notice</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
@@ -956,6 +1027,7 @@
             <span class="n">mode</span> <span class="o">=</span> <span class="s2">"now"</span>
         <span class="n">at_iso</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span> <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span>
         <span class="n">sendable</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prepare</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
+        <span class="n">links</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_links</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
         <span class="n">unsure</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">raw</span> <span class="k">if</span> <span class="n">prev</span> <span class="k">else</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">==</span> <span class="n">_UNSURE</span><span class="p">}</span>
         <span class="n">base</span> <span class="o">=</span> <span class="n">_marked</span><span class="p">(</span>
             <span class="n">Receipt</span><span class="p">(</span>
@@ -965,7 +1037,7 @@
                 <span class="n">at</span><span class="o">=</span><span class="n">at_iso</span><span class="p">,</span>
                 <span class="n">raw</span><span class="o">=</span><span class="p">{</span>
                     <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_tier_marks</span><span class="p">(</span><span class="n">notice</span><span class="p">),</span>
-                    <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_reply_marks</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">notice</span><span class="p">),</span>
+                    <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_reply_marks</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">sendable</span><span class="p">,</span> <span class="n">links</span><span class="p">),</span>
                     <span class="o">**</span><span class="n">unsure</span><span class="p">,</span>
                 <span class="p">},</span>
             <span class="p">),</span>
@@ -989,14 +1061,13 @@
             <span class="p">)</span>
 
         <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"replace"</span> <span class="ow">and</span> <span class="n">live_prev</span><span class="p">:</span>
-            <span class="n">gone</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_try_retract</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"replaced"</span><span class="p">)</span>
+            <span class="n">gone</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_try_retract</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">REPLACED</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">gone</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">kept</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not replaced: </span><span class="si">{</span><span class="n">gone</span><span class="o">.</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="n">notes</span> <span class="o">+=</span> <span class="n">gone</span><span class="o">.</span><span class="n">notes</span>
         <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"defer"</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">DEFERRED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">))</span>
         <span class="n">at</span> <span class="o">=</span> <span class="n">notice</span><span class="o">.</span><span class="n">at</span> <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"schedule"</span> <span class="k">else</span> <span class="kc">None</span>
-        <span class="n">links</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_links</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
         <span class="n">held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_off</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">held</span><span class="p">:</span>  <span class="c1"># the OS refused this channel lately: no call, no new prompt</span>
             <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s2">"update"</span> <span class="ow">and</span> <span class="n">live_prev</span><span class="p">:</span>
@@ -1134,17 +1205,19 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_readback_due</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Whether channel ``name`` was last read back at least :attr:`readback_every` ago."""</span>
-        <span class="n">last</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_READ_AT</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-        <span class="k">return</span> <span class="p">(</span>
-            <span class="ow">not</span> <span class="n">last</span>
-            <span class="ow">or</span> <span class="n">_when</span><span class="p">(</span><span class="n">last</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
-            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span> <span class="o">-</span> <span class="n">_when</span><span class="p">(</span><span class="n">last</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">readback_every</span>
-        <span class="p">)</span>
+        <span class="n">last</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_last_read</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">last</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span> <span class="o">-</span> <span class="n">last</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">readback_every</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_last_read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""When channel ``name`` was read back last; ``None``: never."""</span>
+        <span class="n">times</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_READ_AT</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_past</span><span class="p">(</span><span class="n">times</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">))</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_readback_done</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
+        <span class="n">times</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_READ_AT</span><span class="p">)</span>
         <span class="n">state</span><span class="p">[</span><span class="n">_READ_AT</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="o">**</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_READ_AT</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
+            <span class="o">**</span><span class="p">(</span><span class="n">times</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}),</span>
             <span class="n">name</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
         <span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">save_state</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
@@ -1152,6 +1225,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_try_retract</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">prev</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Withdraw one copy: ``retracted``, or ``withdrawing`` with the error if it failed."""</span>
         <span class="n">notes</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">prev</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_marked_withdrawn</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">SCHEDULED</span> <span class="ow">and</span> <span class="s2">"reliable_retract"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="p">:</span>
             <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2"> may still deliver the copy it was holding"</span><span class="p">)</span>
         <span class="k">if</span> <span class="s2">"retract"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="p">:</span>
@@ -1161,7 +1235,7 @@
         <span class="k">try</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">held</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">held</span><span class="p">)</span>
-            <span class="n">got</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">retract</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">)</span>
+            <span class="n">got</span> <span class="o">=</span> <span class="n">channel</span><span class="o">.</span><span class="n">retract</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="p">[</span><span class="n">WITHDRAW_REASON</span><span class="p">])</span>
         <span class="k">except</span> <span class="n">Unsupported</span><span class="p">:</span>
             <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">channel</span><span class="o">.</span><span class="n">plugin</span><span class="si">}</span><span class="s2"> cannot withdraw a copy; the old one stays"</span><span class="p">)</span>
             <span class="n">got</span> <span class="o">=</span> <span class="n">prev</span>
@@ -1175,12 +1249,46 @@
                 <span class="n">error</span><span class="o">=</span><span class="n">error</span><span class="p">,</span>
                 <span class="n">attempts</span><span class="o">=</span><span class="n">prev</span><span class="o">.</span><span class="n">attempts</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
                 <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">),</span>
-                <span class="c1"># a retry must withdraw for the same reason ("done" completes a to-do)</span>
-                <span class="n">raw</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="p">,</span> <span class="s2">"withdraw_reason"</span><span class="p">:</span> <span class="n">reason</span><span class="p">},</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
-            <span class="n">got</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">got</span><span class="o">.</span><span class="n">notes</span><span class="p">)</span>
+            <span class="n">got</span><span class="p">,</span>
+            <span class="n">status</span><span class="o">=</span><span class="n">RETRACTED</span><span class="p">,</span>
+            <span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">notes</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">got</span><span class="o">.</span><span class="n">notes</span><span class="p">),</span>
+            <span class="c1"># a channel may answer with a receipt of its own: these marks are not its business</span>
+            <span class="n">raw</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">got</span><span class="o">.</span><span class="n">raw</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">_MARKS</span><span class="p">}},</span>
         <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_marked_withdrawn</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prev</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""``prev`` remembering why it is withdrawn (a retry must do it for the same reason:</span>
+<span class="sd">        "done" completes a to-do), and whether anybody can have seen and ignored it."""</span>
+        <span class="k">if</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span> <span class="ow">and</span> <span class="n">reason</span> <span class="o">==</span> <span class="n">REPLACED</span><span class="p">:</span>  <span class="c1"># "done" still says more</span>
+            <span class="n">reason</span> <span class="o">=</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">WITHDRAW_REASON</span><span class="p">,</span> <span class="n">reason</span><span class="p">)</span>
+        <span class="n">due</span> <span class="o">=</span> <span class="n">_when</span><span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">at</span><span class="p">)</span>
+        <span class="n">early</span> <span class="o">=</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">DEFERRED</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">SCHEDULED</span><span class="p">,</span> <span class="n">WITHDRAWING</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">due</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">due</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
+        <span class="p">)</span>
+        <span class="n">raw</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="n">UNSEEN</span><span class="p">}</span>
+        <span class="n">unseen</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demote</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
+            <span class="n">early</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reply_may_be_lost</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">due</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+            <span class="n">prev</span><span class="p">,</span>
+            <span class="n">raw</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">raw</span><span class="p">,</span> <span class="n">WITHDRAW_REASON</span><span class="p">:</span> <span class="n">reason</span><span class="p">,</span> <span class="o">**</span><span class="p">({</span><span class="n">UNSEEN</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span> <span class="k">if</span> <span class="n">unseen</span> <span class="k">else</span> <span class="p">{})},</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reply_may_be_lost</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prev</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">came</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether a reply on this copy can go with it: none was looked for since the time</span>
+<span class="sd">        it was waited for ended."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">REPLIABLE</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">caps</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_capabilities</span><span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">channel</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span> <span class="ow">and</span> <span class="n">caps</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"readback"</span> <span class="ow">in</span> <span class="n">caps</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">UNSEEN</span> <span class="ow">in</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span>  <span class="c1"># such a copy is not read back while it waits</span>
+        <span class="n">looked</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_replies_looked_for</span><span class="p">(</span><span class="n">prev</span><span class="o">.</span><span class="n">channel</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">came</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">looked</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">looked</span> <span class="o">&lt;</span> <span class="n">came</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_demote</span><span class="p">[</span><span class="s2">"within"</span><span class="p">]</span>
 
 <div class="viewcode-block" id="Notifier.retract">
 <a class="viewcode-back" href="../../_autosummary/notices.base.html#notices.Notifier.retract">[docs]</a>
@@ -1217,7 +1325,9 @@
             <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">HELD</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"not withdrawn: test run"</span><span class="p">,))</span>
         <span class="k">if</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">DEFERRED</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
-                <span class="n">prev</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"withdrawn before it was sent"</span><span class="p">,)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_marked_withdrawn</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="p">),</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">RETRACTED</span><span class="p">,</span>
+                <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="s2">"withdrawn before it was sent"</span><span class="p">,),</span>
             <span class="p">)</span>
         <span class="k">if</span> <span class="n">channel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
@@ -1250,7 +1360,7 @@
         <span class="n">token</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">token</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">prev</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="n">notice_id</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">if</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span><span class="p">:</span>
-                <span class="n">reason</span> <span class="o">=</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"withdraw_reason"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">)</span>
+                <span class="n">reason</span> <span class="o">=</span> <span class="n">prev</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">WITHDRAW_REASON</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">)</span>
                 <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_withdraw</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">)</span>
             <span class="k">elif</span> <span class="n">prev</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">DEFERRED</span><span class="p">:</span>
                 <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_send_deferred</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">prev</span><span class="p">,</span> <span class="n">notice</span><span class="p">,</span> <span class="n">now</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
@@ -1323,7 +1433,6 @@
             <span class="p">]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="o">=</span> <span class="p">{</span>
                 <span class="s2">"answered"</span><span class="p">:</span> <span class="p">{</span><span class="n">e</span><span class="o">.</span><span class="n">key</span><span class="p">:</span> <span class="n">e</span><span class="o">.</span><span class="n">subject</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">events</span><span class="p">},</span>
-                <span class="c1"># silence only counts when somewhere a reply could be was looked at</span>
                 <span class="s2">"read_at"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_something</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">errors</span>
                 <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
@@ -1413,17 +1522,13 @@
                         <span class="p">)</span>
                 <span class="k">continue</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="k">if</span> <span class="s2">"readback"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span> <span class="ow">or</span> <span class="p">(</span>
-                    <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">real_ok</span>
+                <span class="k">if</span> <span class="s2">"readback"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="o">.</span><span class="n">capabilities</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="p">(</span>
+                    <span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">real_ok</span><span class="p">)</span>
+                    <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_off</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>  <span class="c1"># blocked by the OS: not until its next try</span>
+                    <span class="ow">or</span> <span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_readback_due</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>  <span class="c1"># read lately</span>
                 <span class="p">):</span>
-                    <span class="k">continue</span>
-                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_off</span><span class="p">(</span>
-                    <span class="n">name</span>
-                <span class="p">):</span>  <span class="c1"># blocked by the OS: not read until its next try</span>
-                    <span class="k">continue</span>
-                <span class="k">if</span> <span class="n">channel</span><span class="o">.</span><span class="n">real</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_readback_due</span><span class="p">(</span>
-                    <span class="n">name</span>
-                <span class="p">):</span>  <span class="c1"># read lately: not so soon</span>
                     <span class="k">continue</span>
                 <span class="n">events</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">channel</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="n">receipts</span><span class="p">))</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_read_something</span> <span class="o">=</span> <span class="kc">True</span>
@@ -1480,7 +1585,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5cf12315"></script>
+</div><script src="../../_static/documentation_options.js?v=b4d262a5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

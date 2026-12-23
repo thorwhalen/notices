@@ -279,10 +279,12 @@
 <p>A <strong>sender</strong> is what a notice says it is about: its <code class="docutils literal notranslate"><span class="pre">kind</span></code> and <code class="docutils literal notranslate"><span class="pre">project</span></code> (a notice with
 neither has no sender and is never demoted). When the last <code class="docutils literal notranslate"><span class="pre">after</span></code> tier 1 notices from one
 sender got no reply within <code class="docutils literal notranslate"><span class="pre">within</span></code>, its next tier 1 notice is ranked 2. One reply (or the
-sender retracting one, which means it was dealt with elsewhere) ends the streak.</p>
+sender retracting one, which means it was dealt with elsewhere) ends the streak; a copy
+withdrawn only because another took its place does not.</p>
 <p>Silence only counts where a reply was possible and has been looked for: a copy with a reply
-action (Done, Snooze) whose buttons reach the reply inbox or that can be read back, and a
-<code class="docutils literal notranslate"><span class="pre">poll</span></code> that read one of those after its window closed. So a host that never polls demotes
+action (Done, Snooze) that got a button reaching the reply inbox or that can be read back,
+and a <code class="docutils literal notranslate"><span class="pre">poll</span></code> that looked where the reply would be (the inbox, or that list) after its
+window closed. So a host that never polls demotes
 nothing, and a notice answered by opening its link alone is not judged.</p>
 <p>Off unless the settings say so:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">[</span><span class="n">demote</span><span class="p">]</span>
@@ -300,6 +302,12 @@ nothing, and a notice answered by opening its link alone is not judged.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#notices.demote.REPLIABLE" title="notices.demote.REPLIABLE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">REPLIABLE</span></code></a></p></td>
 <td><p>Set on a copy that could be replied to.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.demote.WITHDRAW_REASON" title="notices.demote.WITHDRAW_REASON"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WITHDRAW_REASON</span></code></a></p></td>
+<td><p>Why a copy was withdrawn, and the reason that means another copy took its place.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.demote.UNSEEN" title="notices.demote.UNSEEN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UNSEEN</span></code></a></p></td>
+<td><p>it was withdrawn before the time it was to arrive, or before a reply was looked for at the end of its window.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -307,7 +315,7 @@ nothing, and a notice answered by opening its link alone is not judged.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.demote.is_ignored" title="notices.demote.is_ignored"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_ignored</span></code></a>(notice, records, *, after, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.demote.is_ignored" title="notices.demote.is_ignored"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_ignored</span></code></a>(notice, records, *, after, ...[, ...])</p></td>
 <td><p>Whether <code class="docutils literal notranslate"><span class="pre">notice</span></code>'s sender has left <code class="docutils literal notranslate"><span class="pre">after</span></code> tier 1 notices in a row unanswered.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#notices.demote.read_settings" title="notices.demote.read_settings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_settings</span></code></a>(raw)</p></td>
@@ -336,12 +344,31 @@ nothing, and a notice answered by opening its link alone is not judged.</p>
 </dl>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.demote.UNSEEN">
+<span class="sig-prename descclassname"><span class="pre">notices.demote.</span></span><span class="sig-name descname"><span class="pre">UNSEEN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'unseen'</span></span><a class="headerlink" href="#notices.demote.UNSEEN" title="Link to this definition">¶</a></dt>
+<dd><p>it was withdrawn before
+the time it was to arrive, or before a reply was looked for at the end of its window.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Set on a replaced copy that nobody can be said to have ignored</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.demote.WITHDRAW_REASON">
+<span class="sig-prename descclassname"><span class="pre">notices.demote.</span></span><span class="sig-name descname"><span class="pre">WITHDRAW_REASON</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'withdraw_reason'</span></span><a class="headerlink" href="#notices.demote.WITHDRAW_REASON" title="Link to this definition">¶</a></dt>
+<dd><p>Why a copy was withdrawn, and the reason that means another copy took its place.</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="notices.demote.is_ignored">
-<span class="sig-prename descclassname"><span class="pre">notices.demote.</span></span><span class="sig-name descname"><span class="pre">is_ignored</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">records</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">after</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">within</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">answered</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">read_at</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/demote.html#is_ignored"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.demote.is_ignored" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">notices.demote.</span></span><span class="sig-name descname"><span class="pre">is_ignored</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">records</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">after</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">within</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">answered</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">read_at</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">looked_at</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/demote.html#is_ignored"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.demote.is_ignored" title="Link to this definition">¶</a></dt>
 <dd><p>Whether <code class="docutils literal notranslate"><span class="pre">notice</span></code>’s sender has left <code class="docutils literal notranslate"><span class="pre">after</span></code> tier 1 notices in a row unanswered.</p>
 <p><code class="docutils literal notranslate"><span class="pre">records</span></code> are the ledger’s notices and receipts, <code class="docutils literal notranslate"><span class="pre">answered</span></code> the ids that got a
-reply, <code class="docutils literal notranslate"><span class="pre">read_at</span></code> when replies were last looked for.</p>
+reply, <code class="docutils literal notranslate"><span class="pre">read_at</span></code> when replies were last looked for; <code class="docutils literal notranslate"><span class="pre">looked_at</span></code> says it for one
+copy, where that differs (<code class="docutils literal notranslate"><span class="pre">None</span></code>: never).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
@@ -420,6 +447,8 @@ reply, <code class="docutils literal notranslate"><span class="pre">read_at</spa
 <li><a class="reference internal" href="#">notices.demote</a><ul>
 <li><a class="reference internal" href="#notices.demote.REPLIABLE"><code class="docutils literal notranslate"><span class="pre">REPLIABLE</span></code></a></li>
 <li><a class="reference internal" href="#notices.demote.TIER"><code class="docutils literal notranslate"><span class="pre">TIER</span></code></a></li>
+<li><a class="reference internal" href="#notices.demote.UNSEEN"><code class="docutils literal notranslate"><span class="pre">UNSEEN</span></code></a></li>
+<li><a class="reference internal" href="#notices.demote.WITHDRAW_REASON"><code class="docutils literal notranslate"><span class="pre">WITHDRAW_REASON</span></code></a></li>
 <li><a class="reference internal" href="#notices.demote.is_ignored"><code class="docutils literal notranslate"><span class="pre">is_ignored()</span></code></a></li>
 <li><a class="reference internal" href="#notices.demote.read_settings"><code class="docutils literal notranslate"><span class="pre">read_settings()</span></code></a></li>
 </ul>
@@ -433,7 +462,7 @@ reply, <code class="docutils literal notranslate"><span class="pre">read_at</spa
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=5cf12315"></script>
+</div><script src="../_static/documentation_options.js?v=b4d262a5"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

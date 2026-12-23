@@ -278,19 +278,26 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">contextlib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">contextvars</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">itertools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_secrets</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">,</span> <span class="n">timezone</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Iterator</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notifier</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.claude_code</span><span class="w"> </span><span class="kn">import</span> <span class="n">notice_from_hook</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels</span><span class="w"> </span><span class="kn">import</span> <span class="n">plugins</span> <span class="k">as</span> <span class="n">_plugins</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">aware</span><span class="p">,</span> <span class="n">now_utc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_real_send_allowed</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.demote</span><span class="w"> </span><span class="kn">import</span> <span class="n">REPLACED</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.ledger</span><span class="w"> </span><span class="kn">import</span> <span class="n">when</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">ORPHANED</span><span class="p">,</span> <span class="n">WITHDRAWING</span><span class="p">,</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">aware</span><span class="p">,</span> <span class="n">now_utc</span>
 
 <span class="n">_RELATIVE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\+?(\d+)\s*([smhdw])$"</span><span class="p">)</span>
+<span class="c1">#: How many earlier reports of one kind are kept, however old, to be withdrawn later.</span>
+<span class="n">MAX_STUCK</span> <span class="o">=</span> <span class="mi">3</span>
 <span class="n">_UNIT</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"s"</span><span class="p">:</span> <span class="s2">"seconds"</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">:</span> <span class="s2">"minutes"</span><span class="p">,</span> <span class="s2">"h"</span><span class="p">:</span> <span class="s2">"hours"</span><span class="p">,</span> <span class="s2">"d"</span><span class="p">:</span> <span class="s2">"days"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">:</span> <span class="s2">"weeks"</span><span class="p">}</span>
 
 
@@ -514,7 +521,11 @@
 <div class="viewcode-block" id="hook">
 <a class="viewcode-back" href="../../_autosummary/notices.tools.html#notices.tools.hook">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">hook</span><span class="p">(</span><span class="n">payload</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Send what a Claude Code ``Notification`` hook reports (JSON on stdin, or ``payload``)."""</span>
+<span class="w">    </span><span class="sd">"""Send what a Claude Code ``Notification`` hook reports (JSON on stdin, or ``payload``).</span>
+
+<span class="sd">    It replaces the session's last report of the same kind. When that one cannot be</span>
+<span class="sd">    withdrawn, ``tick`` tries again: schedule it, or the old copy stays.</span>
+<span class="sd">    """</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">payload</span> <span class="k">if</span> <span class="n">payload</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">sys</span><span class="o">.</span><span class="n">stdin</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a hook payload is a JSON object"</span><span class="p">)</span>
@@ -524,10 +535,68 @@
     <span class="n">nf</span> <span class="o">=</span> <span class="n">_nf</span><span class="p">()</span>
     <span class="c1"># The runtime reports each event once, so each report is a new one, even when it reads</span>
     <span class="c1"># like the last: withdraw that one, or nothing would be sent.</span>
-    <span class="k">if</span> <span class="n">nf</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">nf</span><span class="o">.</span><span class="n">retract</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"replaced"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="s2">"receipts"</span><span class="p">:</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">nf</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">)]}</span></div>
+    <span class="k">with</span> <span class="n">nf</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">lock</span><span class="p">():</span>
+        <span class="n">notice</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="n">_free_id</span><span class="p">(</span><span class="n">nf</span><span class="p">,</span> <span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">))</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="s2">"receipts"</span><span class="p">:</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">nf</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">)]}</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_free_id</span><span class="p">(</span><span class="n">nf</span><span class="p">:</span> <span class="n">Notifier</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Withdraw what earlier reports left under ``id`` (or ``id:2``, ``id:3``, ...), and</span>
+<span class="sd">    return the first of these ids with no copy still out.</span>
+
+<span class="sd">    A copy that cannot be withdrawn keeps its id, and ``tick`` tries again: under that id</span>
+<span class="sd">    the new report would be ranked at the old one's time, or not sent at all. A record that</span>
+<span class="sd">    cannot be read keeps its id too. Past :data:`MAX_STUCK` copies, those older than the</span>
+<span class="sd">    notifier's ``give_up`` are given up, so a channel that never withdraws does not fill</span>
+<span class="sd">    the ledger.</span>
+<span class="sd">    """</span>
+    <span class="n">earlier</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"</span><span class="si">{</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="nb">id</span><span class="p">)</span><span class="si">}</span><span class="s2">(?::([1-9][0-9]</span><span class="se">{{</span><span class="s2">0,8</span><span class="se">}}</span><span class="s2">))?"</span><span class="p">)</span>
+    <span class="n">taken</span><span class="p">,</span> <span class="n">stuck</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(),</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">known</span> <span class="ow">in</span> <span class="n">nf</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">ids</span><span class="p">():</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">found</span> <span class="o">:=</span> <span class="n">earlier</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">known</span><span class="p">)):</span>
+            <span class="k">continue</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">found</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">or</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">live</span> <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">WITHDRAWING</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">_copies</span><span class="p">(</span><span class="n">nf</span><span class="p">,</span> <span class="n">known</span><span class="p">)):</span>
+                <span class="n">nf</span><span class="o">.</span><span class="n">retract</span><span class="p">(</span><span class="n">known</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">REPLACED</span><span class="p">)</span>
+            <span class="n">left</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">_copies</span><span class="p">(</span><span class="n">nf</span><span class="p">,</span> <span class="n">known</span><span class="p">)</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span><span class="p">]</span>
+        <span class="k">except</span> <span class="p">(</span>
+            <span class="ne">Exception</span>
+        <span class="p">):</span>  <span class="c1"># a damaged record: ``tick`` reports it, and this report is sent</span>
+            <span class="n">taken</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">left</span><span class="p">:</span>
+            <span class="n">taken</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+            <span class="n">stuck</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">min</span><span class="p">(</span><span class="n">_sent_at</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">left</span><span class="p">),</span> <span class="n">known</span><span class="p">,</span> <span class="n">left</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">is_real_send_allowed</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">sent_at</span><span class="p">,</span> <span class="n">known</span><span class="p">,</span> <span class="n">left</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">stuck</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">])[:</span><span class="o">-</span><span class="n">MAX_STUCK</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">nf</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span> <span class="o">-</span> <span class="n">sent_at</span> <span class="o">&gt;</span> <span class="n">nf</span><span class="o">.</span><span class="n">give_up</span><span class="p">:</span>
+                <span class="k">with</span> <span class="n">contextlib</span><span class="o">.</span><span class="n">suppress</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>  <span class="c1"># damaged: ``tick`` reports it</span>
+                    <span class="n">_give_up</span><span class="p">(</span><span class="n">nf</span><span class="p">,</span> <span class="n">known</span><span class="p">,</span> <span class="n">left</span><span class="p">)</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">itertools</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">taken</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">id</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">id</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_sent_at</span><span class="p">(</span><span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">datetime</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""When a copy was sent; long ago when its record does not say."""</span>
+    <span class="k">return</span> <span class="n">when</span><span class="p">(</span><span class="n">receipt</span><span class="o">.</span><span class="n">at</span><span class="p">)</span> <span class="ow">or</span> <span class="n">datetime</span><span class="o">.</span><span class="n">min</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tzinfo</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_give_up</span><span class="p">(</span><span class="n">nf</span><span class="p">:</span> <span class="n">Notifier</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">copies</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">gone</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">r</span><span class="o">.</span><span class="n">channel</span><span class="p">:</span> <span class="n">replace</span><span class="p">(</span>
+            <span class="n">r</span><span class="p">,</span>
+            <span class="n">status</span><span class="o">=</span><span class="n">ORPHANED</span><span class="p">,</span>
+            <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="sa">f</span><span class="s2">"given up: it could not be withdrawn (</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">error</span><span class="si">}</span><span class="s2">)"</span><span class="p">,),</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">copies</span>
+    <span class="p">}</span>
+    <span class="n">nf</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="n">nf</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">notice</span><span class="p">(</span><span class="nb">id</span><span class="p">),</span> <span class="n">gone</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_copies</span><span class="p">(</span><span class="n">nf</span><span class="p">:</span> <span class="n">Notifier</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">nf</span><span class="o">.</span><span class="n">ledger</span><span class="o">.</span><span class="n">receipts</span><span class="p">(</span><span class="nb">id</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
 
 
 <span class="n">_dispatch_funcs</span> <span class="o">=</span> <span class="p">[</span><span class="n">send</span><span class="p">,</span> <span class="n">retract</span><span class="p">,</span> <span class="n">poll</span><span class="p">,</span> <span class="n">tick</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">channels</span><span class="p">,</span> <span class="n">route</span><span class="p">,</span> <span class="n">digest</span><span class="p">,</span> <span class="n">hook</span><span class="p">]</span>
@@ -561,7 +630,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5cf12315"></script>
+</div><script src="../../_static/documentation_options.js?v=b4d262a5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

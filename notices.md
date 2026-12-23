@@ -1,4 +1,4 @@
-> built 2026-12-23 17:46 UTC from 20769b7 (main) · notices 0.0.23. Details: build_info.json
+> built 2026-12-23 17:56 UTC from eed03e4 (main) · notices 0.0.24. Details: build_info.json
 
 # index.html.md
 
@@ -2171,11 +2171,13 @@ Demoting a sender whose interrupting notices go unanswered, so the channel is no
 A **sender** is what a notice says it is about: its `kind` and `project` (a notice with
 neither has no sender and is never demoted). When the last `after` tier 1 notices from one
 sender got no reply within `within`, its next tier 1 notice is ranked 2. One reply (or the
-sender retracting one, which means it was dealt with elsewhere) ends the streak.
+sender retracting one, which means it was dealt with elsewhere) ends the streak; a copy
+withdrawn only because another took its place does not.
 
 Silence only counts where a reply was possible and has been looked for: a copy with a reply
-action (Done, Snooze) whose buttons reach the reply inbox or that can be read back, and a
-`poll` that read one of those after its window closed. So a host that never polls demotes
+action (Done, Snooze) that got a button reaching the reply inbox or that can be read back,
+and a `poll` that looked where the reply would be (the inbox, or that list) after its
+window closed. So a host that never polls demotes
 nothing, and a notice answered by opening its link alone is not judged.
 
 Off unless the settings say so:
@@ -2188,16 +2190,18 @@ within = "1d"    # how long a reply is waited for: 30m, 2h, 1d
 
 ### Module Attributes
 
-| [`TIER`](_autosummary/notices.demote.html.md#notices.demote.TIER)      | the tier a copy was sent with, and whether it was demoted to it.   |
-|------------------------------------------------------------|--------------------------------------------------------------------|
-| [`REPLIABLE`](_autosummary/notices.demote.html.md#notices.demote.REPLIABLE) | Set on a copy that could be replied to.                            |
+| [`TIER`](_autosummary/notices.demote.html.md#notices.demote.TIER)            | the tier a copy was sent with, and whether it was demoted to it.                                              |
+|------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| [`REPLIABLE`](_autosummary/notices.demote.html.md#notices.demote.REPLIABLE)       | Set on a copy that could be replied to.                                                                       |
+| [`WITHDRAW_REASON`](_autosummary/notices.demote.html.md#notices.demote.WITHDRAW_REASON) | Why a copy was withdrawn, and the reason that means another copy took its place.                              |
+| [`UNSEEN`](_autosummary/notices.demote.html.md#notices.demote.UNSEEN)          | it was withdrawn before the time it was to arrive, or before a reply was looked for at the end of its window. |
 
 ### Functions
 
-| [`is_ignored`](_autosummary/notices.demote.html.md#notices.demote.is_ignored)(notice, records, \*, after, ...)   | Whether `notice`'s sender has left `after` tier 1 notices in a row unanswered.   |
-|------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
-| [`read_settings`](_autosummary/notices.demote.html.md#notices.demote.read_settings)(raw)                            | `{"after": int, "within": timedelta}` from a `[demote]` section, or None (off).  |
-| `sender_of`(notice)                                                                            |                                                                                  |
+| [`is_ignored`](_autosummary/notices.demote.html.md#notices.demote.is_ignored)(notice, records, \*, after, ...[, ...])   | Whether `notice`'s sender has left `after` tier 1 notices in a row unanswered.   |
+|-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| [`read_settings`](_autosummary/notices.demote.html.md#notices.demote.read_settings)(raw)                                   | `{"after": int, "within": timedelta}` from a `[demote]` section, or None (off).  |
+| `sender_of`(notice)                                                                                   |                                                                                  |
 
 ### notices.demote.REPLIABLE *= 'repliable'*
 
@@ -2210,12 +2214,25 @@ the tier a copy was sent with, and whether it was demoted to it.
 * **Type:**
   Keys of `Receipt.raw`
 
-### notices.demote.is_ignored(notice, records, `*`, after, within, answered, read_at)
+### notices.demote.UNSEEN *= 'unseen'*
+
+it was withdrawn before
+the time it was to arrive, or before a reply was looked for at the end of its window.
+
+* **Type:**
+  Set on a replaced copy that nobody can be said to have ignored
+
+### notices.demote.WITHDRAW_REASON *= 'withdraw_reason'*
+
+Why a copy was withdrawn, and the reason that means another copy took its place.
+
+### notices.demote.is_ignored(notice, records, `*`, after, within, answered, read_at, looked_at=None)
 
 Whether `notice`’s sender has left `after` tier 1 notices in a row unanswered.
 
 `records` are the ledger’s notices and receipts, `answered` the ids that got a
-reply, `read_at` when replies were last looked for.
+reply, `read_at` when replies were last looked for; `looked_at` says it for one
+copy, where that differs (`None`: never).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -3238,6 +3255,9 @@ Send what the `digest` channel collected as one notice on `to`. Run it daily.
 
 Send what a Claude Code `Notification` hook reports (JSON on stdin, or `payload`).
 
+It replaces the session’s last report of the same kind. When that one cannot be
+withdrawn, `tick` tries again: schedule it, or the old copy stays.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
@@ -3339,7 +3359,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 17:46 UTC** from commit 20769b7 on branch main, for **notices 0.0.23** (from pyproject.toml).
+This documentation was built on **2026-12-23 17:56 UTC** from commit eed03e4 on branch main, for **notices 0.0.24** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3348,7 +3368,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 20769b7c241234d95931daf1515083d9581819db |
+| Commit              | eed03e4032e2d48a8214928ce370ab94164186ea |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -3359,9 +3379,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 51397912991                                                                   |
+| Run          | 51400016421                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 20769b7c241234d95931daf1515083d9581819db (in the history of the built commit) |
+| Event commit | eed03e4032e2d48a8214928ce370ab94164186ea (in the history of the built commit) |
 
 ## Tools
 
@@ -3386,13 +3406,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.23, the same as the documented version.
+Latest release: 0.0.24, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 20769b7c241234d95931daf1515083d9581819db
+git checkout eed03e4032e2d48a8214928ce370ab94164186ea
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
