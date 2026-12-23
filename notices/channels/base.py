@@ -92,6 +92,18 @@ class Channel:
         channel alone for a while instead of asking again on every call."""
         return None
 
+    def access_granted(self) -> bool | None:
+        """Whether the OS says, without asking the person anything, that this channel may be
+        used: ``None`` when it cannot say. ``True`` turns an unanswered call from "a prompt
+        is probably waiting" into "the app is slow", which is left alone far less long: say
+        it only in a channel that has :meth:`find`, or each retry could leave another copy."""
+        return None
+
+    def find(self, notice: Notice) -> str | None:
+        """The handle of an open copy of ``notice`` already on this channel, else ``None``.
+        Asked only after a send that got no answer; a channel that cannot tell says ``None``."""
+        return None
+
     # --- helpers for plugins -------------------------------------------------------
     def receipt(
         self, notice: Notice, *, handle: str | None = None, notes=(), raw=None

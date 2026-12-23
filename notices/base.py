@@ -78,8 +78,19 @@ DFLT_GIVE_UP = timedelta(hours=24)
 #: How long a channel the OS will not let us use (``Channel.access_problem``) is left alone
 #: before one more try: asking every minute only piles up permission requests.
 DFLT_ACCESS_BACKOFF = timedelta(hours=6)
+#: The same when the OS says access is granted: the app was only slow to answer (a busy
+#: machine), so it is tried again soon, yet not on every call of a run.
+DFLT_SLOW_BACKOFF = timedelta(minutes=5)
 #: Where the blocked channels are kept in the ledger's state.
 _ACCESS = "access_blocked"
+#: Where the channels that were only slow are kept, apart from the blocked ones.
+_SLOW = "access_slow"
+#: Set in ``Receipt.raw`` when a send got no answer in time: the copy may exist all the same,
+#: so the next try looks for it (:meth:`Channel.find`) before making another.
+#: Its value counts the searches that failed: after ``_MAX_SEARCHES`` the notice is simply
+#: sent, since a reminder lost is worse than one shown twice.
+_UNSURE = "may_be_out"
+_MAX_SEARCHES = 2
 #: How often a real channel is read back at most, however often ``poll`` runs: reading an
 #: Apple app back is one slow scripted call (tens of seconds on a big list), and a done tick
 #: on a to-do is not urgent to the minute. What a read-back reports is the app's state, so
@@ -133,6 +144,7 @@ class Notifier:
         keep: timedelta = DFLT_KEEP,
         give_up: timedelta = DFLT_GIVE_UP,
         access_backoff: timedelta = DFLT_ACCESS_BACKOFF,
+        slow_backoff: timedelta = DFLT_SLOW_BACKOFF,
         readback_every: timedelta = DFLT_READBACK_EVERY,
     ):
         self.settings = _config.load(settings)
@@ -147,6 +159,7 @@ class Notifier:
             self.ledger = Ledger({})
         self.give_up = give_up
         self.access_backoff = access_backoff
+        self.slow_backoff = slow_backoff
         self.readback_every = readback_every
         #: Channels newly found blocked by this notifier (said once; see :meth:`blocked`).
         self.newly_blocked: list[str] = []
@@ -653,13 +666,18 @@ class Notifier:
             mode = "now"
         at_iso = notice.at.isoformat() if notice.at else self.clock().isoformat()
         sendable, notes = self._prepare(channel, notice, token)
+        unsure = {k: v for k, v in (prev.raw if prev else {}).items() if k == _UNSURE}
         base = _marked(
             Receipt(
                 notice.id,
                 channel.name,
                 SENT,
                 at=at_iso,
-                raw={**self._tier_marks(notice), **self._reply_marks(channel, notice)},
+                raw={
+                    **self._tier_marks(notice),
+                    **self._reply_marks(channel, notice),
+                    **unsure,
+                },
             ),
             sendable.fingerprint(),
         )
@@ -694,16 +712,35 @@ class Notifier:
             if op == "update" and live_prev:
                 return kept(f"update {held}")
             return replace(base, status=FAILED, error=held, notes=tuple(notes))
+        out, searches = None, unsure.get(_UNSURE)
+        if searches is not None and op != "update" and searches < _MAX_SEARCHES:
+            try:
+                out = channel.find(notice)
+            except (
+                Exception
+            ) as e:  # paused as usual, so the next try is not in the same slow spell
+                self._access_failed(channel, e)
+                raw = {**base.raw, _UNSURE: searches + 1}
+                error = f"looking for the earlier copy: {type(e).__name__}: {e}"
+                return replace(
+                    base, status=FAILED, error=error, notes=tuple(notes), raw=raw
+                )
         try:
             if op == "update":
                 got = channel.update(prev, sendable, at=at, links=links)
             else:
-                got = channel.send(sendable, at=at, links=links)
+                if out:  # the send that got no answer did arrive
+                    there = replace(base, handle=out)
+                    got = channel.update(there, sendable, at=at, links=links)
+                else:
+                    got = channel.send(sendable, at=at, links=links)
         except Exception as e:  # a channel failure is a receipt, never a crash
             self._access_failed(channel, e)
             error = f"{type(e).__name__}: {e}"
             if op == "update" and live_prev:
                 return kept(f"update failed: {error}")
+            if "timed out" in error:
+                base = replace(base, raw={**base.raw, _UNSURE: 0})
             return replace(base, status=FAILED, error=error, notes=tuple(notes))
         self._access_ok(channel)
         return replace(
@@ -713,48 +750,94 @@ class Notifier:
             status=SCHEDULED if at else SENT,
             at=at_iso,
             fingerprint=base.fingerprint,
-            raw={**got.raw, **base.raw},
+            raw={k: v for k, v in {**got.raw, **base.raw}.items() if k != _UNSURE},
             notes=tuple(notes) + tuple(got.notes),
             error=None,
             attempts=0,
         )
 
     # --- access: a channel the OS will not let us use is left alone for a while ------------
+    # Two pauses, kept apart because the ledger is shared by programs that macOS grants
+    # access one by one. "Blocked" is about the program: one that is surely allowed goes
+    # past it and leaves it standing for the others. "Slow" is about the app: it holds for
+    # every program.
     def blocked(self) -> dict[str, dict[str, str]]:
-        """The channels left alone because the OS refused them or never answered:
+        """The channels left alone because the OS refused them, or they never answered:
         ``{name: {"why", "since", "until"}}`` (``until``: the next try)."""
-        return dict(self.ledger.state().get(_ACCESS) or {})
+        return {**self._pauses(_ACCESS), **self._pauses(_SLOW)}
+
+    def _pauses(self, kind: str) -> dict[str, dict[str, Any]]:
+        """The pauses of one kind as stored; a damaged one counts as none."""
+        stored = self.ledger.state().get(kind)
+        return {
+            name: dict(entry)
+            for name, entry in (stored if isinstance(stored, Mapping) else {}).items()
+            if isinstance(entry, Mapping)
+            and all(isinstance(entry.get(k), str) for k in ("why", "since", "until"))
+            and isinstance(entry.get("tries", 0), int)
+        }
 
     def _held_off(self, name: str) -> str | None:
         """Why channel ``name`` is not to be called now, or ``None`` (not blocked, or due a try)."""
-        entry = self.blocked().get(name)
-        if not entry or str(entry.get("until") or "") <= self.clock().isoformat():
-            return None
-        return f"skipped: {entry['why']}; blocked since {entry['since']}, next try after {entry['until']}"
+        for kind in (_SLOW, _ACCESS):
+            entry = self._pauses(kind).get(name)
+            if not entry or entry["until"] <= self.clock().isoformat():
+                continue
+            if kind == _ACCESS and self._granted(name):
+                continue  # no prompt can come of a call by this program
+            return f"skipped: {entry['why']}; blocked since {entry['since']}, next try after {entry['until']}"
+        return None
+
+    def _granted(self, name: str) -> bool:
+        """Whether the OS itself says channel ``name`` may be used (asked without a prompt)."""
+        try:
+            return self.channel(name).access_granted() is True
+        except Exception:  # unsure is not granted
+            return False
 
     def _access_failed(self, channel: Channel, error: Exception) -> None:
-        """Block ``channel`` for :attr:`access_backoff` when ``error`` is an access problem.
-        The first block is said once (in :attr:`errors` and :attr:`newly_blocked`); a failed
+        """Pause ``channel`` when ``error`` is an access problem: for :attr:`access_backoff`,
+        or, when the OS says access is granted (the app was slow), for :attr:`slow_backoff`,
+        doubled at each failure in a row and never longer than the other.
+        The first one is said once (in :attr:`errors` and :attr:`newly_blocked`); a failed
         retry keeps its ``since`` and is not said again."""
         why = channel.access_problem(error)
         if not why:
             return
         state = self.ledger.state()
-        blocked = dict(state.get(_ACCESS) or {})
-        now = self.clock()
-        first = channel.name not in blocked
-        blocked[channel.name] = {
+        now, wait, kind, tries = self.clock(), self.access_backoff, _ACCESS, 1
+        if self._granted(channel.name):
+            kind, why = _SLOW, "slow: allowed, but no answer in time"
+        entries = self._pauses(kind)
+        before = entries.get(channel.name) or {}
+        if kind == _SLOW:
+            tries = before.get("tries", 0) + 1
+            wait = min(self.slow_backoff * 2 ** min(tries - 1, 16), wait)
+        entries[channel.name] = {
             "why": why,
-            "since": (blocked.get(channel.name) or {}).get("since") or now.isoformat(),
-            "until": (now + self.access_backoff).isoformat(),
+            "since": before.get("since") or now.isoformat(),
+            "until": (now + wait).isoformat(),
+            **({"tries": tries} if kind == _SLOW else {}),
         }
-        state[_ACCESS] = blocked
+        state[kind] = entries
         self.ledger.save_state(state)
-        if first:
+        if not before:
             self.newly_blocked.append(channel.name)
             self.errors.append(
-                f"{channel.name}: {why}; left alone until {blocked[channel.name]['until']}"
+                f"{channel.name}: {why}; left alone until {entries[channel.name]['until']}"
             )
+
+    def _access_ok(self, channel: Channel) -> None:
+        """A call on ``channel`` worked: it is not slow, nor blocked for this program. A
+        block still running was set by another program, which may still be refused."""
+        state, now = self.ledger.state(), self.clock().isoformat()
+        slow, blocked = self._pauses(_SLOW), self._pauses(_ACCESS)
+        was = slow.pop(channel.name, None)
+        if (blocked.get(channel.name) or {}).get("until", "") <= now:
+            was = blocked.pop(channel.name, None) or was
+        if was is not None:
+            state[_SLOW], state[_ACCESS] = slow, blocked
+            self.ledger.save_state(state)
 
     def _readback_due(self, name: str) -> bool:
         """Whether channel ``name`` was last read back at least :attr:`readback_every` ago."""
@@ -772,14 +855,6 @@ class Notifier:
             name: self.clock().isoformat(),
         }
         self.ledger.save_state(state)
-
-    def _access_ok(self, channel: Channel) -> None:
-        """A call on ``channel`` worked: it is no longer blocked."""
-        state = self.ledger.state()
-        blocked = dict(state.get(_ACCESS) or {})
-        if blocked.pop(channel.name, None) is not None:
-            state[_ACCESS] = blocked
-            self.ledger.save_state(state)
 
     def _try_retract(self, channel: Channel, prev: Receipt, *, reason: str) -> Receipt:
         """Withdraw one copy: ``retracted``, or ``withdrawing`` with the error if it failed."""
@@ -905,7 +980,7 @@ class Notifier:
         mode = self._mode(channel, notice.at, now)
         if mode == "defer":
             return None
-        got = self._execute(channel, notice, {"op": mode, "mode": mode}, None, token)
+        got = self._execute(channel, notice, {"op": mode, "mode": mode}, prev, token)
         if got.status == FAILED:
             late = notice.at is not None and now - notice.at > self.give_up
             got = replace(
@@ -913,6 +988,7 @@ class Notifier:
                 status=FAILED if late else DEFERRED,
                 attempts=prev.attempts + 1,
                 error=got.error,
+                raw={**prev.raw, **{k: v for k, v in got.raw.items() if k == _UNSURE}},
             )
         return got
 

@@ -23,6 +23,7 @@ from notices.channels._osascript import (
     FIELD_SEP,
     date_lines,
     hint_for,
+    may_automate,
     on_macos,
     osascript,
     quote,
@@ -30,6 +31,8 @@ from notices.channels._osascript import (
 from notices.channels.base import Channel, no_links
 from notices.model import Capabilities, Event, Notice, Receipt, now_utc
 
+#: The app this channel controls, as macOS names it.
+APP_ID = "com.apple.reminders"
 DFLT_LIST = "notices"
 ID_PREFIX = "notices:"
 
@@ -75,6 +78,10 @@ class AppleRemindersChannel(Channel):
     def access_problem(self, error: Exception) -> str | None:
         return access_problem(error)
 
+    def access_granted(self) -> bool | None:
+        # A substituted ``run`` is not this Mac: what macOS says does not apply to it.
+        return may_automate(APP_ID) if self._run is base.run else None
+
     def _osa(self, script: str, *, timeout: float | None = None) -> str:
         kw = {} if timeout is None else {"timeout": timeout}
         return osascript(script, run=self._run, **kw)
@@ -89,6 +96,9 @@ class AppleRemindersChannel(Channel):
     ) -> Receipt:
         self._osa(update_script(receipt.handle, notice, at=at))
         return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
+
+    def find(self, notice: Notice) -> str | None:
+        return self._osa(find_script(notice.id, list_name=self.list_name)) or None
 
     def amend(self, receipt: Receipt, notice: Notice) -> Receipt:
         self._osa(amend_script(receipt.handle, notice))
@@ -193,6 +203,22 @@ def update_script(handle: str | None, notice: Notice, *, at=None) -> str:
             "  set completed of r to false",  # a changed notice is open again
             *[f"  {s}" for s in sets],
             "  return id of r",
+            "end tell",
+        ]
+    )
+
+
+def find_script(notice_id: str, *, list_name: str = DFLT_LIST) -> str:
+    """The id of the open reminder whose body ends with this notice's line, or nothing."""
+    line = quote(f"{ID_PREFIX}{notice_id}")
+    return "\n".join(
+        [
+            'tell application "Reminders"',
+            f"  set ln to {quote(list_name)}",
+            '  if not (exists list ln) then return ""',
+            f"  set found to id of (reminders of list ln whose completed is false and body ends with {line})",
+            '  if found is {} then return ""',
+            "  return item 1 of found",
             "end tell",
         ]
     )
