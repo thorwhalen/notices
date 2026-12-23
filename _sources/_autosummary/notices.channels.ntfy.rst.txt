@@ -10,6 +10,7 @@ notices.channels.ntfy
    
       SERVER_ENV
       SCHEDULE_HORIZON
+      CLEAR
       PRIORITY
       MIN_DELAY
       BASE_FEATURES

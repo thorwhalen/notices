@@ -285,8 +285,10 @@ ntfy-safe sequence id (<a class="reference internal" href="#notices.channels.ntf
 <li><p><code class="docutils literal notranslate"><span class="pre">topic</span></code>: a secret reference (see <a class="reference internal" href="notices.secrets.html#module-notices.secrets" title="notices.secrets"><code class="xref py py-mod docutils literal notranslate"><span class="pre">notices.secrets</span></code></a>), default <code class="docutils literal notranslate"><span class="pre">env:NTFY_TOPIC</span></code>.
 A topic on a public server is a shared secret: anyone who knows it can read it. It is
 resolved when sending, never when constructing.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">server</span></code>: default <code class="docutils literal notranslate"><span class="pre">$NTFY_URL</span></code>, else <code class="docutils literal notranslate"><span class="pre">https://ntfy.sh</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">token</span></code>: a secret reference for an access token, sent as a Bearer token.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">server</span></code>: default <code class="docutils literal notranslate"><span class="pre">$NTFY_URL</span></code>, else <code class="docutils literal notranslate"><span class="pre">https://ntfy.sh</span></code>. It may be under a sub-path
+(<code class="docutils literal notranslate"><span class="pre">https://host.example/ntfy</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">token</span></code>: a secret reference for an access token, sent as a Bearer token. It is the one
+way to give a token: with ntfy’s <code class="docutils literal notranslate"><span class="pre">?auth=</span></code> in <code class="docutils literal notranslate"><span class="pre">server</span></code> a message cannot be withdrawn.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">exposure</span></code>: <code class="docutils literal notranslate"><span class="pre">public</span></code> (default: the facade redacts unless <code class="docutils literal notranslate"><span class="pre">Notice.reveal</span></code>) or
 <code class="docutils literal notranslate"><span class="pre">private</span></code> for a self-hosted server only you can read.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reliable_retract</span></code>: set <code class="docutils literal notranslate"><span class="pre">True</span></code> only when you have verified that on your server a
@@ -313,13 +315,16 @@ anything further and sends it from <code class="docutils literal notranslate"><s
 <tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.ntfy.SCHEDULE_HORIZON" title="notices.channels.ntfy.SCHEDULE_HORIZON"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SCHEDULE_HORIZON</span></code></a></p></td>
 <td><p>ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.PRIORITY" title="notices.channels.ntfy.PRIORITY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PRIORITY</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.CLEAR" title="notices.channels.ntfy.CLEAR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLEAR</span></code></a></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">value</span></code> of a <code class="docutils literal notranslate"><span class="pre">view</span></code> action whose tap also dismisses the notification.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.ntfy.PRIORITY" title="notices.channels.ntfy.PRIORITY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PRIORITY</span></code></a></p></td>
 <td><p>ntfy's priority levels, one to one with <a class="reference internal" href="notices.model.html#notices.model.URGENCIES" title="notices.model.URGENCIES"><code class="xref py py-data docutils literal notranslate"><span class="pre">notices.model.URGENCIES</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.ntfy.MIN_DELAY" title="notices.channels.ntfy.MIN_DELAY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_DELAY</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.MIN_DELAY" title="notices.channels.ntfy.MIN_DELAY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_DELAY</span></code></a></p></td>
 <td><p>ntfy refuses a delay shorter than this; anything closer is sent now.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.ntfy.BASE_FEATURES" title="notices.channels.ntfy.BASE_FEATURES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BASE_FEATURES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.ntfy.BASE_FEATURES" title="notices.channels.ntfy.BASE_FEATURES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BASE_FEATURES</span></code></a></p></td>
 <td><p>The features always declared; <code class="docutils literal notranslate"><span class="pre">reliable_retract</span></code> is added by the setting.</p></td>
 </tr>
 </tbody>
@@ -352,6 +357,13 @@ anything further and sends it from <code class="docutils literal notranslate"><s
 <dt class="sig sig-object py" id="notices.channels.ntfy.BASE_FEATURES">
 <span class="sig-prename descclassname"><span class="pre">notices.channels.ntfy.</span></span><span class="sig-name descname"><span class="pre">BASE_FEATURES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('schedule',</span> <span class="pre">'update',</span> <span class="pre">'retract',</span> <span class="pre">'actions',</span> <span class="pre">'urgency')</span></span><a class="headerlink" href="#notices.channels.ntfy.BASE_FEATURES" title="Link to this definition">¶</a></dt>
 <dd><p>The features always declared; <code class="docutils literal notranslate"><span class="pre">reliable_retract</span></code> is added by the setting.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.channels.ntfy.CLEAR">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.ntfy.</span></span><span class="sig-name descname"><span class="pre">CLEAR</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'clear'</span></span><a class="headerlink" href="#notices.channels.ntfy.CLEAR" title="Link to this definition">¶</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">value</span></code> of a <code class="docutils literal notranslate"><span class="pre">view</span></code> action whose tap also dismisses the notification. A reply
+button always does.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -523,6 +535,7 @@ redacts) until the settings say <code class="docutils literal notranslate"><span
             <ul>
 <li><a class="reference internal" href="#">notices.channels.ntfy</a><ul>
 <li><a class="reference internal" href="#notices.channels.ntfy.BASE_FEATURES"><code class="docutils literal notranslate"><span class="pre">BASE_FEATURES</span></code></a></li>
+<li><a class="reference internal" href="#notices.channels.ntfy.CLEAR"><code class="docutils literal notranslate"><span class="pre">CLEAR</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.ntfy.MIN_DELAY"><code class="docutils literal notranslate"><span class="pre">MIN_DELAY</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.ntfy.NtfyChannel"><code class="docutils literal notranslate"><span class="pre">NtfyChannel</span></code></a><ul>
 <li><a class="reference internal" href="#notices.channels.ntfy.NtfyChannel.check"><code class="docutils literal notranslate"><span class="pre">NtfyChannel.check()</span></code></a></li>
@@ -547,7 +560,7 @@ redacts) until the settings say <code class="docutils literal notranslate"><span
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f5b15773"></script>
+</div><script src="../_static/documentation_options.js?v=5cf12315"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

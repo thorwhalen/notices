@@ -58,7 +58,8 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 A button on a notice. `kind` is one of `ACTION_KINDS`.
 
 `value` qualifies the action (a snooze length such as `"1h"` or `"tomorrow"`);
-`url` is the target of a `view` action.
+`url` is the target of a `view` action, whose `value` may be `"clear"`: a tap
+then also dismisses the notification, on a channel that can (ntfy).
 
 ### *class* notices.Capabilities(features=frozenset({}), horizon=None, min_lead=datetime.timedelta(0), exposure='private', max_actions=None)
 

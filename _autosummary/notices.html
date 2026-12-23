@@ -374,7 +374,8 @@ functions (<a class="reference internal" href="#notices.send" title="notices.sen
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>A button on a notice. <code class="docutils literal notranslate"><span class="pre">kind</span></code> is one of <code class="xref py py-data docutils literal notranslate"><span class="pre">ACTION_KINDS</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">value</span></code> qualifies the action (a snooze length such as <code class="docutils literal notranslate"><span class="pre">&quot;1h&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;tomorrow&quot;</span></code>);
-<code class="docutils literal notranslate"><span class="pre">url</span></code> is the target of a <code class="docutils literal notranslate"><span class="pre">view</span></code> action.</p>
+<code class="docutils literal notranslate"><span class="pre">url</span></code> is the target of a <code class="docutils literal notranslate"><span class="pre">view</span></code> action, whose <code class="docutils literal notranslate"><span class="pre">value</span></code> may be <code class="docutils literal notranslate"><span class="pre">&quot;clear&quot;</span></code>: a tap
+then also dismisses the notification, on a channel that can (ntfy).</p>
 <dl class="field-list simple">
 </dl>
 </dd></dl>
@@ -1119,7 +1120,7 @@ any demotion of its sender (<a class="reference internal" href="notices.demote.h
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=f5b15773"></script>
+</div><script src="../_static/documentation_options.js?v=5cf12315"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

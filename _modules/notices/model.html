@@ -372,7 +372,8 @@
 <span class="w">    </span><span class="sd">"""A button on a notice. ``kind`` is one of :data:`ACTION_KINDS`.</span>
 
 <span class="sd">    ``value`` qualifies the action (a snooze length such as ``"1h"`` or ``"tomorrow"``);</span>
-<span class="sd">    ``url`` is the target of a ``view`` action.</span>
+<span class="sd">    ``url`` is the target of a ``view`` action, whose ``value`` may be ``"clear"``: a tap</span>
+<span class="sd">    then also dismisses the notification, on a channel that can (ntfy).</span>
 <span class="sd">    """</span>
 
     <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span>
@@ -836,7 +837,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=f5b15773"></script>
+</div><script src="../../_static/documentation_options.js?v=5cf12315"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

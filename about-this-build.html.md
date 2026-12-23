@@ -1,17 +1,15 @@
 # About this build
 
-This documentation was built on **2026-12-23 11:24 UTC** from commit 881f4b9 on branch main, for **notices 0.0.22** (from pyproject.toml).
+This documentation was built on **2026-12-23 17:46 UTC** from commit 20769b7 on branch main, for **notices 0.0.23** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.22) is behind the latest release on PyPI (0.0.23): `pip install notices` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734 |
+| Commit              | 20769b7c241234d95931daf1515083d9581819db |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,15 +20,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 51320024926                                                                   |
+| Run          | 51397912991                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734 (in the history of the built commit) |
+| Event commit | 20769b7c241234d95931daf1515083d9581819db (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -49,14 +47,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.23, newer than the documented version (0.0.22).
+Latest release: 0.0.23, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734
-pip install "epythet==0.2.26"
+git checkout 20769b7c241234d95931daf1515083d9581819db
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

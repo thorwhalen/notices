@@ -277,8 +277,10 @@
 <span class="sd">- ``topic``: a secret reference (see :mod:`notices.secrets`), default ``env:NTFY_TOPIC``.</span>
 <span class="sd">  A topic on a public server is a shared secret: anyone who knows it can read it. It is</span>
 <span class="sd">  resolved when sending, never when constructing.</span>
-<span class="sd">- ``server``: default ``$NTFY_URL``, else ``https://ntfy.sh``.</span>
-<span class="sd">- ``token``: a secret reference for an access token, sent as a Bearer token.</span>
+<span class="sd">- ``server``: default ``$NTFY_URL``, else ``https://ntfy.sh``. It may be under a sub-path</span>
+<span class="sd">  (``https://host.example/ntfy``).</span>
+<span class="sd">- ``token``: a secret reference for an access token, sent as a Bearer token. It is the one</span>
+<span class="sd">  way to give a token: with ntfy's ``?auth=`` in ``server`` a message cannot be withdrawn.</span>
 <span class="sd">- ``exposure``: ``public`` (default: the facade redacts unless ``Notice.reveal``) or</span>
 <span class="sd">  ``private`` for a self-hosted server only you can read.</span>
 <span class="sd">- ``reliable_retract``: set ``True`` only when you have verified that on your server a</span>
@@ -303,6 +305,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Mapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">http</span><span class="p">,</span> <span class="n">no_links</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Capabilities</span><span class="p">,</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">Receipt</span><span class="p">,</span> <span class="n">URGENCIES</span>
@@ -316,6 +319,9 @@
 <span class="c1">#: ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.</span>
 <span class="n">SCHEDULE_HORIZON</span> <span class="o">=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span> <span class="o">-</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
 <span class="n">MAX_ACTIONS</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="c1">#: The ``value`` of a ``view`` action whose tap also dismisses the notification. A reply</span>
+<span class="c1">#: button always does.</span>
+<span class="n">CLEAR</span> <span class="o">=</span> <span class="s2">"clear"</span>
 <span class="c1">#: ntfy's priority levels, one to one with :data:`notices.model.URGENCIES`.</span>
 <span class="n">PRIORITY</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">URGENCIES</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">)))</span>
 <span class="n">SEQUENCE_PREFIX</span> <span class="o">=</span> <span class="s2">"n"</span>
@@ -357,6 +363,21 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_publish_url</span><span class="p">(</span><span class="n">server</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Where a JSON message is published: the server's root.</span>
+
+<span class="sd">    A server under a sub-path needs the slash that ends its root: a reverse proxy that</span>
+<span class="sd">    serves ``/ntfy/*`` does not match ``/ntfy``, so the message would be lost.</span>
+
+<span class="sd">    &gt;&gt;&gt; _publish_url("https://host.example/ntfy"), _publish_url("https://ntfy.sh")</span>
+<span class="sd">    ('https://host.example/ntfy/', 'https://ntfy.sh')</span>
+<span class="sd">    """</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">server</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">parts</span><span class="o">.</span><span class="n">path</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">server</span>
+    <span class="k">return</span> <span class="n">parts</span><span class="o">.</span><span class="n">_replace</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="n">parts</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">geturl</span><span class="p">()</span>
+
+
 <div class="viewcode-block" id="sequence_id">
 <a class="viewcode-back" href="../../../_autosummary/notices.channels.ntfy.html#notices.channels.ntfy.sequence_id">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">sequence_id</span><span class="p">(</span><span class="n">notice_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -374,7 +395,8 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_action_json</span><span class="p">(</span><span class="n">action</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
     <span class="k">if</span> <span class="n">action</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"view"</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">{</span><span class="s2">"action"</span><span class="p">:</span> <span class="s2">"view"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="n">action</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">:</span> <span class="n">url</span><span class="p">}</span>
+        <span class="n">clear</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"clear"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span> <span class="k">if</span> <span class="n">action</span><span class="o">.</span><span class="n">value</span> <span class="o">==</span> <span class="n">CLEAR</span> <span class="k">else</span> <span class="p">{}</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"action"</span><span class="p">:</span> <span class="s2">"view"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="n">action</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">:</span> <span class="n">url</span><span class="p">,</span> <span class="o">**</span><span class="n">clear</span><span class="p">}</span>
     <span class="k">return</span> <span class="p">{</span>
         <span class="s2">"action"</span><span class="p">:</span> <span class="s2">"http"</span><span class="p">,</span>
         <span class="s2">"label"</span><span class="p">:</span> <span class="n">action</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
@@ -486,7 +508,9 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_publish</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">at</span><span class="p">,</span> <span class="n">links</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
         <span class="n">buttons</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">action_buttons</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">links</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">MAX_ACTIONS</span><span class="p">)</span>
         <span class="n">raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_request</span><span class="p">(</span>
-            <span class="s2">"POST"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_server</span><span class="p">,</span> <span class="n">body</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_payload</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">buttons</span><span class="p">,</span> <span class="n">at</span><span class="p">)</span>
+            <span class="s2">"POST"</span><span class="p">,</span>
+            <span class="n">_publish_url</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_server</span><span class="p">),</span>
+            <span class="n">body</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_payload</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">buttons</span><span class="p">,</span> <span class="n">at</span><span class="p">),</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">receipt</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">handle</span><span class="o">=</span><span class="n">sequence_id</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">),</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">)</span>
 
@@ -555,7 +579,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=f5b15773"></script>
+</div><script src="../../../_static/documentation_options.js?v=5cf12315"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

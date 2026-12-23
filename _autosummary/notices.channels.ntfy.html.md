@@ -12,8 +12,10 @@ Settings (all keyword arguments, all optional):
 - `topic`: a secret reference (see [`notices.secrets`](notices.secrets.html.md#module-notices.secrets)), default `env:NTFY_TOPIC`.
   A topic on a public server is a shared secret: anyone who knows it can read it. It is
   resolved when sending, never when constructing.
-- `server`: default `$NTFY_URL`, else `https://ntfy.sh`.
-- `token`: a secret reference for an access token, sent as a Bearer token.
+- `server`: default `$NTFY_URL`, else `https://ntfy.sh`. It may be under a sub-path
+  (`https://host.example/ntfy`).
+- `token`: a secret reference for an access token, sent as a Bearer token. It is the one
+  way to give a token: with ntfy’s `?auth=` in `server` a message cannot be withdrawn.
 - `exposure`: `public` (default: the facade redacts unless `Notice.reveal`) or
   `private` for a self-hosted server only you can read.
 - `reliable_retract`: set `True` only when you have verified that on your server a
@@ -36,6 +38,7 @@ Reference: `docs/research/2026-12-05-channel-affordances.md` section 1, and
 | [`SERVER_ENV`](#notices.channels.ntfy.SERVER_ENV)       | The environment variable that names the ntfy server where settings name none.                                                             |
 |-------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
 | [`SCHEDULE_HORIZON`](#notices.channels.ntfy.SCHEDULE_HORIZON) | ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.                                                                   |
+| [`CLEAR`](#notices.channels.ntfy.CLEAR)            | The `value` of a `view` action whose tap also dismisses the notification.                                                                 |
 | [`PRIORITY`](#notices.channels.ntfy.PRIORITY)         | ntfy's priority levels, one to one with [`notices.model.URGENCIES`](notices.model.html.md#notices.model.URGENCIES). |
 | [`MIN_DELAY`](#notices.channels.ntfy.MIN_DELAY)        | ntfy refuses a delay shorter than this; anything closer is sent now.                                                                      |
 | [`BASE_FEATURES`](#notices.channels.ntfy.BASE_FEATURES)    | The features always declared; `reliable_retract` is added by the setting.                                                                 |
@@ -54,6 +57,11 @@ Reference: `docs/research/2026-12-05-channel-affordances.md` section 1, and
 ### notices.channels.ntfy.BASE_FEATURES *= ('schedule', 'update', 'retract', 'actions', 'urgency')*
 
 The features always declared; `reliable_retract` is added by the setting.
+
+### notices.channels.ntfy.CLEAR *= 'clear'*
+
+The `value` of a `view` action whose tap also dismisses the notification. A reply
+button always does.
 
 ### notices.channels.ntfy.MIN_DELAY *= datetime.timedelta(seconds=10)*
 

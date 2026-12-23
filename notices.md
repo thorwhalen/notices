@@ -1,4 +1,4 @@
-> built 2026-12-23 11:24 UTC from 881f4b9 (main) · notices 0.0.22. Details: build_info.json
+> built 2026-12-23 17:46 UTC from 20769b7 (main) · notices 0.0.23. Details: build_info.json
 
 # index.html.md
 
@@ -133,7 +133,7 @@ Subclass `notices.Channel`, declare `capabilities`, implement `send` (and `updat
 telegram = "notices_telegram:TelegramChannel"
 ```
 
-The design and its reasons are in [docs/adr/0001-one-facade-for-notices.md](docs/adr/0001-one-facade-for-notices.md); the research behind it is in [docs/research/](docs/research/).
+The design and its reasons are in [docs/adr/0001-one-facade-for-notices.md](); the research behind it is in [docs/research/]().
 
 
 # api.html.md
@@ -206,7 +206,8 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 A button on a notice. `kind` is one of `ACTION_KINDS`.
 
 `value` qualifies the action (a snooze length such as `"1h"` or `"tomorrow"`);
-`url` is the target of a `view` action.
+`url` is the target of a `view` action, whose `value` may be `"clear"`: a tap
+then also dismisses the notification, on a channel that can (ntfy).
 
 ### *class* notices.Capabilities(features=frozenset({}), horizon=None, min_lead=datetime.timedelta(0), exposure='private', max_actions=None)
 
@@ -1696,8 +1697,10 @@ Settings (all keyword arguments, all optional):
 - `topic`: a secret reference (see [`notices.secrets`](_autosummary/notices.secrets.html.md#module-notices.secrets)), default `env:NTFY_TOPIC`.
   A topic on a public server is a shared secret: anyone who knows it can read it. It is
   resolved when sending, never when constructing.
-- `server`: default `$NTFY_URL`, else `https://ntfy.sh`.
-- `token`: a secret reference for an access token, sent as a Bearer token.
+- `server`: default `$NTFY_URL`, else `https://ntfy.sh`. It may be under a sub-path
+  (`https://host.example/ntfy`).
+- `token`: a secret reference for an access token, sent as a Bearer token. It is the one
+  way to give a token: with ntfy’s `?auth=` in `server` a message cannot be withdrawn.
 - `exposure`: `public` (default: the facade redacts unless `Notice.reveal`) or
   `private` for a self-hosted server only you can read.
 - `reliable_retract`: set `True` only when you have verified that on your server a
@@ -1720,6 +1723,7 @@ Reference: `docs/research/2026-12-05-channel-affordances.md` section 1, and
 | [`SERVER_ENV`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.SERVER_ENV)       | The environment variable that names the ntfy server where settings name none.                                                             |
 |-------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
 | [`SCHEDULE_HORIZON`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.SCHEDULE_HORIZON) | ntfy.sh's server-side maximum delay is 3 days; stay a little inside it.                                                                   |
+| [`CLEAR`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.CLEAR)            | The `value` of a `view` action whose tap also dismisses the notification.                                                                 |
 | [`PRIORITY`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.PRIORITY)         | ntfy's priority levels, one to one with [`notices.model.URGENCIES`](_autosummary/notices.model.html.md#notices.model.URGENCIES). |
 | [`MIN_DELAY`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.MIN_DELAY)        | ntfy refuses a delay shorter than this; anything closer is sent now.                                                                      |
 | [`BASE_FEATURES`](_autosummary/notices.channels.ntfy.html.md#notices.channels.ntfy.BASE_FEATURES)    | The features always declared; `reliable_retract` is added by the setting.                                                                 |
@@ -1738,6 +1742,11 @@ Reference: `docs/research/2026-12-05-channel-affordances.md` section 1, and
 ### notices.channels.ntfy.BASE_FEATURES *= ('schedule', 'update', 'retract', 'actions', 'urgency')*
 
 The features always declared; `reliable_retract` is added by the setting.
+
+### notices.channels.ntfy.CLEAR *= 'clear'*
+
+The `value` of a `view` action whose tap also dismisses the notification. A reply
+button always does.
 
 ### notices.channels.ntfy.MIN_DELAY *= datetime.timedelta(seconds=10)*
 
@@ -2472,7 +2481,8 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 A button on a notice. `kind` is one of [`ACTION_KINDS`](_autosummary/notices.model.html.md#notices.model.ACTION_KINDS).
 
 `value` qualifies the action (a snooze length such as `"1h"` or `"tomorrow"`);
-`url` is the target of a `view` action.
+`url` is the target of a `view` action, whose `value` may be `"clear"`: a tap
+then also dismisses the notification, on a channel that can (ntfy).
 
 ### *class* notices.model.Capabilities(features=frozenset({}), horizon=None, min_lead=datetime.timedelta(0), exposure='private', max_actions=None)
 
@@ -3329,18 +3339,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 11:24 UTC** from commit 881f4b9 on branch main, for **notices 0.0.22** (from pyproject.toml).
+This documentation was built on **2026-12-23 17:46 UTC** from commit 20769b7 on branch main, for **notices 0.0.23** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.22) is behind the latest release on PyPI (0.0.23): `pip install notices` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734 |
+| Commit              | 20769b7c241234d95931daf1515083d9581819db |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -3351,15 +3359,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 51320024926                                                                   |
+| Run          | 51397912991                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734 (in the history of the built commit) |
+| Event commit | 20769b7c241234d95931daf1515083d9581819db (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -3378,14 +3386,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.23, newer than the documented version (0.0.22).
+Latest release: 0.0.23, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout 881f4b9cab35895ca12ddc3dfc9cc4127fe1b734
-pip install "epythet==0.2.26"
+git checkout 20769b7c241234d95931daf1515083d9581819db
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
