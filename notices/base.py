@@ -40,12 +40,12 @@ import contextlib
 import functools
 import os
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterable, Iterator, Mapping, MutableMapping
 
 from notices import config as _config
 from notices.channels import Channel, Unsupported, make_channel
-from notices.channels.base import is_real_send_allowed
+from notices.channels.base import CopyGone, is_real_send_allowed
 from notices.inbox import NtfyInbox
 from notices.ledger import (
     MAX_SEEN,
@@ -110,6 +110,9 @@ _MAX_SEARCHES = 2
 DFLT_READBACK_EVERY = timedelta(minutes=15)
 #: Where each channel's last read-back time is kept in the ledger's state.
 _READ_AT = "readback_at"
+#: In ``Receipt.raw``: in how many different hours a withdrawal was tried and failed, and
+#: the last of them.
+_FAILED_HOURS = "withdrawal_failed_hours"
 #: What a copy remembers for the judging of demotions when it is withdrawn.
 _MARKS = (TIER, DEMOTED, REPLIABLE, WITHDRAW_REASON, UNSEEN)
 
@@ -124,6 +127,11 @@ _CURRENT_FINGERPRINT = "current_fingerprint"
 _WORDS_BEHIND = "words_behind"
 #: The fingerprint of what :meth:`Notifier.amend` last made a copy say, in ``Receipt.raw``.
 _AMENDED = "amended"
+#: Set in ``Receipt.raw`` by an amend that worked on a copy whose last change had failed: its
+#: words are right now, its times are not known. The next send or update that works drops it.
+_CHANGE_FAILED = "change_failed"
+#: What a send or an update that worked ends, also when the plugin hands back the receipt it got.
+_DONE_WITH = (_UNSURE, _WORDS_BEHIND, _AMENDED, _CHANGE_FAILED)
 
 
 def _marked(receipt: Receipt, fingerprint: str) -> Receipt:
@@ -533,6 +541,11 @@ class Notifier:
                 prev is not None
                 and prev.live
                 and prev.status != WITHDRAWING
+                # after a change that failed, what the copy says now is not known
+                and (
+                    prev.status == DEFERRED
+                    or (prev.error is None and _CHANGE_FAILED not in prev.raw)
+                )
                 and (
                     prev.fingerprint == copy.fingerprint()
                     or self._legacy_match(channel, prev, notice)
@@ -546,11 +559,10 @@ class Notifier:
                     and mode != "defer"
                 )
                 op = "update" if can_update else "replace"
-                why = (
-                    "changed; the channel can edit in place"
-                    if can_update
-                    else "changed"
-                )
+                failed = prev.error is not None or _CHANGE_FAILED in prev.raw
+                why = "an earlier change failed" if failed else "changed"
+                if can_update:
+                    why += "; the channel can edit in place"
             else:
                 op, why = (
                     mode,
@@ -598,13 +610,14 @@ class Notifier:
             for step in steps:
                 name, prev = step["channel"], existing.get(step["channel"])
                 if step["op"] == "keep":
+                    right = prev
                     if (
                         prev.fingerprint != step["fingerprint"]
                         and is_real_send_allowed()
                     ):
-                        prev = _marked(prev, step["fingerprint"])
-                        self.ledger.record(notice, {name: prev}, token=token)
-                    out.append(prev)
+                        right = _marked(prev, step["fingerprint"])
+                        self.ledger.record(notice, {name: right}, token=token)
+                    out.append(right)
                     kept = True
                     continue
                 if step["op"] == "orphan":
@@ -696,6 +709,8 @@ class Notifier:
         if says in (prev.fingerprint, prev.raw.get(_AMENDED)):
             return prev
         raw = {**prev.raw, _AMENDED: says}
+        if prev.error is not None:
+            raw[_CHANGE_FAILED] = True
         done = replace(
             prev,
             raw=raw,
@@ -798,7 +813,11 @@ class Notifier:
                 )
         try:
             if op == "update":
-                got = channel.update(prev, sendable, at=at, links=links)
+                try:
+                    got = channel.update(prev, sendable, at=at, links=links)
+                except CopyGone as e:  # nothing to keep: a failure now is of a new send
+                    op, notes = "send", [*notes, f"made again: {e}"]
+                    got = channel.send(sendable, at=at, links=links)
             else:
                 if out:  # the send that got no answer did arrive
                     there = replace(base, handle=out)
@@ -821,7 +840,9 @@ class Notifier:
             status=SCHEDULED if at else SENT,
             at=at_iso,
             fingerprint=base.fingerprint,
-            raw={k: v for k, v in {**got.raw, **base.raw}.items() if k != _UNSURE},
+            raw={
+                k: v for k, v in {**got.raw, **base.raw}.items() if k not in _DONE_WITH
+            },
             notes=tuple(notes) + tuple(got.notes),
             error=None,
             attempts=0,
@@ -950,11 +971,18 @@ class Notifier:
             if not held:
                 self._access_failed(channel, e)
             error = f"retract: {type(e).__name__}: {e}"
+            first = prev.status != WITHDRAWING or _FAILED_HOURS not in prev.raw
+            hours, last = (0, "") if first else prev.raw[_FAILED_HOURS]
+            hour = f"{self.clock().astimezone(timezone.utc):%Y-%m-%dT%H}"
+            tried = 0 if held else 1  # a channel left alone was not asked
+            if tried and hour != last:
+                hours, last = hours + 1, hour
             return replace(
                 prev,
                 status=WITHDRAWING,
                 error=error,
-                attempts=prev.attempts + 1,
+                raw={**prev.raw, _FAILED_HOURS: [hours, last]},
+                attempts=(0 if first else prev.attempts) + tried,
                 notes=tuple(notes),
             )
         return replace(
@@ -1063,6 +1091,8 @@ class Notifier:
             if prev.status == WITHDRAWING:
                 reason = prev.raw.get(WITHDRAW_REASON, "done")
                 got = self._withdraw(name, prev, reason=reason)
+                if self._is_hopeless(got, now):
+                    got = self._given_up(got)
             elif prev.status == DEFERRED:
                 got = self._send_deferred(name, prev, notice, now, token)
             else:
@@ -1072,6 +1102,22 @@ class Notifier:
             self.ledger.record(notice, {name: got}, token=token)
             out.append(got)
         return out
+
+    def _is_hopeless(self, copy: Receipt, now: datetime) -> bool:
+        """Whether withdrawing ``copy`` failed in as many different hours as
+        :attr:`give_up` has: the hours a machine slept do not count. One that is still to
+        come is never given up."""
+        due = _when(copy.at)
+        if copy.status != WITHDRAWING or (due is not None and due > now):
+            return False
+        hours, _ = copy.raw.get(_FAILED_HOURS, (0, ""))
+        return hours * timedelta(hours=1) >= self.give_up
+
+    def _given_up(self, copy: Receipt) -> Receipt:
+        """``copy`` as one that stays where it is, as on a channel that cannot withdraw."""
+        why = f"given up: {copy.channel} cannot withdraw this copy, it stays ({copy.error})"
+        self.errors.append(f"{copy.notice_id}: {why}")
+        return replace(copy, status=RETRACTED, error=None, notes=(why,))
 
     def _send_deferred(
         self, name: str, prev: Receipt, notice: Notice, now: datetime, token: str

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import secrets
+from html import escape
 from typing import Any, MutableMapping
 
 from notices.channels.base import Channel, is_real_send_allowed, no_links
@@ -19,6 +20,9 @@ from notices.model import SCHEDULED, SENT, Capabilities, Notice, Receipt, now_ut
 
 #: What the summary notice is called and filed under (so routes and tiers can see it).
 DIGEST_KIND = "digest"
+#: The most characters of lines in one summary: under what Slack, the channel with the
+#: longest messages, takes as plain text (40,000).
+TEXT_MAX = 30_000
 
 
 class DigestChannel(Channel):
@@ -89,12 +93,23 @@ def _line(item: dict) -> str:
     return f"- {item['title']}{project}{url}"
 
 
+def _that_fit(items: list[tuple[str, dict]]) -> tuple[list[tuple[str, dict]], int]:
+    """The oldest items whose lines fit in one message (one at least), and how many wait."""
+    size = 0
+    for n, (_, item) in enumerate(items):
+        size += len(escape(_line(item), quote=False)) + 1  # as Slack counts it
+        if n and size > TEXT_MAX:
+            return items[:n], len(items) - n
+    return items, 0
+
+
 def send_digest(notifier: Any, to: str, *, channel: str = "digest") -> list[Receipt]:
     """Send what ``channel`` collected as one notice on ``to``; ``[]`` when nothing waits.
 
     The collected items are forgotten only once ``to`` has taken the summary: after a failure
-    they are in the next one. A public relay is refused unless every collected notice was sent
-    with ``reveal=True``: each notice keeps its own choice.
+    they are in the next one, and so are those beyond ``TEXT_MAX`` characters. A public relay
+    is refused unless every collected notice was sent with ``reveal=True``: each notice keeps
+    its own choice.
     """
     source, target = notifier.channel(channel), notifier.channel(to)
     if not isinstance(source, DigestChannel):
@@ -132,12 +147,16 @@ def send_digest(notifier: Any, to: str, *, channel: str = "digest") -> list[Rece
                 f"channel {to!r} is a public relay and {hidden} collected notice(s) were not "
                 "sent with reveal=True; send the digest to a private channel"
             )
+        items, later = _that_fit(items)
+        lines = [_line(item) for _, item in items]
+        if later:
+            lines.append(f"({later} more in the next digest)")
         now = notifier.clock()
         summary = Notice(
             # Unique: a reused id would edit the previous summary instead of adding one.
             id=f"{DIGEST_KIND}-{channel}-{now:%Y%m%d%H%M%S}-{secrets.token_hex(4)}",
             title=f"{len(items)} update{'s' if len(items) > 1 else ''}",
-            description="\n".join(_line(item) for _, item in items),
+            description="\n".join(lines),
             kind=DIGEST_KIND,
             urgency="low",
             reveal=public,

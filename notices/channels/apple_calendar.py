@@ -9,6 +9,7 @@ has no completion state, so there is no read-back in v1.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from typing import Any, Callable
 
@@ -18,16 +19,22 @@ from notices.channels._osascript import (
     CHECK_TIMEOUT_S,
     date_lines,
     hint_for,
+    is_gone,
     on_macos,
     osascript,
     quote,
 )
-from notices.channels.base import Channel, no_links
+from notices.channels.base import Channel, CopyGone, no_links
 from notices.model import Capabilities, Notice, Receipt, now_utc
 
 DFLT_CALENDAR = "notices"
 DFLT_DURATION_MIN = 15
 ID_PREFIX = "notices:"
+#: Where a copy keeps the name of its calendar, in ``Receipt.raw``.
+CALENDAR = "calendar"
+#: The scripts' own error number for a calendar that is not there.
+NO_CALENDAR = 9001
+NOT_THERE = "the event is not in calendar {!r} any more"
 
 
 class AppleCalendarChannel(Channel):
@@ -61,18 +68,59 @@ class AppleCalendarChannel(Channel):
 
     def send(self, notice: Notice, *, at=None, links=no_links) -> Receipt:
         handle = self._osa(send_script(notice, at=at, calendar=self.calendar_name))
-        return self.receipt(notice, handle=handle, notes=_notes(notice))
+        return self._receipt(notice, handle, self.calendar_name)
+
+    def _receipt(self, notice: Notice, handle: str | None, calendar: str) -> Receipt:
+        raw = {CALENDAR: calendar}
+        return self.receipt(notice, handle=handle, notes=_notes(notice), raw=raw)
+
+    def _calendar_of(self, receipt: Receipt) -> str:
+        """The calendar a copy was made in, whatever the setting says now."""
+        return receipt.raw.get(CALENDAR) or self.calendar_name
+
+    def _on_event(self, receipt: Receipt, script: Callable[[str], str]) -> str:
+        """Run ``script(calendar)`` where the copy is, and return that calendar: the one it
+        was made in, else the one of the setting (renamed in the app and in the settings)."""
+        made_in, now = self._calendar_of(receipt), self.calendar_name
+        try:
+            self._osa(script(made_in))
+            return made_in
+        except RuntimeError as e:
+            if made_in == now or not _not_found(e):
+                raise
+            first = e
+        try:
+            self._osa(script(now))
+            return now
+        except RuntimeError as e:
+            raise (first if _not_found(e) else e)
 
     def update(
         self, receipt: Receipt, notice: Notice, *, at=None, links=no_links
     ) -> Receipt:
-        self._osa(
-            update_script(receipt.handle, notice, at=at, calendar=self.calendar_name)
-        )
-        return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
+        try:
+            calendar = self._on_event(
+                receipt,
+                lambda c: update_script(receipt.handle, notice, at=at, calendar=c),
+            )
+        except RuntimeError as e:
+            if not is_gone(e) or CALENDAR not in receipt.raw:
+                raise
+            raise CopyGone(NOT_THERE.format(self._calendar_of(receipt))) from e
+        return self._receipt(notice, receipt.handle, calendar)
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
-        self._osa(retract_script(receipt.handle, calendar=self.calendar_name))
+        try:
+            self._on_event(
+                receipt, lambda c: retract_script(receipt.handle, calendar=c)
+            )
+        except RuntimeError as e:
+            # a copy of an older release does not say its calendar: it may be in another
+            if not is_gone(e) or CALENDAR not in receipt.raw:
+                raise
+            return replace(
+                receipt, notes=(NOT_THERE.format(self._calendar_of(receipt)),)
+            )
         return receipt
 
     def check(self) -> dict[str, Any]:
@@ -90,6 +138,11 @@ class AppleCalendarChannel(Channel):
             "detail": f"Calendar readable ({n} calendars); {self.calendar_name!r} is created on first send. "
             "The first run may show a macOS Automation permission prompt.",
         }
+
+
+def _not_found(error: Exception) -> bool:
+    """Whether the event, or the calendar it was looked for in, is not there."""
+    return is_gone(error) or f"({NO_CALENDAR})" in str(error)
 
 
 def times(notice: Notice, *, at=None):
@@ -131,7 +184,11 @@ def send_script(notice: Notice, *, at=None, calendar: str = DFLT_CALENDAR) -> st
 
 
 def _find_event(handle: str | None, calendar: str) -> list[str]:
+    """The lines that set ``e``. A calendar that is not there is an error of its own: the
+    event may be in it still, under another name."""
+    missing = f"Calendar has no calendar {quote(calendar)[1:-1]}"
     return [
+        f'  if not (exists calendar {quote(calendar)}) then error "{missing}" number {NO_CALENDAR}',
         f"  set e to first event of calendar {quote(calendar)} whose uid is {quote(handle)}",
     ]
 

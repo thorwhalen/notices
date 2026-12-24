@@ -25,6 +25,7 @@ set time of d to 34215
 
 from __future__ import annotations
 
+import re
 import threading
 import sys
 from datetime import datetime
@@ -119,6 +120,23 @@ def access_problem(error: Exception) -> str | None:
     if "timed out" in text:
         return "no answer: a permission prompt is probably waiting on screen"
     return None
+
+
+#: AppleScript's codes for an object that is not there: "can't get", "invalid index".
+_NOT_THERE = re.compile(r"\(-(?:1728|1719)\)\s*$")
+
+
+def is_gone(error: Exception) -> bool:
+    """Whether ``error``, from a script that asks for one reminder or event, means the person
+    deleted it. Read from the code, since the words follow the system's language.
+
+    >>> is_gone(RuntimeError('osascript failed (1): 62:75: execution error: Reminders got an '
+    ...                      'error: Can’t get reminder id "x-apple-reminder://1". (-1728)'))
+    True
+    >>> is_gone(RuntimeError("osascript timed out after 60s"))
+    False
+    """
+    return _NOT_THERE.search(str(error)) is not None
 
 
 #: What macOS answers when this process may already control the app ("noErr"), or may not.

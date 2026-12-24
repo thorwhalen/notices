@@ -21,24 +21,29 @@ facade records a failed receipt.
 
 A handle is ``"<channel>:<ts>"`` for a posted message and ``"<channel>:sched:<id>"`` for a
 message Slack is holding (``chat.scheduleMessage``, up to 120 days ahead). Scheduled
-messages carry no ``metadata`` because Slack does not post them if they do.
+messages carry no ``metadata`` because Slack does not post them if they do. Slack does not say
+which message a scheduled one became, so once posted it can be neither edited nor deleted:
+withdrawing it is noted as impossible, and a change is posted as a new message.
 """
 
 from __future__ import annotations
 
 import json
+import re
+from dataclasses import replace
 from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
 from notices import secrets
-from notices.channels.base import Channel, LinkMaker, http, no_links
+from notices.channels.base import Channel, CopyGone, LinkMaker, http, no_links
 from notices.model import Capabilities, Notice, Receipt
 
 API = "https://slack.com/api/"
 DFLT_TOKEN_REF = "env:SLACK_BOT_TOKEN"
 HORIZON = timedelta(days=120)
 MAX_ACTIONS = 5
+SECTION_MAX = 3000  # Slack's limit for the text of one section block
 BUTTON_LABEL_MAX = 75  # Slack's limit for plain_text button labels
 SCHEDULED_TAG = "sched"
 METADATA_EVENT_TYPE = "notices_notice"
@@ -89,6 +94,69 @@ def _decode_handle(handle: str) -> tuple[str, str, bool]:
     return channel, rest, False
 
 
+#: Slack allows 50 blocks in a message: the text's sections plus the one row of buttons.
+MAX_SECTIONS = 49
+#: The most characters sent in blocks: Slack has refused blocks that together held about
+#: 13,000 (``msg_blocks_too_long``), a number its documentation does not give. A longer text
+#: goes out as plain text, or is cut here when the message has buttons, which need blocks.
+BLOCKS_TEXT_MAX = 12_000
+#: Slack cuts a plain text longer than this.
+PLAIN_TEXT_MAX = 40_000
+TEXT_CUT = "text cut: longer than a Slack message holds"
+_ENTITY_TAIL = re.compile(r"&[a-z]{0,4}$")
+
+
+def _sections(text: str) -> list[str]:
+    """``text`` (already escaped) in pieces of at most ``SECTION_MAX`` characters, cut at a
+    line end or a space where there is one, and never inside an ``&amp;``-style entity.
+
+    >>> [len(p) for p in _sections("a" * 2995 + " &amp;" + "b" * 10)]
+    [2995, 16]
+    """
+    pieces = []
+    while len(text) > SECTION_MAX:
+        cut = max(text.rfind("\n", 0, SECTION_MAX), text.rfind(" ", 0, SECTION_MAX))
+        if cut <= 0:
+            cut = SECTION_MAX
+            tail = _ENTITY_TAIL.search(text[:cut])
+            if tail:
+                cut = tail.start()
+        pieces.append(text[:cut])
+        text = text[cut:]
+    return [piece for piece in [*pieces, text] if piece.strip()]
+
+
+def _text_blocks(text: str) -> tuple[list[dict], list[str]]:
+    """``text`` as section blocks, and a note when it is longer than blocks may hold."""
+    chunks, notes, total = [], [], 0
+    for chunk in _sections(text):
+        total += len(chunk)
+        if total > BLOCKS_TEXT_MAX or len(chunks) == MAX_SECTIONS:
+            notes = [TEXT_CUT]
+            break
+        chunks.append(chunk)
+    return [
+        {"type": "section", "text": {"type": "mrkdwn", "text": chunk}}
+        for chunk in chunks
+    ], notes
+
+
+#: The answers that mean the message is not there (any more): a held one was posted already,
+#: is about to be (within a minute) or was cancelled; a posted one was deleted.
+_GONE = frozenset({"invalid_scheduled_message_id", "message_not_found"})
+_ALREADY_POSTED = (
+    "slack cannot withdraw a message it held once it is posted; if it was, it stays"
+)
+
+
+class _SlackError(RuntimeError):
+    """An ``{"ok": false}`` answer; ``code`` is Slack's own word for it."""
+
+    def __init__(self, method: str, code: str):
+        super().__init__(f"slack {method}: {code}")
+        self.code = code
+
+
 class SlackChannel(Channel):
     """Posts, edits, schedules and withdraws Slack messages for one person."""
 
@@ -126,10 +194,17 @@ class SlackChannel(Channel):
         )
         result = json.loads(body or b"{}")
         if not result.get("ok"):
-            raise RuntimeError(
-                f"slack {method}: {result.get('error', 'unknown error')}"
-            )
+            raise _SlackError(method, result.get("error", "unknown error"))
         return result
+
+    def _call_unless_gone(self, method: str, **payload: Any) -> dict[str, Any] | None:
+        """:meth:`_call`, or ``None`` when the message it is about is not there."""
+        try:
+            return self._call(method, **payload)
+        except _SlackError as e:
+            if e.code not in _GONE:
+                raise
+            return None
 
     def _target(self) -> str:
         to = self.settings.get("to")
@@ -147,7 +222,19 @@ class SlackChannel(Channel):
     def _render(
         self, notice: Notice, links: LinkMaker
     ) -> tuple[str, list[dict], list[str]]:
-        """``(fallback_text, blocks, notes)`` for a notice."""
+        """``(fallback_text, blocks, notes)`` for a notice; no blocks when it is too long
+        for them, and the text then says it all."""
+        title, text, buttons, notes = self._parts(notice, links)
+        if not buttons and len(text) > BLOCKS_TEXT_MAX:
+            cut = [TEXT_CUT] if len(text) > PLAIN_TEXT_MAX else []
+            return text, [], notes + cut
+        blocks, cut = _text_blocks(text)
+        return title, blocks + buttons, notes + cut
+
+    def _parts(
+        self, notice: Notice, links: LinkMaker
+    ) -> tuple[str, str, list[dict], list[str]]:
+        """``(title, text, button_blocks, notes)``: the notice in Slack's markup, uncut."""
         prefix = URGENCY_PREFIX.get(notice.urgency, "")
         lines = [f"{prefix}*{_escape(notice.title)}*"]
         if notice.description:
@@ -157,9 +244,7 @@ class SlackChannel(Channel):
         link = _link(notice.url) if notice.url else None
         if link:
             lines.append(f"<{link}|Open>")
-        blocks: list[dict] = [
-            {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(lines)}}
-        ]
+        blocks: list[dict] = []
         buttons, notes = self.action_buttons(notice, links, limit=MAX_ACTIONS)
         web = [
             (a, u)
@@ -189,7 +274,7 @@ class SlackChannel(Channel):
             )
         if notice.url and not link:
             notes.append("url left out: not an http(s) link")
-        return f"{prefix}{_escape(notice.title)}", blocks, notes
+        return f"{prefix}{_escape(notice.title)}", "\n".join(lines), blocks, notes
 
     # --- operations --------------------------------------------------------------------
     def send(self, notice: Notice, *, at=None, links: LinkMaker = no_links) -> Receipt:
@@ -225,16 +310,21 @@ class SlackChannel(Channel):
     ) -> Receipt:
         channel, ident, scheduled = _decode_handle(receipt.handle or "")
         if scheduled:
-            self._call(
+            cancelled = self._call_unless_gone(
                 "chat.deleteScheduledMessage",
                 channel=channel,
                 scheduled_message_id=ident,
             )
-            return self.send(notice, at=at, links=links)
+            new = self.send(notice, at=at, links=links)
+            if cancelled is None:
+                new = replace(new, notes=(*new.notes, _ALREADY_POSTED))
+            return new
         text, blocks, notes = self._render(notice, links)
-        got = self._call(
+        got = self._call_unless_gone(
             "chat.update", channel=channel, ts=ident, text=text, blocks=blocks
         )
+        if got is None:
+            raise CopyGone("the message was deleted in Slack")
         return self.receipt(
             notice,
             handle=receipt.handle,
@@ -245,15 +335,17 @@ class SlackChannel(Channel):
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
         channel, ident, scheduled = _decode_handle(receipt.handle or "")
         if scheduled:
-            self._call(
+            cancelled = self._call_unless_gone(
                 "chat.deleteScheduledMessage",
                 channel=channel,
                 scheduled_message_id=ident,
             )
+            if cancelled is None:
+                return replace(receipt, notes=(_ALREADY_POSTED,))
         elif reason == "done":
             title = self._title_of(receipt)
             text = f"{DONE_MARK} Done: ~{_escape(title)}~"
-            self._call(
+            self._call_unless_gone(
                 "chat.update",
                 channel=channel,
                 ts=ident,
@@ -261,7 +353,7 @@ class SlackChannel(Channel):
                 blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}],
             )
         else:
-            self._call("chat.delete", channel=channel, ts=ident)
+            self._call_unless_gone("chat.delete", channel=channel, ts=ident)
         return receipt
 
     def _title_of(self, receipt: Receipt) -> str:
