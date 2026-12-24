@@ -117,10 +117,10 @@ def is_ignored(
 
     ``records`` are the ledger's notices and receipts, ``answered`` the ids that got a
     reply, ``read_at`` when replies were last looked for; ``looked_at`` says it for one
-    copy, where that differs (``None``: never).
+    copy instead (``None``: never).
     """
     sender = sender_of(notice)
-    if sender is None or read_at is None:
+    if sender is None or (read_at is None and looked_at is None):
         return False
     earlier = []
     for other, receipts in records:

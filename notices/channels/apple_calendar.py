@@ -20,6 +20,7 @@ from notices.channels._osascript import (
     date_lines,
     hint_for,
     is_gone,
+    may_automate,
     on_macos,
     osascript,
     quote,
@@ -27,6 +28,8 @@ from notices.channels._osascript import (
 from notices.channels.base import Channel, CopyGone, no_links
 from notices.model import Capabilities, Notice, Receipt, now_utc
 
+#: The app this channel controls, as macOS names it.
+APP_ID = "com.apple.iCal"
 DFLT_CALENDAR = "notices"
 DFLT_DURATION_MIN = 15
 ID_PREFIX = "notices:"
@@ -61,6 +64,10 @@ class AppleCalendarChannel(Channel):
 
     def access_problem(self, error: Exception) -> str | None:
         return access_problem(error)
+
+    def access_granted(self) -> bool | None:
+        # A substituted ``run`` is not this Mac: what macOS says does not apply to it.
+        return may_automate(APP_ID) if self._run is base.run else None
 
     def _osa(self, script: str, *, timeout: float | None = None) -> str:
         kw = {} if timeout is None else {"timeout": timeout}
@@ -108,6 +115,9 @@ class AppleCalendarChannel(Channel):
                 raise
             raise CopyGone(NOT_THERE.format(self._calendar_of(receipt))) from e
         return self._receipt(notice, receipt.handle, calendar)
+
+    def find(self, notice: Notice) -> str | None:
+        return self._osa(find_script(notice.id, calendar=self.calendar_name)) or None
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
         try:
@@ -191,6 +201,22 @@ def _find_event(handle: str | None, calendar: str) -> list[str]:
         f'  if not (exists calendar {quote(calendar)}) then error "{missing}" number {NO_CALENDAR}',
         f"  set e to first event of calendar {quote(calendar)} whose uid is {quote(handle)}",
     ]
+
+
+def find_script(notice_id: str, *, calendar: str = DFLT_CALENDAR) -> str:
+    """The uid of the event whose description ends with this notice's line, or nothing."""
+    line = quote(f"{ID_PREFIX}{notice_id}")
+    return "\n".join(
+        [
+            'tell application "Calendar"',
+            f"  set cn to {quote(calendar)}",
+            '  if not (exists calendar cn) then return ""',
+            f"  set found to uid of (events of calendar cn whose description ends with {line})",
+            '  if found is {} then return ""',
+            "  return last item of found",
+            "end tell",
+        ]
+    )
 
 
 def update_script(

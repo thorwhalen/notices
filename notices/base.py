@@ -103,6 +103,10 @@ _SLOW = "access_slow"
 #: sent, since a reminder lost is worse than one shown twice.
 _UNSURE = "may_be_out"
 _MAX_SEARCHES = 2
+#: When the first of those sends was made, in ``Receipt.raw``: a copy the person ticked since
+#: is that one, while an older one is from an earlier life of the same notice id.
+_UNSURE_SINCE = "may_be_out_since"
+_UNSURE_MARKS = (_UNSURE, _UNSURE_SINCE)
 #: How often a real channel is read back at most, however often ``poll`` runs: reading an
 #: Apple app back is one slow scripted call (tens of seconds on a big list), and a done tick
 #: on a to-do is not urgent to the minute. What a read-back reports is the app's state, so
@@ -110,6 +114,9 @@ _MAX_SEARCHES = 2
 DFLT_READBACK_EVERY = timedelta(minutes=15)
 #: Where each channel's last read-back time is kept in the ledger's state.
 _READ_AT = "readback_at"
+#: The same for the last read-back whose replies were all acknowledged. The inbox has its own,
+#: ``read_at``: one place that cannot be read holds up what is judged by it, and no other.
+_LOOKED_AT = "looked_at"
 #: In ``Receipt.raw``: in how many different hours a withdrawal was tried and failed, and
 #: the last of them.
 _FAILED_HOURS = "withdrawal_failed_hours"
@@ -131,7 +138,13 @@ _AMENDED = "amended"
 #: words are right now, its times are not known. The next send or update that works drops it.
 _CHANGE_FAILED = "change_failed"
 #: What a send or an update that worked ends, also when the plugin hands back the receipt it got.
-_DONE_WITH = (_UNSURE, _WORDS_BEHIND, _AMENDED, _CHANGE_FAILED)
+_DONE_WITH = (*_UNSURE_MARKS, _WORDS_BEHIND, _AMENDED, _CHANGE_FAILED)
+
+
+def _sure(receipt: Receipt) -> Receipt:
+    """``receipt`` without the marks of a send that got no answer."""
+    raw = {k: v for k, v in receipt.raw.items() if k not in _UNSURE_MARKS}
+    return replace(receipt, raw=raw)
 
 
 def _marked(receipt: Receipt, fingerprint: str) -> Receipt:
@@ -298,26 +311,39 @@ class Notifier:
         looked = functools.lru_cache(maxsize=None)(self._replies_looked_for)
         return is_ignored(
             notice,
-            (
-                (self.ledger.notice(i), self.ledger.receipts(i))
-                for i in self.ledger.ids()
-            ),
+            self._readable_records(),
             answered=set(state.get("answered", [])),
-            read_at=self._past(state.get("read_at")),
+            read_at=None,  # each copy has its own
             looked_at=lambda receipt: looked(receipt.channel),
             **self._demote,
         )
 
+    def _readable_records(self) -> Iterator[tuple[Notice, dict[str, Receipt]]]:
+        """The ledger's notices and their copies, passing over a record that cannot be read
+        (``tick`` reports it): it says nothing about a sender, and must not stop a send."""
+        for notice_id in self.ledger.ids():
+            try:
+                notice = self.ledger.notice(notice_id)
+                receipts = self.ledger.receipts(notice_id)
+            except Exception:
+                continue
+            if notice and all(isinstance(r.raw, Mapping) for r in receipts.values()):
+                yield notice, receipts
+
     def _replies_looked_for(self, name: str) -> datetime | None:
         """Up to when a reply on a copy of channel ``name`` was looked for, wherever it could
         be: read back from the channel, or from the inbox its buttons reach. ``None``: never.
-        Never later than the last poll whose replies were acknowledged: those of a
+        Never later than the last look whose replies were acknowledged: those of a
         ``poll(commit=False)`` are not in the ledger yet."""
         if (caps := self._capabilities(name)) is None:
             return None
-        times = [self._last_read(name)] if "readback" in caps else []
-        if times or ("actions" in caps and self.inbox is not None):
-            times.append(self._past(self.ledger.state().get("read_at")))
+        state, times = self.ledger.state(), []
+        if "readback" in caps:
+            looked = state.get(_LOOKED_AT)
+            looked = looked if isinstance(looked, Mapping) else {}
+            times.append(self._past(looked.get(name)))
+        if "actions" in caps and self.inbox is not None:
+            times.append(self._past(state.get("read_at")))
         return min(times) if times and None not in times else None
 
     def _capabilities(self, name: str) -> Capabilities | None:
@@ -556,6 +582,7 @@ class Notifier:
                 can_update = (
                     "update" in channel.capabilities
                     and prev.status != DEFERRED
+                    and _UNSURE not in prev.raw  # not known to be there
                     and mode != "defer"
                 )
                 op = "update" if can_update else "replace"
@@ -753,7 +780,9 @@ class Notifier:
         at_iso = notice.at.isoformat() if notice.at else self.clock().isoformat()
         sendable, notes = self._prepare(channel, notice, token)
         links = self._links(token)
-        unsure = {k: v for k, v in (prev.raw if prev else {}).items() if k == _UNSURE}
+        unsure = {
+            k: v for k, v in (prev.raw if prev else {}).items() if k in _UNSURE_MARKS
+        }
         base = _marked(
             Receipt(
                 notice.id,
@@ -770,7 +799,9 @@ class Notifier:
         )
         if channel.real and not is_real_send_allowed():
             return replace(base, status=HELD, notes=("not sent: test run",))
-        live_prev = prev is not None and prev.live and prev.status != DEFERRED
+        live_prev = (
+            prev is not None and prev.live and prev.status != DEFERRED and not unsure
+        )
 
         def kept(
             error: str,
@@ -800,8 +831,10 @@ class Notifier:
             return replace(base, status=FAILED, error=held, notes=tuple(notes))
         out, searches = None, unsure.get(_UNSURE)
         if searches is not None and op != "update" and searches < _MAX_SEARCHES:
+            since = _when(unsure.get(_UNSURE_SINCE))
             try:
                 out = channel.find(notice)
+                ticked = since and not out and channel._find_ticked(notice, since)
             except (
                 Exception
             ) as e:  # paused as usual, so the next try is not in the same slow spell
@@ -811,6 +844,15 @@ class Notifier:
                 return replace(
                     base, status=FAILED, error=error, notes=tuple(notes), raw=raw
                 )
+            if ticked:  # it did arrive, and is dealt with: the next poll says so
+                self._access_ok(channel)
+                return replace(
+                    _sure(base),
+                    status=SCHEDULED if at else SENT,
+                    handle=ticked,
+                    notes=(*notes, "it had arrived, and is already ticked"),
+                )
+        started = self.clock().isoformat()
         try:
             if op == "update":
                 try:
@@ -830,7 +872,8 @@ class Notifier:
             if op == "update" and live_prev:
                 return kept(f"update failed: {error}")
             if "timed out" in error:
-                base = replace(base, raw={**base.raw, _UNSURE: 0})
+                raw = {_UNSURE_SINCE: started, **base.raw, _UNSURE: 0}
+                base = replace(base, raw=raw)
             return replace(base, status=FAILED, error=error, notes=tuple(notes))
         self._access_ok(channel)
         return replace(
@@ -968,23 +1011,7 @@ class Notifier:
             notes.append(f"{channel.plugin} cannot withdraw a copy; the old one stays")
             got = prev
         except Exception as e:
-            if not held:
-                self._access_failed(channel, e)
-            error = f"retract: {type(e).__name__}: {e}"
-            first = prev.status != WITHDRAWING or _FAILED_HOURS not in prev.raw
-            hours, last = (0, "") if first else prev.raw[_FAILED_HOURS]
-            hour = f"{self.clock().astimezone(timezone.utc):%Y-%m-%dT%H}"
-            tried = 0 if held else 1  # a channel left alone was not asked
-            if tried and hour != last:
-                hours, last = hours + 1, hour
-            return replace(
-                prev,
-                status=WITHDRAWING,
-                error=error,
-                raw={**prev.raw, _FAILED_HOURS: [hours, last]},
-                attempts=(0 if first else prev.attempts) + tried,
-                notes=tuple(notes),
-            )
+            return self._withdrawal_failed(channel, prev, e, held=held, notes=notes)
         return replace(
             got,
             status=RETRACTED,
@@ -992,6 +1019,52 @@ class Notifier:
             notes=tuple(notes) + tuple(got.notes),
             # a channel may answer with a receipt of its own: these marks are not its business
             raw={**got.raw, **{k: v for k, v in prev.raw.items() if k in _MARKS}},
+        )
+
+    def _withdrawal_failed(
+        self, channel: Channel, prev: Receipt, error: Exception, *, held, notes=()
+    ) -> Receipt:
+        """``prev`` waiting for the next try; ``held``: the channel was not even asked."""
+        if not held:
+            self._access_failed(channel, error)
+        first = prev.status != WITHDRAWING or _FAILED_HOURS not in prev.raw
+        hours, last = (0, "") if first else prev.raw[_FAILED_HOURS]
+        hour = f"{self.clock().astimezone(timezone.utc):%Y-%m-%dT%H}"
+        tried = 0 if held else 1  # a channel left alone was not asked
+        if tried and hour != last:
+            hours, last = hours + 1, hour
+        return replace(
+            prev,
+            status=WITHDRAWING,
+            error=f"retract: {type(error).__name__}: {error}",
+            raw={**prev.raw, _FAILED_HOURS: [hours, last]},
+            attempts=(0 if first else prev.attempts) + tried,
+            notes=tuple(notes),
+        )
+
+    def _withdraw_unsure(self, channel: Channel, prev: Receipt, reason: str) -> Receipt:
+        """Withdraw a copy whose send got no answer: look whether it is there first."""
+        held = self._held_off(channel.name)
+        try:
+            if held:
+                raise RuntimeError(held)
+            handle = channel.find(self.ledger.notice(prev.notice_id))
+        except Exception as e:
+            prev = self._marked_withdrawn(prev, reason)
+            return self._withdrawal_failed(channel, prev, e, held=held)
+        self._access_ok(channel)
+        prev = _sure(prev)
+        if handle:
+            status = WITHDRAWING if prev.status == WITHDRAWING else SCHEDULED
+            there = replace(prev, handle=handle, status=status)
+            return self._try_retract(channel, there, reason=reason)
+        if prev.status == FAILED:  # it failed, and that is all: nothing to withdraw
+            return prev
+        return replace(
+            self._marked_withdrawn(prev, reason),
+            status=RETRACTED,
+            error=None,
+            notes=("withdrawn: no copy of it is there",),
         )
 
     def _marked_withdrawn(self, prev: Receipt, reason: str) -> Receipt:
@@ -1032,7 +1105,8 @@ class Notifier:
         reason: str = "done",
         channels: Iterable[str] | None = None,
     ) -> list[Receipt]:
-        """Withdraw every live copy of a notice (or only those on ``channels``)."""
+        """Withdraw every live copy of a notice (or only those on ``channels``), and one
+        that may be out because its send got no answer, if the channel can find it."""
         with self.ledger.lock():
             notice = self.ledger.notice(notice_id)
             if notice is None:
@@ -1040,10 +1114,12 @@ class Notifier:
             only = None if channels is None else set(channels)
             out = []
             for name, prev in self.ledger.receipts(notice_id).items():
-                if not prev.live or (only is not None and name not in only):
+                may_be_out = prev.live or _UNSURE in prev.raw
+                if not may_be_out or (only is not None and name not in only):
                     continue
                 got = self._withdraw(name, prev, reason=reason)
-                out.append(got)
+                if got.status != FAILED:
+                    out.append(got)
                 if got.status != HELD:
                     self.ledger.record(notice, {name: got})
             return out
@@ -1055,6 +1131,8 @@ class Notifier:
             channel = None
         if not is_real_send_allowed() and (channel is None or channel.real):
             return replace(prev, status=HELD, notes=("not withdrawn: test run",))
+        if channel is not None and _UNSURE in prev.raw:
+            return self._withdraw_unsure(channel, prev, reason)
         if prev.status == DEFERRED:
             return replace(
                 self._marked_withdrawn(prev, reason),
@@ -1144,7 +1222,10 @@ class Notifier:
                 status=FAILED if late else DEFERRED,
                 attempts=prev.attempts + 1,
                 error=got.error,
-                raw={**prev.raw, **{k: v for k, v in got.raw.items() if k == _UNSURE}},
+                raw={
+                    **prev.raw,
+                    **{k: v for k, v in got.raw.items() if k in _UNSURE_MARKS},
+                },
             )
         return got
 
@@ -1163,31 +1244,38 @@ class Notifier:
             seen = set(state.get("seen", []))
             cursor = state.get("cursors", {}).get("inbox")
             from_inbox: list[Event] = []
-            self._read_something = False
+            now, looked = self.clock().isoformat(), {}
             if self.inbox is not None and (
                 real_ok or not getattr(self.inbox, "real", True)
             ):
                 try:
                     got, cursor = self.inbox.poll(cursor)
                     from_inbox = self._verified(got)
-                    self._read_something = True
+                    looked["read_at"] = now
                 except Exception as e:
                     self.errors.append(f"inbox: {type(e).__name__}: {e}")
-            events = [
-                e for e in from_inbox + self._read_back(real_ok) if e.key not in seen
-            ]
+            read_back, names = self._read_back(real_ok)
+            looked[_LOOKED_AT] = dict.fromkeys(names, now)
+            events = [e for e in from_inbox + read_back if e.key not in seen]
             self._pending = {
                 "answered": {e.key: e.subject for e in events},
-                "read_at": self.clock().isoformat()
-                if self._read_something and not self.errors
-                else None,
+                "looked": looked,
                 "cursor": cursor,
                 "keys": [e.key for e in events],
                 "inbox_keys": {e.key for e in from_inbox if e.key not in seen},
             }
             if commit:
                 self.ack()
+            elif not events and self._demote is not None:  # nothing to acknowledge
+                self.ledger.save_state(self._with_looks(self.ledger.state()))
         return events
+
+    def _with_looks(self, state: dict[str, Any]) -> dict[str, Any]:
+        """``state`` with the times of the last poll's looks, where they succeeded."""
+        looked = dict((self._pending or {}).get("looked", {}))
+        lists, before = looked.pop(_LOOKED_AT, {}), state.get(_LOOKED_AT)
+        before = before if isinstance(before, Mapping) else {}
+        return {**state, **looked, _LOOKED_AT: {**before, **lists}}
 
     def ack(self, events: Iterable[Event] | None = None) -> None:
         """Mark the last ``poll(commit=False)`` (or only these of its events) as handled.
@@ -1213,8 +1301,8 @@ class Notifier:
                     ]
                 )
                 state["answered"] = list(answered)[-MAX_SEEN:]
-                if pending.get("read_at"):
-                    state["read_at"] = pending["read_at"]
+                if set(pending.get("keys", ())) <= set(state["seen"]):  # none left out
+                    state = self._with_looks(state)
             if "cursor" in pending and set(pending.get("inbox_keys", ())) <= set(keys):
                 state.setdefault("cursors", {})["inbox"] = pending["cursor"]
             self.ledger.save_state(state)
@@ -1238,7 +1326,8 @@ class Notifier:
             out.append(replace(e, subject=notice_id))
         return out
 
-    def _read_back(self, real_ok: bool) -> list[Event]:
+    def _read_back(self, real_ok: bool) -> tuple[list[Event], list[str]]:
+        """The events of the channels that are read back, and the channels that were read."""
         horizon = self.clock() - self.keep
         live_by_channel: dict[str, list[Receipt]] = {}
         for notice_id in self.ledger.ids():
@@ -1246,7 +1335,7 @@ class Notifier:
                 at = _when(r.at)
                 if r.status in (SENT, SCHEDULED) and (at is None or at >= horizon):
                     live_by_channel.setdefault(name, []).append(r)
-        events = []
+        events, read = [], []
         for name, receipts in live_by_channel.items():
             try:
                 channel = self.channel(name)
@@ -1272,7 +1361,7 @@ class Notifier:
                 ):
                     continue
                 events += list(channel.poll(receipts))
-                self._read_something = True
+                read.append(name)
                 self._access_ok(channel)
                 self._readback_done(name)
             except (
@@ -1281,7 +1370,7 @@ class Notifier:
                 self._access_failed(channel, e)
                 if name not in self.newly_blocked:
                     self.errors.append(f"read back {name}: {type(e).__name__}: {e}")
-        return events
+        return events, read
 
     def status(self, notice_id: str) -> dict[str, Any]:
         """The notice and its copies, as JSON-ready data; ``LookupError`` if unknown."""

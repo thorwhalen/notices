@@ -18,6 +18,7 @@ and says so in ``notes``).
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Callable, Iterable, Mapping
 
 from notices.model import Capabilities, Event, Notice, Receipt
@@ -108,6 +109,11 @@ class Channel:
     def find(self, notice: Notice) -> str | None:
         """The handle of an open copy of ``notice`` already on this channel, else ``None``.
         Asked only after a send that got no answer; a channel that cannot tell says ``None``."""
+        return None
+
+    def _find_ticked(self, notice: Notice, since: datetime) -> str | None:
+        """The handle of a copy of ``notice`` made after ``since`` that the person has already
+        ticked, else ``None``. Asked after :meth:`find` found none; not part of the contract."""
         return None
 
     # --- helpers for plugins -------------------------------------------------------
