@@ -12,6 +12,7 @@ notices.demote
       REPLIABLE
       WITHDRAW_REASON
       UNSEEN
+      NOT_SENT
    
    .. rubric:: Functions
 

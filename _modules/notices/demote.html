@@ -317,6 +317,8 @@
 <span class="c1">#: Set on a replaced copy that nobody can be said to have ignored: it was withdrawn before</span>
 <span class="c1">#: the time it was to arrive, or before a reply was looked for at the end of its window.</span>
 <span class="n">UNSEEN</span> <span class="o">=</span> <span class="s2">"unseen"</span>
+<span class="c1">#: Set on a withdrawn copy whose send failed and which was never found: nobody got it.</span>
+<span class="n">NOT_SENT</span> <span class="o">=</span> <span class="s2">"not_sent"</span>
 <span class="n">UNDELIVERED</span> <span class="o">=</span> <span class="p">(</span><span class="n">DEFERRED</span><span class="p">,</span> <span class="n">FAILED</span><span class="p">,</span> <span class="n">HELD</span><span class="p">,</span> <span class="n">ORPHANED</span><span class="p">)</span>
 <span class="n">_SPAN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^(\d+)\s*([mhdw])$"</span><span class="p">)</span>
 <span class="n">_UNIT</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"m"</span><span class="p">:</span> <span class="s2">"minutes"</span><span class="p">,</span> <span class="s2">"h"</span><span class="p">:</span> <span class="s2">"hours"</span><span class="p">,</span> <span class="s2">"d"</span><span class="p">:</span> <span class="s2">"days"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">:</span> <span class="s2">"weeks"</span><span class="p">}</span>
@@ -389,10 +391,10 @@
 
 <span class="sd">    ``records`` are the ledger's notices and receipts, ``answered`` the ids that got a</span>
 <span class="sd">    reply, ``read_at`` when replies were last looked for; ``looked_at`` says it for one</span>
-<span class="sd">    copy, where that differs (``None``: never).</span>
+<span class="sd">    copy instead (``None``: never).</span>
 <span class="sd">    """</span>
     <span class="n">sender</span> <span class="o">=</span> <span class="n">sender_of</span><span class="p">(</span><span class="n">notice</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">sender</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">read_at</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">sender</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="p">(</span><span class="n">read_at</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">looked_at</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">False</span>
     <span class="n">earlier</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">other</span><span class="p">,</span> <span class="n">receipts</span> <span class="ow">in</span> <span class="n">records</span><span class="p">:</span>
@@ -400,13 +402,13 @@
             <span class="k">continue</span>
         <span class="n">sent</span> <span class="o">=</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">(</span><span class="n">_moment</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">at</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">at</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span><span class="p">]</span>
         <span class="c1"># a copy that never reached anyone is not one that went unanswered</span>
-        <span class="n">reached</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">UNDELIVERED</span><span class="p">]</span>
+        <span class="n">copies</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">NOT_SENT</span><span class="p">)]</span>
+        <span class="n">reached</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">copies</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">UNDELIVERED</span><span class="p">]</span>
         <span class="n">held_back</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">DEMOTED</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">sent</span> <span class="ow">and</span> <span class="n">_can_reply</span><span class="p">(</span><span class="n">reached</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">_interrupts</span><span class="p">(</span><span class="n">reached</span><span class="p">)</span> <span class="ow">or</span> <span class="n">held_back</span><span class="p">)):</span>
             <span class="k">continue</span>
         <span class="n">settled</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">id</span> <span class="ow">in</span> <span class="n">answered</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
-            <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">WITHDRAWING</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_replaced</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">receipts</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">RETRACTED</span><span class="p">,</span> <span class="n">WITHDRAWING</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_replaced</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">copies</span>
         <span class="p">)</span>
         <span class="n">seen</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">reached</span> <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">_replaced</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">UNSEEN</span><span class="p">))]</span>
         <span class="n">looked</span> <span class="o">=</span> <span class="p">[</span>
@@ -456,7 +458,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=1d9216c3"></script>
+</div><script src="../../_static/documentation_options.js?v=3d238c28"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

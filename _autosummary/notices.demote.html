@@ -308,6 +308,9 @@ nothing, and a notice answered by opening its link alone is not judged.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#notices.demote.UNSEEN" title="notices.demote.UNSEEN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UNSEEN</span></code></a></p></td>
 <td><p>it was withdrawn before the time it was to arrive, or before a reply was looked for at the end of its window.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.demote.NOT_SENT" title="notices.demote.NOT_SENT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NOT_SENT</span></code></a></p></td>
+<td><p>nobody got it.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -327,6 +330,17 @@ nothing, and a notice answered by opening its link alone is not judged.</p>
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.demote.NOT_SENT">
+<span class="sig-prename descclassname"><span class="pre">notices.demote.</span></span><span class="sig-name descname"><span class="pre">NOT_SENT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'not_sent'</span></span><a class="headerlink" href="#notices.demote.NOT_SENT" title="Link to this definition">¶</a></dt>
+<dd><p>nobody got it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Set on a withdrawn copy whose send failed and which was never found</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py data">
 <dt class="sig sig-object py" id="notices.demote.REPLIABLE">
 <span class="sig-prename descclassname"><span class="pre">notices.demote.</span></span><span class="sig-name descname"><span class="pre">REPLIABLE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'repliable'</span></span><a class="headerlink" href="#notices.demote.REPLIABLE" title="Link to this definition">¶</a></dt>
@@ -368,7 +382,7 @@ the time it was to arrive, or before a reply was looked for at the end of its wi
 <dd><p>Whether <code class="docutils literal notranslate"><span class="pre">notice</span></code>’s sender has left <code class="docutils literal notranslate"><span class="pre">after</span></code> tier 1 notices in a row unanswered.</p>
 <p><code class="docutils literal notranslate"><span class="pre">records</span></code> are the ledger’s notices and receipts, <code class="docutils literal notranslate"><span class="pre">answered</span></code> the ids that got a
 reply, <code class="docutils literal notranslate"><span class="pre">read_at</span></code> when replies were last looked for; <code class="docutils literal notranslate"><span class="pre">looked_at</span></code> says it for one
-copy, where that differs (<code class="docutils literal notranslate"><span class="pre">None</span></code>: never).</p>
+copy instead (<code class="docutils literal notranslate"><span class="pre">None</span></code>: never).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
@@ -445,6 +459,7 @@ copy, where that differs (<code class="docutils literal notranslate"><span class
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">notices.demote</a><ul>
+<li><a class="reference internal" href="#notices.demote.NOT_SENT"><code class="docutils literal notranslate"><span class="pre">NOT_SENT</span></code></a></li>
 <li><a class="reference internal" href="#notices.demote.REPLIABLE"><code class="docutils literal notranslate"><span class="pre">REPLIABLE</span></code></a></li>
 <li><a class="reference internal" href="#notices.demote.TIER"><code class="docutils literal notranslate"><span class="pre">TIER</span></code></a></li>
 <li><a class="reference internal" href="#notices.demote.UNSEEN"><code class="docutils literal notranslate"><span class="pre">UNSEEN</span></code></a></li>
@@ -462,7 +477,7 @@ copy, where that differs (<code class="docutils literal notranslate"><span class
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=1d9216c3"></script>
+</div><script src="../_static/documentation_options.js?v=3d238c28"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

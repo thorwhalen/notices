@@ -22,15 +22,15 @@ Reminders”); `check()` is the call that surfaces it.
 
 ### Functions
 
-| [`amend_script`](#notices.channels.apple_reminders.amend_script)(handle, notice)                   | Set the title and the body, and nothing else: no date, no priority, no done mark.              |
-|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| [`body_text`](#notices.channels.apple_reminders.body_text)(notice)                              | Description, then the url (unless the description has it), then the final `notices:<id>` line. |
-| [`events_from_poll`](#notices.channels.apple_reminders.events_from_poll)(output, receipts, \*, source) | Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).                |
-| [`find_script`](#notices.channels.apple_reminders.find_script)(notice_id, \*[, list_name])        | The id of the open reminder whose body ends with this notice's line, or nothing.               |
-| [`poll_script`](#notices.channels.apple_reminders.poll_script)(list_name)                         | One call: `id<TAB>completed` per reminder in the list (bulk property fetch).                   |
-| `retract_script`(handle, \*, complete)                                                          |                                                                                                |
-| `send_script`(notice, \*[, at, list_name])                                                      |                                                                                                |
-| `update_script`(handle, notice, \*[, at])                                                       |                                                                                                |
+| [`amend_script`](#notices.channels.apple_reminders.amend_script)(handle, notice)                   | Set the title and the body, and nothing else: no date, no priority, no done mark.                                                                                                                          |
+|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`body_text`](#notices.channels.apple_reminders.body_text)(notice)                              | Description, then the url (unless the description has it), then the final `notices:<id>` line.                                                                                                             |
+| [`events_from_poll`](#notices.channels.apple_reminders.events_from_poll)(output, receipts, \*, source) | Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).                                                                                                                            |
+| [`find_script`](#notices.channels.apple_reminders.find_script)(notice_id, \*[, list_name, ...])   | The id of the open reminder whose body ends with this notice's line, or nothing; with `ticked_since`, of the completed one made from that time on: an older one is from an earlier sending of the same id. |
+| [`poll_script`](#notices.channels.apple_reminders.poll_script)(list_name)                         | One call: `id<TAB>completed` per reminder in the list (bulk property fetch).                                                                                                                               |
+| `retract_script`(handle, \*, complete)                                                          |                                                                                                                                                                                                            |
+| `send_script`(notice, \*[, at, list_name])                                                      |                                                                                                                                                                                                            |
+| `update_script`(handle, notice, \*[, at])                                                       |                                                                                                                                                                                                            |
 
 ### Classes
 
@@ -150,9 +150,11 @@ Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Event`](notices.model.html.md#notices.model.Event)]
 
-### notices.channels.apple_reminders.find_script(notice_id, `*`, list_name='notices')
+### notices.channels.apple_reminders.find_script(notice_id, `*`, list_name='notices', ticked_since=None)
 
-The id of the open reminder whose body ends with this notice’s line, or nothing.
+The id of the open reminder whose body ends with this notice’s line, or nothing; with
+`ticked_since`, of the completed one made from that time on: an older one is from an
+earlier sending of the same id.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

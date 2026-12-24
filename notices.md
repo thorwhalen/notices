@@ -1,4 +1,4 @@
-> built 2026-12-24 09:05 UTC from a038fc0 (main) · notices 0.0.25. Details: build_info.json
+> built 2026-12-24 09:14 UTC from 4a9159b (main) · notices 0.0.26. Details: build_info.json
 
 # index.html.md
 
@@ -523,7 +523,8 @@ it again. Under a test run, real inboxes and channels are not read.
 
 #### retract(notice_id, `*`, reason='done', channels=None)
 
-Withdraw every live copy of a notice (or only those on `channels`).
+Withdraw every live copy of a notice (or only those on `channels`), and one
+that may be out because its send got no answer, if the channel can find it.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)]
@@ -810,7 +811,8 @@ it again. Under a test run, real inboxes and channels are not read.
 
 #### retract(notice_id, `*`, reason='done', channels=None)
 
-Withdraw every live copy of a notice (or only those on `channels`).
+Withdraw every live copy of a notice (or only those on `channels`), and one
+that may be out because its send got no answer, if the channel can find it.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)]
@@ -1047,29 +1049,45 @@ has no completion state, so there is no read-back in v1.
 
 ### Module Attributes
 
-| [`CALENDAR`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.CALENDAR)    | Where a copy keeps the name of its calendar, in `Receipt.raw`.   |
-|--------------------------------------------------------------|------------------------------------------------------------------|
-| [`NO_CALENDAR`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.NO_CALENDAR) | The scripts' own error number for a calendar that is not there.  |
+| [`APP_ID`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.APP_ID)      | The app this channel controls, as macOS names it.               |
+|--------------------------------------------------------------|-----------------------------------------------------------------|
+| [`CALENDAR`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.CALENDAR)    | Where a copy keeps the name of its calendar, in `Receipt.raw`.  |
+| [`NO_CALENDAR`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.NO_CALENDAR) | The scripts' own error number for a calendar that is not there. |
 
 ### Functions
 
-| `description_text`(notice)                                               |                                                                |
-|--------------------------------------------------------------------------|----------------------------------------------------------------|
-| `retract_script`(handle, \*[, calendar])                                 |                                                                |
-| `send_script`(notice, \*[, at, calendar])                                |                                                                |
-| [`times`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.times)(notice, \*[, at]) | `(start, end)`: `at`, else `due`, else now; plus the duration. |
-| `update_script`(handle, notice, \*[, at, calendar])                      |                                                                |
+| `description_text`(notice)                                                              |                                                                                  |
+|-----------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| [`find_script`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.find_script)(notice_id, \*[, calendar]) | The uid of the event whose description ends with this notice's line, or nothing. |
+| `retract_script`(handle, \*[, calendar])                                                |                                                                                  |
+| `send_script`(notice, \*[, at, calendar])                                               |                                                                                  |
+| [`times`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.times)(notice, \*[, at])                | `(start, end)`: `at`, else `due`, else now; plus the duration.                   |
+| `update_script`(handle, notice, \*[, at, calendar])                                     |                                                                                  |
 
 ### Classes
 
 | [`AppleCalendarChannel`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.AppleCalendarChannel)([name, run])   | Calendar on this Mac.   |
 |--------------------------------------------------------------------------------------|-------------------------|
 
+### notices.channels.apple_calendar.APP_ID *= 'com.apple.iCal'*
+
+The app this channel controls, as macOS names it.
+
 ### *class* notices.channels.apple_calendar.AppleCalendarChannel(name=None, \*, run=<function run>, \*\*settings)
 
 Bases: [`Channel`](_autosummary/notices.channels.base.html.md#notices.channels.base.Channel)
 
 Calendar on this Mac. Settings: `calendar`. `run` is the test seam.
+
+#### access_granted()
+
+Whether the OS says, without asking the person anything, that this channel may be
+used: `None` when it cannot say. `True` turns an unanswered call from “a prompt
+is probably waiting” into “the app is slow”, which is left alone far less long: say
+it only in a channel that has [`find()`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.AppleCalendarChannel.find), or each retry could leave another copy.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### access_problem(error)
 
@@ -1086,6 +1104,14 @@ Is this channel set up? `{"ok": bool, "detail": str}`; never sends anything.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+#### find(notice)
+
+The handle of an open copy of `notice` already on this channel, else `None`.
+Asked only after a send that got no answer; a channel that cannot tell says `None`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 #### retract(receipt, `*`, reason='done')
 
@@ -1115,6 +1141,13 @@ Where a copy keeps the name of its calendar, in `Receipt.raw`.
 ### notices.channels.apple_calendar.NO_CALENDAR *= 9001*
 
 The scripts’ own error number for a calendar that is not there.
+
+### notices.channels.apple_calendar.find_script(notice_id, `*`, calendar='notices')
+
+The uid of the event whose description ends with this notice’s line, or nothing.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### notices.channels.apple_calendar.times(notice, `*`, at=None)
 
@@ -1147,15 +1180,15 @@ Reminders”); `check()` is the call that surfaces it.
 
 ### Functions
 
-| [`amend_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.amend_script)(handle, notice)                   | Set the title and the body, and nothing else: no date, no priority, no done mark.              |
-|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| [`body_text`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.body_text)(notice)                              | Description, then the url (unless the description has it), then the final `notices:<id>` line. |
-| [`events_from_poll`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.events_from_poll)(output, receipts, \*, source) | Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).                |
-| [`find_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.find_script)(notice_id, \*[, list_name])        | The id of the open reminder whose body ends with this notice's line, or nothing.               |
-| [`poll_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.poll_script)(list_name)                         | One call: `id<TAB>completed` per reminder in the list (bulk property fetch).                   |
-| `retract_script`(handle, \*, complete)                                                          |                                                                                                |
-| `send_script`(notice, \*[, at, list_name])                                                      |                                                                                                |
-| `update_script`(handle, notice, \*[, at])                                                       |                                                                                                |
+| [`amend_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.amend_script)(handle, notice)                   | Set the title and the body, and nothing else: no date, no priority, no done mark.                                                                                                                          |
+|-------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`body_text`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.body_text)(notice)                              | Description, then the url (unless the description has it), then the final `notices:<id>` line.                                                                                                             |
+| [`events_from_poll`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.events_from_poll)(output, receipts, \*, source) | Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).                                                                                                                            |
+| [`find_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.find_script)(notice_id, \*[, list_name, ...])   | The id of the open reminder whose body ends with this notice's line, or nothing; with `ticked_since`, of the completed one made from that time on: an older one is from an earlier sending of the same id. |
+| [`poll_script`](_autosummary/notices.channels.apple_reminders.html.md#notices.channels.apple_reminders.poll_script)(list_name)                         | One call: `id<TAB>completed` per reminder in the list (bulk property fetch).                                                                                                                               |
+| `retract_script`(handle, \*, complete)                                                          |                                                                                                                                                                                                            |
+| `send_script`(notice, \*[, at, list_name])                                                      |                                                                                                                                                                                                            |
+| `update_script`(handle, notice, \*[, at])                                                       |                                                                                                                                                                                                            |
 
 ### Classes
 
@@ -1275,9 +1308,11 @@ Events for receipts whose reminder is completed (`done`) or gone (`dismissed`).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Event`](_autosummary/notices.model.html.md#notices.model.Event)]
 
-### notices.channels.apple_reminders.find_script(notice_id, `*`, list_name='notices')
+### notices.channels.apple_reminders.find_script(notice_id, `*`, list_name='notices', ticked_since=None)
 
-The id of the open reminder whose body ends with this notice’s line, or nothing.
+The id of the open reminder whose body ends with this notice’s line, or nothing; with
+`ticked_since`, of the completed one made from that time on: an older one is from an
+earlier sending of the same id.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -2250,6 +2285,7 @@ within = "1d"    # how long a reply is waited for: 30m, 2h, 1d
 | [`REPLIABLE`](_autosummary/notices.demote.html.md#notices.demote.REPLIABLE)       | Set on a copy that could be replied to.                                                                       |
 | [`WITHDRAW_REASON`](_autosummary/notices.demote.html.md#notices.demote.WITHDRAW_REASON) | Why a copy was withdrawn, and the reason that means another copy took its place.                              |
 | [`UNSEEN`](_autosummary/notices.demote.html.md#notices.demote.UNSEEN)          | it was withdrawn before the time it was to arrive, or before a reply was looked for at the end of its window. |
+| [`NOT_SENT`](_autosummary/notices.demote.html.md#notices.demote.NOT_SENT)        | nobody got it.                                                                                                |
 
 ### Functions
 
@@ -2257,6 +2293,13 @@ within = "1d"    # how long a reply is waited for: 30m, 2h, 1d
 |-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
 | [`read_settings`](_autosummary/notices.demote.html.md#notices.demote.read_settings)(raw)                                   | `{"after": int, "within": timedelta}` from a `[demote]` section, or None (off).  |
 | `sender_of`(notice)                                                                                   |                                                                                  |
+
+### notices.demote.NOT_SENT *= 'not_sent'*
+
+nobody got it.
+
+* **Type:**
+  Set on a withdrawn copy whose send failed and which was never found
 
 ### notices.demote.REPLIABLE *= 'repliable'*
 
@@ -2287,7 +2330,7 @@ Whether `notice`’s sender has left `after` tier 1 notices in a row unanswered.
 
 `records` are the ledger’s notices and receipts, `answered` the ids that got a
 reply, `read_at` when replies were last looked for; `looked_at` says it for one
-copy, where that differs (`None`: never).
+copy instead (`None`: never).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -3414,7 +3457,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 09:05 UTC** from commit a038fc0 on branch main, for **notices 0.0.25** (from pyproject.toml).
+This documentation was built on **2026-12-24 09:14 UTC** from commit 4a9159b on branch main, for **notices 0.0.26** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3423,7 +3466,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93 |
+| Commit              | 4a9159b08fbad062c4e9fc916e15393ef3c4947a |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -3434,9 +3477,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 51551521293                                                                   |
+| Run          | 51552956771                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93 (in the history of the built commit) |
+| Event commit | 4a9159b08fbad062c4e9fc916e15393ef3c4947a (in the history of the built commit) |
 
 ## Tools
 
@@ -3461,13 +3504,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.25, the same as the documented version.
+Latest release: 0.0.26, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93
+git checkout 4a9159b08fbad062c4e9fc916e15393ef3c4947a
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

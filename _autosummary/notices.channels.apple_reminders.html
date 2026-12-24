@@ -314,8 +314,8 @@ Reminders”); <code class="xref py py-meth docutils literal notranslate"><span 
 <tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.events_from_poll" title="notices.channels.apple_reminders.events_from_poll"><code class="xref py py-obj docutils literal notranslate"><span class="pre">events_from_poll</span></code></a>(output, receipts, *, source)</p></td>
 <td><p>Events for receipts whose reminder is completed (<code class="docutils literal notranslate"><span class="pre">done</span></code>) or gone (<code class="docutils literal notranslate"><span class="pre">dismissed</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.find_script" title="notices.channels.apple_reminders.find_script"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_script</span></code></a>(notice_id, *[, list_name])</p></td>
-<td><p>The id of the open reminder whose body ends with this notice's line, or nothing.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.find_script" title="notices.channels.apple_reminders.find_script"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_script</span></code></a>(notice_id, *[, list_name, ...])</p></td>
+<td><p>The id of the open reminder whose body ends with this notice's line, or nothing; with <code class="docutils literal notranslate"><span class="pre">ticked_since</span></code>, of the completed one made from that time on: an older one is from an earlier sending of the same id.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.apple_reminders.poll_script" title="notices.channels.apple_reminders.poll_script"><code class="xref py py-obj docutils literal notranslate"><span class="pre">poll_script</span></code></a>(list_name)</p></td>
 <td><p>One call: <code class="docutils literal notranslate"><span class="pre">id&lt;TAB&gt;completed</span></code> per reminder in the list (bulk property fetch).</p></td>
@@ -516,8 +516,10 @@ Asked only after a send that got no answer; a channel that cannot tell says <cod
 
 <dl class="py function">
 <dt class="sig sig-object py" id="notices.channels.apple_reminders.find_script">
-<span class="sig-prename descclassname"><span class="pre">notices.channels.apple_reminders.</span></span><span class="sig-name descname"><span class="pre">find_script</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice_id</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">list_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'notices'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_reminders.html#find_script"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_reminders.find_script" title="Link to this definition">¶</a></dt>
-<dd><p>The id of the open reminder whose body ends with this notice’s line, or nothing.</p>
+<span class="sig-prename descclassname"><span class="pre">notices.channels.apple_reminders.</span></span><span class="sig-name descname"><span class="pre">find_script</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice_id</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">list_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'notices'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ticked_since</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_reminders.html#find_script"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_reminders.find_script" title="Link to this definition">¶</a></dt>
+<dd><p>The id of the open reminder whose body ends with this notice’s line, or nothing; with
+<code class="docutils literal notranslate"><span class="pre">ticked_since</span></code>, of the completed one made from that time on: an older one is from an
+earlier sending of the same id.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -621,7 +623,7 @@ Asked only after a send that got no answer; a channel that cannot tell says <cod
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=1d9216c3"></script>
+</div><script src="../_static/documentation_options.js?v=3d238c28"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

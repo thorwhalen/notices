@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-24 09:05 UTC** from commit a038fc0 on branch main, for **notices 0.0.25** (from pyproject.toml).
+This documentation was built on **2026-12-24 09:14 UTC** from commit 4a9159b on branch main, for **notices 0.0.26** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93 |
+| Commit              | 4a9159b08fbad062c4e9fc916e15393ef3c4947a |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 51551521293                                                                   |
+| Run          | 51552956771                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93 (in the history of the built commit) |
+| Event commit | 4a9159b08fbad062c4e9fc916e15393ef3c4947a (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.25, the same as the documented version.
+Latest release: 0.0.26, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93
+git checkout 4a9159b08fbad062c4e9fc916e15393ef3c4947a
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

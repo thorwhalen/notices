@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T09:05:22Z",
+  "built_at": "2026-12-24T09:14:20Z",
   "package": {
     "name": "notices",
-    "version": "0.0.25",
+    "version": "0.0.26",
     "display_name": "notices",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93",
-    "short_commit": "a038fc0",
+    "commit": "4a9159b08fbad062c4e9fc916e15393ef3c4947a",
+    "short_commit": "4a9159b",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/notices",
-    "commit_url": "https://github.com/thorwhalen/notices/commit/a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93",
+    "commit_url": "https://github.com/thorwhalen/notices/commit/4a9159b08fbad062c4e9fc916e15393ef3c4947a",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/notices",
-    "sha": "a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93",
+    "sha": "4a9159b08fbad062c4e9fc916e15393ef3c4947a",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51551521293",
-    "run_url": "https://github.com/thorwhalen/notices/actions/runs/51551521293",
+    "run_id": "51552956771",
+    "run_url": "https://github.com/thorwhalen/notices/actions/runs/51552956771",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 24,
-    "objects_documented": 273
+    "objects_documented": 278
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.25",
+    "latest": "0.0.26",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/notices && cd notices\ngit checkout a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/notices && cd notices\ngit checkout 4a9159b08fbad062c4e9fc916e15393ef3c4947a\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

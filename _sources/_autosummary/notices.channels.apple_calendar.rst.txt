@@ -8,6 +8,7 @@ notices.channels.apple\_calendar
 
    .. autosummary::
    
+      APP_ID
       CALENDAR
       NO_CALENDAR
    
@@ -16,6 +17,7 @@ notices.channels.apple\_calendar
    .. autosummary::
    
       description_text
+      find_script
       retract_script
       send_script
       times

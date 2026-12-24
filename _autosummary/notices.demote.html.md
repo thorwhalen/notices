@@ -29,6 +29,7 @@ within = "1d"    # how long a reply is waited for: 30m, 2h, 1d
 | [`REPLIABLE`](#notices.demote.REPLIABLE)       | Set on a copy that could be replied to.                                                                       |
 | [`WITHDRAW_REASON`](#notices.demote.WITHDRAW_REASON) | Why a copy was withdrawn, and the reason that means another copy took its place.                              |
 | [`UNSEEN`](#notices.demote.UNSEEN)          | it was withdrawn before the time it was to arrive, or before a reply was looked for at the end of its window. |
+| [`NOT_SENT`](#notices.demote.NOT_SENT)        | nobody got it.                                                                                                |
 
 ### Functions
 
@@ -36,6 +37,13 @@ within = "1d"    # how long a reply is waited for: 30m, 2h, 1d
 |-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
 | [`read_settings`](#notices.demote.read_settings)(raw)                                   | `{"after": int, "within": timedelta}` from a `[demote]` section, or None (off).  |
 | `sender_of`(notice)                                                                                   |                                                                                  |
+
+### notices.demote.NOT_SENT *= 'not_sent'*
+
+nobody got it.
+
+* **Type:**
+  Set on a withdrawn copy whose send failed and which was never found
 
 ### notices.demote.REPLIABLE *= 'repliable'*
 
@@ -66,7 +74,7 @@ Whether `notice`’s sender has left `after` tier 1 notices in a row unanswered.
 
 `records` are the ledger’s notices and receipts, `answered` the ids that got a
 reply, `read_at` when replies were last looked for; `looked_at` says it for one
-copy, where that differs (`None`: never).
+copy instead (`None`: never).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)

@@ -281,6 +281,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels</span><span class="w"> </span><span class="kn">import</span> <span class="n">base</span>
@@ -389,6 +390,10 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">find</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_osa</span><span class="p">(</span><span class="n">find_script</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">list_name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">list_name</span><span class="p">))</span> <span class="ow">or</span> <span class="kc">None</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_find_ticked</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">since</span><span class="p">:</span> <span class="n">datetime</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">script</span> <span class="o">=</span> <span class="n">find_script</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">list_name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">list_name</span><span class="p">,</span> <span class="n">ticked_since</span><span class="o">=</span><span class="n">since</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_osa</span><span class="p">(</span><span class="n">script</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="AppleRemindersChannel.amend">
 <a class="viewcode-back" href="../../../_autosummary/notices.channels.apple_reminders.html#notices.channels.apple_reminders.AppleRemindersChannel.amend">[docs]</a>
@@ -521,15 +526,28 @@
 
 <div class="viewcode-block" id="find_script">
 <a class="viewcode-back" href="../../../_autosummary/notices.channels.apple_reminders.html#notices.channels.apple_reminders.find_script">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">find_script</span><span class="p">(</span><span class="n">notice_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">list_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT_LIST</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The id of the open reminder whose body ends with this notice's line, or nothing."""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_script</span><span class="p">(</span>
+    <span class="n">notice_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">list_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DFLT_LIST</span><span class="p">,</span>
+    <span class="n">ticked_since</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The id of the open reminder whose body ends with this notice's line, or nothing; with</span>
+<span class="sd">    ``ticked_since``, of the completed one made from that time on: an older one is from an</span>
+<span class="sd">    earlier sending of the same id."""</span>
     <span class="n">line</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ID_PREFIX</span><span class="si">}{</span><span class="n">notice_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">which</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"completed is false and body ends with </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">if</span> <span class="n">ticked_since</span><span class="p">:</span>
+        <span class="n">which</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"completed is true and body ends with </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="s2"> and creation date ≥ sinceD"</span>
+        <span class="p">)</span>
     <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
         <span class="p">[</span>
+            <span class="o">*</span><span class="p">([</span><span class="n">date_lines</span><span class="p">(</span><span class="s2">"sinceD"</span><span class="p">,</span> <span class="n">ticked_since</span><span class="p">)]</span> <span class="k">if</span> <span class="n">ticked_since</span> <span class="k">else</span> <span class="p">[]),</span>
             <span class="s1">'tell application "Reminders"'</span><span class="p">,</span>
             <span class="sa">f</span><span class="s2">"  set ln to </span><span class="si">{</span><span class="n">quote</span><span class="p">(</span><span class="n">list_name</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
             <span class="s1">'  if not (exists list ln) then return ""'</span><span class="p">,</span>
-            <span class="sa">f</span><span class="s2">"  set found to id of (reminders of list ln whose completed is false and body ends with </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"  set found to id of (reminders of list ln whose </span><span class="si">{</span><span class="n">which</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
             <span class="s1">'  if found is </span><span class="si">{}</span><span class="s1"> then return ""'</span><span class="p">,</span>
             <span class="s2">"  return item 1 of found"</span><span class="p">,</span>
             <span class="s2">"end tell"</span><span class="p">,</span>
@@ -661,7 +679,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=1d9216c3"></script>
+</div><script src="../../../_static/documentation_options.js?v=3d238c28"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

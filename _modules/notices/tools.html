@@ -287,7 +287,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">,</span> <span class="n">timezone</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Iterator</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">notices.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notifier</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Notifier</span><span class="p">,</span> <span class="n">_may_be_out</span><span class="p">,</span> <span class="n">_sure</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.claude_code</span><span class="w"> </span><span class="kn">import</span> <span class="n">notice_from_hook</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels</span><span class="w"> </span><span class="kn">import</span> <span class="n">plugins</span> <span class="k">as</span> <span class="n">_plugins</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_real_send_allowed</span>
@@ -558,7 +558,9 @@
             <span class="k">continue</span>
         <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">found</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">or</span> <span class="mi">1</span><span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">live</span> <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">WITHDRAWING</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">_copies</span><span class="p">(</span><span class="n">nf</span><span class="p">,</span> <span class="n">known</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="n">_may_be_out</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="ow">and</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">WITHDRAWING</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">_copies</span><span class="p">(</span><span class="n">nf</span><span class="p">,</span> <span class="n">known</span><span class="p">)</span>
+            <span class="p">):</span>
                 <span class="n">nf</span><span class="o">.</span><span class="n">retract</span><span class="p">(</span><span class="n">known</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">REPLACED</span><span class="p">)</span>
             <span class="n">left</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">_copies</span><span class="p">(</span><span class="n">nf</span><span class="p">,</span> <span class="n">known</span><span class="p">)</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">WITHDRAWING</span><span class="p">]</span>
         <span class="k">except</span> <span class="p">(</span>
@@ -586,7 +588,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_give_up</span><span class="p">(</span><span class="n">nf</span><span class="p">:</span> <span class="n">Notifier</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">copies</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">gone</span> <span class="o">=</span> <span class="p">{</span>
         <span class="n">r</span><span class="o">.</span><span class="n">channel</span><span class="p">:</span> <span class="n">replace</span><span class="p">(</span>
-            <span class="n">r</span><span class="p">,</span>
+            <span class="n">_sure</span><span class="p">(</span><span class="n">r</span><span class="p">),</span>
             <span class="n">status</span><span class="o">=</span><span class="n">ORPHANED</span><span class="p">,</span>
             <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="sa">f</span><span class="s2">"given up: it could not be withdrawn (</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">error</span><span class="si">}</span><span class="s2">)"</span><span class="p">,),</span>
         <span class="p">)</span>
@@ -630,7 +632,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=1d9216c3"></script>
+</div><script src="../../_static/documentation_options.js?v=3d238c28"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

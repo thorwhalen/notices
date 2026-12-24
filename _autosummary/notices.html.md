@@ -375,7 +375,8 @@ it again. Under a test run, real inboxes and channels are not read.
 
 #### retract(notice_id, `*`, reason='done', channels=None)
 
-Withdraw every live copy of a notice (or only those on `channels`).
+Withdraw every live copy of a notice (or only those on `channels`), and one
+that may be out because its send got no answer, if the channel can find it.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)]
