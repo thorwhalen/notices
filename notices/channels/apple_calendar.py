@@ -70,38 +70,57 @@ class AppleCalendarChannel(Channel):
         handle = self._osa(send_script(notice, at=at, calendar=self.calendar_name))
         return self._receipt(notice, handle, self.calendar_name)
 
-    def _receipt(
-        self, notice: Notice, handle: str | None, calendar: str | None
-    ) -> Receipt:
-        raw = {CALENDAR: calendar} if calendar else {}
+    def _receipt(self, notice: Notice, handle: str | None, calendar: str) -> Receipt:
+        raw = {CALENDAR: calendar}
         return self.receipt(notice, handle=handle, notes=_notes(notice), raw=raw)
 
     def _calendar_of(self, receipt: Receipt) -> str:
         """The calendar a copy was made in, whatever the setting says now."""
         return receipt.raw.get(CALENDAR) or self.calendar_name
 
+    def _on_event(self, receipt: Receipt, script: Callable[[str], str]) -> str:
+        """Run ``script(calendar)`` where the copy is, and return that calendar: the one it
+        was made in, else the one of the setting (renamed in the app and in the settings)."""
+        made_in, now = self._calendar_of(receipt), self.calendar_name
+        try:
+            self._osa(script(made_in))
+            return made_in
+        except RuntimeError as e:
+            if made_in == now or not _not_found(e):
+                raise
+            first = e
+        try:
+            self._osa(script(now))
+            return now
+        except RuntimeError as e:
+            raise (first if _not_found(e) else e)
+
     def update(
         self, receipt: Receipt, notice: Notice, *, at=None, links=no_links
     ) -> Receipt:
-        calendar = self._calendar_of(receipt)
-        script = update_script(receipt.handle, notice, at=at, calendar=calendar)
         try:
-            self._osa(script)
+            calendar = self._on_event(
+                receipt,
+                lambda c: update_script(receipt.handle, notice, at=at, calendar=c),
+            )
         except RuntimeError as e:
             if not is_gone(e) or CALENDAR not in receipt.raw:
                 raise
-            raise CopyGone(NOT_THERE.format(calendar)) from e
-        return self._receipt(notice, receipt.handle, receipt.raw.get(CALENDAR))
+            raise CopyGone(NOT_THERE.format(self._calendar_of(receipt))) from e
+        return self._receipt(notice, receipt.handle, calendar)
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
-        calendar = self._calendar_of(receipt)
         try:
-            self._osa(retract_script(receipt.handle, calendar=calendar))
+            self._on_event(
+                receipt, lambda c: retract_script(receipt.handle, calendar=c)
+            )
         except RuntimeError as e:
             # a copy of an older release does not say its calendar: it may be in another
             if not is_gone(e) or CALENDAR not in receipt.raw:
                 raise
-            return replace(receipt, notes=(NOT_THERE.format(calendar),))
+            return replace(
+                receipt, notes=(NOT_THERE.format(self._calendar_of(receipt)),)
+            )
         return receipt
 
     def check(self) -> dict[str, Any]:
@@ -119,6 +138,11 @@ class AppleCalendarChannel(Channel):
             "detail": f"Calendar readable ({n} calendars); {self.calendar_name!r} is created on first send. "
             "The first run may show a macOS Automation permission prompt.",
         }
+
+
+def _not_found(error: Exception) -> bool:
+    """Whether the event, or the calendar it was looked for in, is not there."""
+    return is_gone(error) or f"({NO_CALENDAR})" in str(error)
 
 
 def times(notice: Notice, *, at=None):

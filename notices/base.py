@@ -130,6 +130,8 @@ _AMENDED = "amended"
 #: Set in ``Receipt.raw`` by an amend that worked on a copy whose last change had failed: its
 #: words are right now, its times are not known. The next send or update that works drops it.
 _CHANGE_FAILED = "change_failed"
+#: What a send or an update that worked ends, also when the plugin hands back the receipt it got.
+_DONE_WITH = (_UNSURE, _WORDS_BEHIND, _AMENDED, _CHANGE_FAILED)
 
 
 def _marked(receipt: Receipt, fingerprint: str) -> Receipt:
@@ -838,7 +840,9 @@ class Notifier:
             status=SCHEDULED if at else SENT,
             at=at_iso,
             fingerprint=base.fingerprint,
-            raw={k: v for k, v in {**got.raw, **base.raw}.items() if k != _UNSURE},
+            raw={
+                k: v for k, v in {**got.raw, **base.raw}.items() if k not in _DONE_WITH
+            },
             notes=tuple(notes) + tuple(got.notes),
             error=None,
             attempts=0,

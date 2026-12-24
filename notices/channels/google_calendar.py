@@ -208,8 +208,7 @@ class GoogleCalendarChannel(Channel):
             raise CopyGone("the event was deleted") from e
         if got.get("status") == "cancelled":  # a deleted event can still be changed
             raise CopyGone("the event was deleted")
-        kept = {k: v for k, v in receipt.raw.items() if k == CALENDAR}
-        raw = {**got, **kept}
+        raw = {**got, CALENDAR: receipt.raw.get(CALENDAR) or self._calendar}
         return self.receipt(notice, handle=receipt.handle, notes=notes, raw=raw)
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:

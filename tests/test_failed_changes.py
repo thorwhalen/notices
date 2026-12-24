@@ -111,18 +111,34 @@ def test_a_message_slack_dropped_in_a_failed_snooze_is_scheduled_again():
     assert (got.handle, got.error) == ("C1:sched:Q2", None)
 
 
-def test_new_words_do_not_hide_that_a_change_failed():
+@pytest.mark.parametrize("words", ["Call", "Call Ada"])
+def test_the_first_content_is_said_again_after_a_failed_change_and_an_amend(words):
     nf, _, rec = _kit("rec")
     nf.send(Notice("n", "Call", at=T0 + HOUR))
     rec.down = True
     nf.send(Notice("n", "Call", at=T0 + 5 * HOUR))
     rec.down = False
-    [got] = nf.amend(Notice("n", "Call Ada"))
-    assert got.error is None
+    nf.amend(Notice("n", words))
     for _ in range(2):
-        [got] = nf.send(Notice("n", "Call Ada", at=T0 + HOUR))
+        nf.send(Notice("n", "Call", at=T0 + HOUR))
     assert [o["op"] for o in rec.outbox] == ["send", "amend", "update"]
-    assert rec.outbox[-1]["at"] == T0 + HOUR
+
+
+def test_a_plugin_that_hands_back_the_old_receipt_is_not_told_for_ever():
+    class Same(Flaky):
+        def update(self, receipt, *args, **kw):
+            super().update(receipt, *args, **kw)
+            return receipt
+
+    nf, _, rec = _kit("rec", cls=Same)
+    nf.send(Notice("n", "Call", at=T0 + HOUR))
+    rec.down = True
+    nf.send(Notice("n", "Call", at=T0 + 5 * HOUR))
+    rec.down = False
+    nf.amend(Notice("n", "Call Ada"))
+    for _ in range(3):
+        nf.send(Notice("n", "Call Ada", at=T0 + 5 * HOUR))
+    assert [o["op"] for o in rec.outbox] == ["send", "amend", "update"]
 
 
 def test_a_copy_that_was_withdrawn_does_not_stand_for_the_one_that_failed():
@@ -398,6 +414,26 @@ def test_an_event_of_an_older_release_may_be_in_another_calendar():
     assert got.status == "withdrawing" and "-1719" in got.error
 
 
+@pytest.mark.parametrize("first", [NO_CALENDAR, NO_EVENT])
+def test_an_event_whose_calendar_was_renamed_is_found_under_the_new_name(first):
+    apple, scripts = _apple(
+        AppleCalendarChannel, "x", RuntimeError(first), "x", "x", "ok"
+    )
+    nf = _with(apple)
+    nf.send(Notice("n", "Call"))
+    apple.settings["calendar"] = "agenda"
+    [got] = nf.send(Notice("n", "Call at noon"))
+    assert (got.handle, got.error, got.raw["calendar"]) == ("x", None, "agenda")
+    nf.send(Notice("n", "Call at one"))
+    [got] = nf.retract("n")
+    assert got.status == "retracted"
+    asked = [
+        "agenda" if 'of calendar "agenda" whose' in s else "notices"
+        for s in scripts[1:]
+    ]
+    assert asked == ["notices", "agenda", "agenda", "agenda"]
+
+
 def test_an_event_is_changed_in_the_calendar_it_was_made_in():
     apple, scripts = _apple(AppleCalendarChannel, "x", "x", "ok")
     nf = _with(apple)
@@ -461,6 +497,15 @@ def test_a_google_event_is_changed_in_the_calendar_it_was_made_in():
     nf.retract("n")
     assert [m for m, _ in calls] == ["POST", "PATCH", "PATCH", "DELETE"]
     assert all("/calendars/primary/" in url for _, url in calls)
+
+
+def test_a_google_event_of_an_older_release_learns_its_calendar():
+    google, calls = _google("confirmed")
+    nf = _with(google)
+    nf.send(Notice("n", "Call", at=T0 + HOUR))
+    del nf.ledger.store["n"]["receipts"]["g"]["raw"]["calendar"]
+    [got] = nf.send(Notice("n", "Call", at=T0 + 2 * HOUR))
+    assert got.raw["calendar"] == "primary"
 
 
 def test_a_google_event_of_an_older_release_may_be_in_another_calendar():
