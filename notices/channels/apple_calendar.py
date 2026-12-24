@@ -9,6 +9,7 @@ has no completion state, so there is no read-back in v1.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from typing import Any, Callable
 
@@ -33,6 +34,7 @@ ID_PREFIX = "notices:"
 CALENDAR = "calendar"
 #: The scripts' own error number for a calendar that is not there.
 NO_CALENDAR = 9001
+NOT_THERE = "the event is not in calendar {!r} any more"
 
 
 class AppleCalendarChannel(Channel):
@@ -68,8 +70,10 @@ class AppleCalendarChannel(Channel):
         handle = self._osa(send_script(notice, at=at, calendar=self.calendar_name))
         return self._receipt(notice, handle, self.calendar_name)
 
-    def _receipt(self, notice: Notice, handle: str | None, calendar: str) -> Receipt:
-        raw = {CALENDAR: calendar}
+    def _receipt(
+        self, notice: Notice, handle: str | None, calendar: str | None
+    ) -> Receipt:
+        raw = {CALENDAR: calendar} if calendar else {}
         return self.receipt(notice, handle=handle, notes=_notes(notice), raw=raw)
 
     def _calendar_of(self, receipt: Receipt) -> str:
@@ -84,18 +88,20 @@ class AppleCalendarChannel(Channel):
         try:
             self._osa(script)
         except RuntimeError as e:
-            if not is_gone(e):
+            if not is_gone(e) or CALENDAR not in receipt.raw:
                 raise
-            raise CopyGone(str(e)) from e
-        return self._receipt(notice, receipt.handle, calendar)
+            raise CopyGone(NOT_THERE.format(calendar)) from e
+        return self._receipt(notice, receipt.handle, receipt.raw.get(CALENDAR))
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
+        calendar = self._calendar_of(receipt)
         try:
-            calendar = self._calendar_of(receipt)
             self._osa(retract_script(receipt.handle, calendar=calendar))
         except RuntimeError as e:
-            if not is_gone(e):
+            # a copy of an older release does not say its calendar: it may be in another
+            if not is_gone(e) or CALENDAR not in receipt.raw:
                 raise
+            return replace(receipt, notes=(NOT_THERE.format(calendar),))
         return receipt
 
     def check(self) -> dict[str, Any]:

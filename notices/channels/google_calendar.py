@@ -51,6 +51,8 @@ POPUP_MINUTES_BEFORE = 0
 TOKEN_SKEW_S = 60  # refresh this long before the token really expires
 AUTH_TIMEOUT_S = 300
 GONE_STATUSES = (404, 410)
+#: Where a copy keeps the id of its calendar, in ``Receipt.raw``.
+CALENDAR = "calendar"
 GONE_SUFFIX = ":gone"
 REMINDERS = {
     "useDefault": False,
@@ -126,8 +128,18 @@ class GoogleCalendarChannel(Channel):
         )
         return self._access[0]
 
-    def _events_url(self, event_id: str | None = None) -> str:
-        cal = urllib.parse.quote(self.settings.get("calendar", DFLT_CALENDAR), safe="")
+    @property
+    def _calendar(self) -> str:
+        return self.settings.get("calendar", DFLT_CALENDAR)
+
+    def _event_url(self, receipt: Receipt) -> str:
+        """Where a copy is: in the calendar it was made in, whatever the setting says now."""
+        return self._events_url(receipt.handle, receipt.raw.get(CALENDAR))
+
+    def _events_url(
+        self, event_id: str | None = None, calendar: str | None = None
+    ) -> str:
+        cal = urllib.parse.quote(calendar or self._calendar, safe="")
         url = f"{API}{cal}/events"
         return (
             url
@@ -180,25 +192,29 @@ class GoogleCalendarChannel(Channel):
     def send(self, notice: Notice, *, at=None, links: LinkMaker = no_links) -> Receipt:
         body, notes = self._body(notice, at, links)
         got = self._call("POST", self._events_url(), body)
-        return self.receipt(notice, handle=got["id"], notes=notes, raw=got)
+        raw = {**got, CALENDAR: self._calendar}
+        return self.receipt(notice, handle=got["id"], notes=notes, raw=raw)
 
     def update(
         self, receipt: Receipt, notice: Notice, *, at=None, links: LinkMaker = no_links
     ) -> Receipt:
         body, notes = self._body(notice, at, links)
         try:
-            got = self._call("PATCH", self._events_url(receipt.handle), body)
+            got = self._call("PATCH", self._event_url(receipt), body)
         except RuntimeError as e:
-            if not _is_gone(e):
+            # not found, for a copy of an older release: it may be in another calendar
+            if not _is_gone(e) or (CALENDAR not in receipt.raw and e.status != 410):
                 raise
-            raise CopyGone(str(e)) from e
+            raise CopyGone("the event was deleted") from e
         if got.get("status") == "cancelled":  # a deleted event can still be changed
             raise CopyGone("the event was deleted")
-        return self.receipt(notice, handle=receipt.handle, notes=notes, raw=got)
+        kept = {k: v for k, v in receipt.raw.items() if k == CALENDAR}
+        raw = {**got, **kept}
+        return self.receipt(notice, handle=receipt.handle, notes=notes, raw=raw)
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
         try:
-            self._call("DELETE", self._events_url(receipt.handle))
+            self._call("DELETE", self._event_url(receipt))
         except RuntimeError as e:
             if not _is_gone(e):
                 raise
@@ -210,7 +226,7 @@ class GoogleCalendarChannel(Channel):
             if not r.handle:
                 continue
             try:
-                got = self._call("GET", self._events_url(r.handle))
+                got = self._call("GET", self._event_url(r))
             except RuntimeError as e:
                 if not _is_gone(e):
                     raise

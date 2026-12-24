@@ -111,6 +111,20 @@ def test_a_message_slack_dropped_in_a_failed_snooze_is_scheduled_again():
     assert (got.handle, got.error) == ("C1:sched:Q2", None)
 
 
+def test_new_words_do_not_hide_that_a_change_failed():
+    nf, _, rec = _kit("rec")
+    nf.send(Notice("n", "Call", at=T0 + HOUR))
+    rec.down = True
+    nf.send(Notice("n", "Call", at=T0 + 5 * HOUR))
+    rec.down = False
+    [got] = nf.amend(Notice("n", "Call Ada"))
+    assert got.error is None
+    for _ in range(2):
+        [got] = nf.send(Notice("n", "Call Ada", at=T0 + HOUR))
+    assert [o["op"] for o in rec.outbox] == ["send", "amend", "update"]
+    assert rec.outbox[-1]["at"] == T0 + HOUR
+
+
 def test_a_copy_that_was_withdrawn_does_not_stand_for_the_one_that_failed():
     nf, _, old, new = _kit("old", "new")
     nf.settings["default"] = ["old"]
@@ -220,21 +234,25 @@ def test_a_long_digest_is_delivered_and_forgotten():
 
 
 def test_what_does_not_fit_in_a_digest_waits_for_the_next_one():
-    slack, http = _slack(POSTED, {**POSTED, "ts": "18.2"})
+    slack, http = _slack(*[POSTED] * 5)
     digest = DigestChannel("digest", store={})
     nf = Notifier(
         {"default": ["digest"]}, ledger={}, channels={"digest": digest, "slack": slack}
     )
     for i in range(700):
-        nf.send(Notice(f"n{i}", f"{i:03} " + "Something happened " * 4))
+        nf.send(Notice(f"n{i}", f"{i:03} " + "Something happened & " * 4))
     send_digest(nf, "slack")
     waiting = len(digest.items())
     assert 0 < waiting < 700
     text = _sent(http)["text"]
+    assert len(text) < 40_000
     assert text.count("\n- ") == 700 - waiting
     assert f"({waiting} more in the next digest)" in text
-    send_digest(nf, "slack")
+    for _ in range(4):
+        send_digest(nf, "slack")
     assert digest.items() == []
+    sent = "".join(_sent(http, n)["text"] for n in range(len(http.requests)))
+    assert all(f"\n- {i:03} " in sent for i in range(700))
 
 
 # --- a copy that is gone -----------------------------------------------------------------
@@ -369,6 +387,17 @@ def test_a_calendar_that_is_not_there_is_no_deleted_event():
     )
 
 
+def test_an_event_of_an_older_release_may_be_in_another_calendar():
+    apple, scripts = _apple(AppleCalendarChannel, "x", *[RuntimeError(NO_EVENT)] * 2)
+    nf = _with(apple)
+    nf.send(Notice("n", "Call"))
+    del nf.ledger.store["n"]["receipts"]["apple"]["raw"]["calendar"]
+    [got] = nf.send(Notice("n", "Call at noon"))
+    assert (got.status, got.handle) == ("sent", "x") and "-1719" in got.error
+    [got] = nf.retract("n")
+    assert got.status == "withdrawing" and "-1719" in got.error
+
+
 def test_an_event_is_changed_in_the_calendar_it_was_made_in():
     apple, scripts = _apple(AppleCalendarChannel, "x", "x", "ok")
     nf = _with(apple)
@@ -388,48 +417,59 @@ def test_another_failure_of_an_apple_app_is_still_one(cls):
     assert got.status == "withdrawing" and "-10000" in got.error
 
 
-@pytest.mark.parametrize("answer", ["410", "cancelled"])
-def test_a_change_to_a_google_event_that_was_deleted_makes_it_again(answer):
+def _google(answer):
+    """A Google Calendar channel whose PATCH answers so, and the requests it made."""
+    import io
     import urllib.error
 
     calls = []
 
-    class Answer:
+    class Answer(io.BytesIO):
         status = 200
 
-        def __init__(self, body):
-            self.body = json.dumps(body).encode()
-
-        def read(self):
-            return self.body
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
     def opener(request, timeout=None):
-        calls.append(request.get_method())
-        if "oauth2" in request.full_url or "token" in request.full_url:
-            return Answer({"access_token": "t", "expires_in": 3600})
-        if request.get_method() == "PATCH" and answer == "cancelled":
-            return Answer({"id": "ev1", "status": "cancelled"})
-        if request.get_method() == "PATCH":
-            import io
+        method, url = request.get_method(), request.full_url
+        if "oauth2" in url or "token" in url:
+            return Answer(b'{"access_token": "t", "expires_in": 3600}')
+        calls.append((method, url))
+        if method == "PATCH" and isinstance(answer, int):
+            raise urllib.error.HTTPError(url, answer, "gone", {}, io.BytesIO(b""))
+        status = answer if method == "PATCH" else "confirmed"
+        return Answer(json.dumps({"id": f"ev{len(calls)}", "status": status}).encode())
 
-            raise urllib.error.HTTPError(
-                request.full_url, 410, "gone", {}, io.BytesIO(b"deleted")
-            )
-        return Answer({"id": f"ev{calls.count('POST')}"})
+    keys = {"client_id": "a", "client_secret": "b", "refresh_token": "c"}
+    return GoogleCalendarChannel("g", opener=opener, **keys), calls
 
-    google = GoogleCalendarChannel(
-        "g", client_id="a", client_secret="b",
-        refresh_token="c", opener=opener)  # fmt: skip
+
+@pytest.mark.parametrize("answer", [404, 410, "cancelled"])
+def test_a_change_to_a_google_event_that_was_deleted_makes_it_again(answer):
+    google, calls = _google(answer)
     nf = _with(google)
     [first] = nf.send(Notice("n", "Call", at=T0 + HOUR))
     [got] = nf.send(Notice("n", "Call", at=T0 + 2 * HOUR))
     assert got.error is None and got.handle not in (None, first.handle)
+    assert "made again: the event was deleted" in got.notes
+
+
+def test_a_google_event_is_changed_in_the_calendar_it_was_made_in():
+    google, calls = _google("confirmed")
+    nf = _with(google)
+    nf.send(Notice("n", "Call", at=T0 + HOUR))
+    google.settings["calendar"] = "work"
+    nf.send(Notice("n", "Call", at=T0 + 2 * HOUR))
+    nf.send(Notice("n", "Call", at=T0 + 3 * HOUR))
+    nf.retract("n")
+    assert [m for m, _ in calls] == ["POST", "PATCH", "PATCH", "DELETE"]
+    assert all("/calendars/primary/" in url for _, url in calls)
+
+
+def test_a_google_event_of_an_older_release_may_be_in_another_calendar():
+    google, calls = _google(404)
+    nf = _with(google)
+    nf.send(Notice("n", "Call", at=T0 + HOUR))
+    del nf.ledger.store["n"]["receipts"]["g"]["raw"]["calendar"]
+    [got] = nf.send(Notice("n", "Call", at=T0 + 2 * HOUR))
+    assert "404" in got.error and [m for m, _ in calls] == ["POST", "PATCH"]
 
 
 # --- a withdrawal that keeps failing -------------------------------------------------------

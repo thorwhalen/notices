@@ -127,6 +127,9 @@ _CURRENT_FINGERPRINT = "current_fingerprint"
 _WORDS_BEHIND = "words_behind"
 #: The fingerprint of what :meth:`Notifier.amend` last made a copy say, in ``Receipt.raw``.
 _AMENDED = "amended"
+#: Set in ``Receipt.raw`` by an amend that worked on a copy whose last change had failed: its
+#: words are right now, its times are not known. The next send or update that works drops it.
+_CHANGE_FAILED = "change_failed"
 
 
 def _marked(receipt: Receipt, fingerprint: str) -> Receipt:
@@ -537,7 +540,10 @@ class Notifier:
                 and prev.live
                 and prev.status != WITHDRAWING
                 # after a change that failed, what the copy says now is not known
-                and (prev.error is None or prev.status == DEFERRED)
+                and (
+                    prev.status == DEFERRED
+                    or (prev.error is None and _CHANGE_FAILED not in prev.raw)
+                )
                 and (
                     prev.fingerprint == copy.fingerprint()
                     or self._legacy_match(channel, prev, notice)
@@ -551,7 +557,8 @@ class Notifier:
                     and mode != "defer"
                 )
                 op = "update" if can_update else "replace"
-                why = "changed" if prev.error is None else "an earlier change failed"
+                failed = prev.error is not None or _CHANGE_FAILED in prev.raw
+                why = "an earlier change failed" if failed else "changed"
                 if can_update:
                     why += "; the channel can edit in place"
             else:
@@ -700,6 +707,8 @@ class Notifier:
         if says in (prev.fingerprint, prev.raw.get(_AMENDED)):
             return prev
         raw = {**prev.raw, _AMENDED: says}
+        if prev.error is not None:
+            raw[_CHANGE_FAILED] = True
         done = replace(
             prev,
             raw=raw,
@@ -804,8 +813,8 @@ class Notifier:
             if op == "update":
                 try:
                     got = channel.update(prev, sendable, at=at, links=links)
-                except CopyGone:  # nothing to keep: a failure now is one of a new send
-                    op = "send"
+                except CopyGone as e:  # nothing to keep: a failure now is of a new send
+                    op, notes = "send", [*notes, f"made again: {e}"]
                     got = channel.send(sendable, at=at, links=links)
             else:
                 if out:  # the send that got no answer did arrive

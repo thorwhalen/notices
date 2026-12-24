@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import secrets
+from html import escape
 from typing import Any, MutableMapping
 
 from notices.channels.base import Channel, is_real_send_allowed, no_links
@@ -96,7 +97,7 @@ def _that_fit(items: list[tuple[str, dict]]) -> tuple[list[tuple[str, dict]], in
     """The oldest items whose lines fit in one message (one at least), and how many wait."""
     size = 0
     for n, (_, item) in enumerate(items):
-        size += len(_line(item)) + 1
+        size += len(escape(_line(item), quote=False)) + 1  # as Slack counts it
         if n and size > TEXT_MAX:
             return items[:n], len(items) - n
     return items, 0
@@ -106,8 +107,9 @@ def send_digest(notifier: Any, to: str, *, channel: str = "digest") -> list[Rece
     """Send what ``channel`` collected as one notice on ``to``; ``[]`` when nothing waits.
 
     The collected items are forgotten only once ``to`` has taken the summary: after a failure
-    they are in the next one, and so are those beyond ``TEXT_MAX`` characters. A public relay is refused unless every collected notice was sent
-    with ``reveal=True``: each notice keeps its own choice.
+    they are in the next one, and so are those beyond ``TEXT_MAX`` characters. A public relay
+    is refused unless every collected notice was sent with ``reveal=True``: each notice keeps
+    its own choice.
     """
     source, target = notifier.channel(channel), notifier.channel(to)
     if not isinstance(source, DigestChannel):

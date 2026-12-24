@@ -100,7 +100,7 @@ class AppleRemindersChannel(Channel):
         except RuntimeError as e:
             if not is_gone(e):
                 raise
-            raise CopyGone(str(e)) from e
+            raise CopyGone("the reminder was deleted") from e
         return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
 
     def find(self, notice: Notice) -> str | None:
