@@ -175,6 +175,29 @@ def test_one_record_that_cannot_be_read_loses_no_other_reply(damage):
     assert nf.ledger.state()["cursors"] == {"inbox": "further on"}
 
 
+@pytest.mark.parametrize("commit", [True, False])
+@pytest.mark.parametrize("damaged", [True, False])
+def test_a_reply_ignored_once_does_not_answer_a_later_copy(damaged, commit):
+    nf, clock = _notifier()
+    nf.send(_ask(1)), nf.send(_ask(2))
+    lines = [
+        Event(
+            id=f"m{i}", source="inbox", type="done", subject=nf.ledger.token(i), time=""
+        )
+        for i in ("n2", "n1")
+    ]
+    if damaged:  # the place in the inbox does not move
+        nf.ledger.store["n2"] = {**nf.ledger.store["n2"], "receipts": 5}
+    else:
+        nf.retract("n2")
+    nf.inbox.poll = lambda cursor: (lines, "further on")
+    nf.retract("n1")
+    assert nf.poll(commit=commit) == [] and nf.errors
+    clock.now += HOUR
+    nf.send(_ask(1))
+    assert nf.poll(commit=commit) == [], "nobody answered the new copy"
+
+
 def test_a_reply_is_read_back_whatever_else_its_record_says():
     nf, clock = _notifier()
     nf.send(_ask(1))

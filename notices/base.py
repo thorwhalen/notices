@@ -970,7 +970,8 @@ class Notifier:
         entries = self._pauses(kind)
         before = entries.get(channel.name) or {}
         if kind == _SLOW:
-            # ``cleaning``: a search made to withdraw a copy, which other notices do not wait for
+            # ``cleaning``: a search made to withdraw a copy. No notice needs its result, so it
+            # does not lengthen the pause that the others wait through
             tries = before.get("tries", 0) + (0 if cleaning else 1)
             longer = 0 if cleaning else min(tries - 1, 16)
             wait = min(self.slow_backoff * 2**longer, wait)
@@ -1304,9 +1305,14 @@ class Notifier:
             ):
                 try:
                     got, new_cursor = self.inbox.poll(cursor)
-                    from_inbox, all_read = self._verified(got)
+                    # one returned or ignored before stays so, however often it is read
+                    new = [e for e in got if e.key not in seen]
+                    from_inbox, ignored, all_read = self._verified(new)
                     if all_read:  # else the same lines are read again
                         cursor, looked["read_at"] = new_cursor, now
+                    if ignored:
+                        state["seen"] = ignored  # added to those stored
+                        self.ledger.save_state(state)
                 except Exception as e:
                     self.errors.append(f"inbox: {type(e).__name__}: {e}")
             read_back, names = self._read_back(real_ok)
@@ -1367,9 +1373,10 @@ class Notifier:
         if events is None or set(pending.get("keys", ())) <= set(keys):
             self._pending = None
 
-    def _verified(self, events: Iterable[Event]) -> tuple[list[Event], bool]:
-        """The events that answer a live copy, and whether the ledger could say so of each."""
-        out, all_read = [], True
+    def _verified(self, events: Iterable[Event]) -> tuple[list[Event], list[str], bool]:
+        """The events that answer a live copy, the keys of those that do not, and whether the
+        ledger could say so of each."""
+        out, ignored, all_read = [], [], True
         for e in events:
             try:
                 notice_id = self.ledger.by_token(e.subject)
@@ -1386,9 +1393,10 @@ class Notifier:
                 self.errors.append(
                     f"inbox: ignored an unverified line ({e.type}) from {e.source}"
                 )
+                ignored.append(e.key)
                 continue
             out.append(replace(e, subject=notice_id))
-        return out, all_read
+        return out, ignored, all_read
 
     def _read_back(self, real_ok: bool) -> tuple[list[Event], list[str]]:
         """The events of the channels that are read back, and the channels that were read."""
