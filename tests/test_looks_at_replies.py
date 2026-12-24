@@ -160,7 +160,8 @@ def test_one_record_that_cannot_be_read_loses_no_other_reply(damage):
     nf, clock = _notifier()
     nf.send(_ask(1)), nf.send(_ask(2))
     tokens = {i: nf.ledger.token(f"n{i}") for i in (1, 2)}
-    nf.ledger.store["n2"] = {**nf.ledger.store["n2"], **damage}
+    good = nf.ledger.store["n2"]
+    nf.ledger.store["n2"] = {**good, **damage}
     lines = [
         Event(id=f"m{i}", source="inbox", type="done", subject=tokens[i], time="")
         for i in (2, 1)
@@ -168,6 +169,10 @@ def test_one_record_that_cannot_be_read_loses_no_other_reply(damage):
     nf.inbox.poll = lambda cursor: (lines, "further on")
     assert [e.subject for e in nf.poll()] == ["n1"]
     assert any(line.startswith("inbox: ") for line in nf.errors)
+    assert not nf.ledger.state().get("read_at"), "not a complete look"
+    nf.ledger.store["n2"] = good
+    assert [e.subject for e in nf.poll()] == ["n2"], "read again, and n1 not twice"
+    assert nf.ledger.state()["cursors"] == {"inbox": "further on"}
 
 
 def test_a_reply_is_read_back_whatever_else_its_record_says():

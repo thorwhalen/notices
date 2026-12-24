@@ -286,6 +286,38 @@ def test_a_deferred_copy_whose_channel_is_gone_is_withdrawn_once():
     assert got.status == "retracted" and nf.retract("n") == []
 
 
+def test_many_searches_that_never_answer_stop_few_other_notices():
+    nf, todo, clock = _kit()
+    for i in range(10):
+        todo.silent = 1
+        nf.send(_call(f"n{i}"))
+        clock[0] += 7 * 60 * MIN  # past the pause
+    todo.open = SILENCE
+    for i in range(10):
+        nf.retract(f"n{i}")
+    failed = 0
+    for minute in range(24 * 60):
+        clock[0] += MIN
+        nf.tick()
+        if minute % 30 == 0:
+            [got] = nf.send(Notice(f"other-{minute}", "Something else"))
+            failed += got.status == "failed"
+    assert failed <= 5, "of 48"
+
+
+def test_a_new_send_during_a_withdrawal_is_routed_by_its_own_time():
+    todo, phone, clock = Slow(), RecordingChannel("phone"), [T0]
+    rules = [{"match": {}, "channels": ["todo"], "during": "early"}]
+    early = {"early": {"times": ["08:00-10:00"], "tz": "UTC"}}
+    nf = Notifier({"default": ["phone"], "routes": rules, "intervals": early}, ledger={}, channels={"todo": todo, "phone": phone}, clock=lambda: clock[0])  # fmt: skip
+    nf.send(_call())
+    todo.open = SILENCE
+    clock[0] += 6 * MIN
+    assert [r.status for r in nf.retract("n1")] == ["withdrawing"]
+    clock[0] = T0 + timedelta(hours=3)
+    assert nf.route(_call()) == ["phone"]
+
+
 def test_given_up_is_final():
     nf, todo, clock = _kit()
     nf.send(_call())

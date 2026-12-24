@@ -150,6 +150,12 @@ def _may_be_out(receipt: Receipt) -> bool:
     return receipt.live or _UNSURE in receipt.raw
 
 
+def _is_seen(receipt: Receipt) -> bool:
+    """Whether a copy is out, as far as is known: not one whose send got no answer and that
+    is being withdrawn."""
+    return receipt.live and not receipt.raw.get(NOT_SENT)
+
+
 def _sure(receipt: Receipt) -> Receipt:
     """``receipt`` without the marks of a send that got no answer."""
     raw = {k: v for k, v in receipt.raw.items() if k not in _UNSURE_MARKS}
@@ -245,7 +251,7 @@ class Notifier:
             return notice.at
         copies = self.ledger.receipts(notice.id).values()
         # a withdrawn notice sent again is a new arrival
-        sent = [_when(r.at) for r in copies if r.live]
+        sent = [_when(r.at) for r in copies if _is_seen(r)]
         sent = [t for t in sent if t is not None]
         return min(sent) if sent else now
 
@@ -309,7 +315,7 @@ class Notifier:
         return decided[id(notice)][1]
 
     def _judge_demoted(self, notice: Notice) -> bool:
-        sent = [r for r in self.ledger.receipts(notice.id).values() if r.live]
+        sent = [r for r in self.ledger.receipts(notice.id).values() if _is_seen(r)]
         if sent:
             return any(r.raw.get(DEMOTED) for r in sent)
         s = self.settings
@@ -946,7 +952,9 @@ class Notifier:
         except Exception:  # unsure is not granted
             return False
 
-    def _access_failed(self, channel: Channel, error: Exception) -> None:
+    def _access_failed(
+        self, channel: Channel, error: Exception, *, cleaning: bool = False
+    ) -> None:
         """Pause ``channel`` when ``error`` is an access problem: for :attr:`access_backoff`,
         or, when the OS says access is granted (the app was slow), for :attr:`slow_backoff`,
         doubled at each failure in a row and never longer than the other.
@@ -962,8 +970,10 @@ class Notifier:
         entries = self._pauses(kind)
         before = entries.get(channel.name) or {}
         if kind == _SLOW:
-            tries = before.get("tries", 0) + 1
-            wait = min(self.slow_backoff * 2 ** min(tries - 1, 16), wait)
+            # ``cleaning``: a search made to withdraw a copy, which other notices do not wait for
+            tries = before.get("tries", 0) + (0 if cleaning else 1)
+            longer = 0 if cleaning else min(tries - 1, 16)
+            wait = min(self.slow_backoff * 2**longer, wait)
         entries[channel.name] = {
             "why": why,
             "since": before.get("since") or now.isoformat(),
@@ -1038,11 +1048,18 @@ class Notifier:
         )
 
     def _withdrawal_failed(
-        self, channel: Channel, prev: Receipt, error: Exception, *, held, notes=()
+        self,
+        channel: Channel,
+        prev: Receipt,
+        error: Exception,
+        *,
+        held,
+        notes=(),
+        cleaning: bool = False,
     ) -> Receipt:
         """``prev`` waiting for the next try; ``held``: the channel was not even asked."""
         if not held:
-            self._access_failed(channel, error)
+            self._access_failed(channel, error, cleaning=cleaning)
         first = prev.status != WITHDRAWING or _FAILED_HOURS not in prev.raw
         hours, last = (0, "") if first else prev.raw[_FAILED_HOURS]
         hour = f"{self.clock().astimezone(timezone.utc):%Y-%m-%dT%H}"
@@ -1075,12 +1092,12 @@ class Notifier:
             prev = self._marked_withdrawn(_sure(prev), reason)
             if searches >= _MAX_SEARCHES:
                 if not held:
-                    self._access_failed(channel, e)
+                    self._access_failed(channel, e, cleaning=True)
                 why = f"a copy may have arrived; it could not be looked for ({e}), so it stays"
                 return replace(prev, status=RETRACTED, error=None, notes=(why,))
             # without the words of that send: a new one after this is a matter of its own
             prev = replace(prev, raw={**prev.raw, _UNSURE: searches})
-            return self._withdrawal_failed(channel, prev, e, held=held)
+            return self._withdrawal_failed(channel, prev, e, held=held, cleaning=True)
         self._access_ok(channel)
         prev = _sure(prev)
         if handle:
@@ -1287,8 +1304,9 @@ class Notifier:
             ):
                 try:
                     got, new_cursor = self.inbox.poll(cursor)
-                    from_inbox, cursor = self._verified(got), new_cursor
-                    looked["read_at"] = now
+                    from_inbox, all_read = self._verified(got)
+                    if all_read:  # else the same lines are read again
+                        cursor, looked["read_at"] = new_cursor, now
                 except Exception as e:
                     self.errors.append(f"inbox: {type(e).__name__}: {e}")
             read_back, names = self._read_back(real_ok)
@@ -1349,8 +1367,9 @@ class Notifier:
         if events is None or set(pending.get("keys", ())) <= set(keys):
             self._pending = None
 
-    def _verified(self, events: Iterable[Event]) -> list[Event]:
-        out = []
+    def _verified(self, events: Iterable[Event]) -> tuple[list[Event], bool]:
+        """The events that answer a live copy, and whether the ledger could say so of each."""
+        out, all_read = [], True
         for e in events:
             try:
                 notice_id = self.ledger.by_token(e.subject)
@@ -1359,9 +1378,8 @@ class Notifier:
                 live = notice_id and any(
                     r.live for r in self.ledger.receipts(notice_id).values()
                 )
-            except OSError:  # the ledger itself: the line is read again
-                raise
             except Exception as error:  # one bad record never stops the other lines
+                all_read = False
                 self.errors.append(f"inbox: {type(error).__name__}: {error}")
                 continue
             if notice is None or e.type not in offered or not live:
@@ -1370,7 +1388,7 @@ class Notifier:
                 )
                 continue
             out.append(replace(e, subject=notice_id))
-        return out
+        return out, all_read
 
     def _read_back(self, real_ok: bool) -> tuple[list[Event], list[str]]:
         """The events of the channels that are read back, and the channels that were read."""
