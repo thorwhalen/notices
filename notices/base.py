@@ -843,6 +843,8 @@ class Notifier:
             since = _when(unsure.get(_UNSURE_SINCE))
             if unsure.get(_UNSURE_SAID) != base.fingerprint:
                 since = None  # one ticked is no answer to what is said now
+            if since and self.clock() - since > self.give_up:
+                since = None  # nor is an old one: this is the notice of another day
             try:
                 out = channel.find(notice)
                 ticked = since and not out and channel._find_ticked(notice, since)
@@ -1057,16 +1059,27 @@ class Notifier:
         )
 
     def _withdraw_unsure(self, channel: Channel, prev: Receipt, reason: str) -> Receipt:
-        """Withdraw a copy whose send got no answer: look whether it is there first."""
+        """Withdraw a copy whose send got no answer: look whether it is there first.
+
+        Each search that fails pauses the channel for every notice, so after
+        ``_MAX_SEARCHES`` of them the copy, if there is one, stays, and that is said."""
         held = self._held_off(channel.name)
+        if prev.status in (FAILED, DEFERRED):  # nobody is known to have seen it
+            prev = replace(prev, raw={**prev.raw, NOT_SENT: True})
         try:
             if held:
                 raise RuntimeError(held)
             handle = channel.find(self.ledger.notice(prev.notice_id))
         except Exception as e:
-            failed = {NOT_SENT: True} if prev.status == FAILED else {}
-            prev = self._marked_withdrawn(prev, reason)
-            prev = replace(prev, raw={**prev.raw, **failed})
+            searches = prev.raw[_UNSURE] + (0 if held else 1)
+            prev = self._marked_withdrawn(_sure(prev), reason)
+            if searches >= _MAX_SEARCHES:
+                if not held:
+                    self._access_failed(channel, e)
+                why = f"a copy may have arrived; it could not be looked for ({e}), so it stays"
+                return replace(prev, status=RETRACTED, error=None, notes=(why,))
+            # without the words of that send: a new one after this is a matter of its own
+            prev = replace(prev, raw={**prev.raw, _UNSURE: searches})
             return self._withdrawal_failed(channel, prev, e, held=held)
         self._access_ok(channel)
         prev = _sure(prev)
@@ -1078,7 +1091,9 @@ class Notifier:
             there = replace(prev, handle=handle, status=status)
             return self._try_retract(channel, there, reason=reason)
         if prev.status == FAILED:  # it failed, and that is all: nothing to withdraw
-            return prev
+            return replace(
+                prev, raw={k: v for k, v in prev.raw.items() if k != NOT_SENT}
+            )
         return replace(
             self._marked_withdrawn(prev, reason),
             status=RETRACTED,
@@ -1153,7 +1168,7 @@ class Notifier:
             return self._withdraw_unsure(channel, prev, reason)
         if prev.status == DEFERRED:
             return replace(
-                self._marked_withdrawn(prev, reason),
+                self._marked_withdrawn(_sure(prev), reason),
                 status=RETRACTED,
                 notes=("withdrawn before it was sent",),
             )
@@ -1223,7 +1238,11 @@ class Notifier:
             channel = self.channel(name)
         except UnknownChannel:
             return (
-                replace(prev, status=ORPHANED, notes=("channel no longer configured",))
+                replace(
+                    _sure(prev),
+                    status=ORPHANED,
+                    notes=("channel no longer configured",),
+                )
                 if real_ok
                 else None
             )
@@ -1267,8 +1286,8 @@ class Notifier:
                 real_ok or not getattr(self.inbox, "real", True)
             ):
                 try:
-                    got, cursor = self.inbox.poll(cursor)
-                    from_inbox = self._verified(got)
+                    got, new_cursor = self.inbox.poll(cursor)
+                    from_inbox, cursor = self._verified(got), new_cursor
                     looked["read_at"] = now
                 except Exception as e:
                     self.errors.append(f"inbox: {type(e).__name__}: {e}")
@@ -1333,12 +1352,18 @@ class Notifier:
     def _verified(self, events: Iterable[Event]) -> list[Event]:
         out = []
         for e in events:
-            notice_id = self.ledger.by_token(e.subject)
-            notice = self.ledger.notice(notice_id) if notice_id else None
-            offered = {a.kind for a in notice.actions} if notice else set()
-            live = notice_id and any(
-                r.live for r in self.ledger.receipts(notice_id).values()
-            )
+            try:
+                notice_id = self.ledger.by_token(e.subject)
+                notice = self.ledger.notice(notice_id) if notice_id else None
+                offered = {a.kind for a in notice.actions} if notice else set()
+                live = notice_id and any(
+                    r.live for r in self.ledger.receipts(notice_id).values()
+                )
+            except OSError:  # the ledger itself: the line is read again
+                raise
+            except Exception as error:  # one bad record never stops the other lines
+                self.errors.append(f"inbox: {type(error).__name__}: {error}")
+                continue
             if notice is None or e.type not in offered or not live:
                 self.errors.append(
                     f"inbox: ignored an unverified line ({e.type}) from {e.source}"
@@ -1351,7 +1376,12 @@ class Notifier:
         """The events of the channels that are read back, and the channels that were read."""
         horizon = self.clock() - self.keep
         live_by_channel: dict[str, list[Receipt]] = {}
-        for _, receipts in self._readable_records():
+        for notice_id in self.ledger.ids():
+            try:
+                receipts = self.ledger.receipts(notice_id)
+            except Exception as e:  # one bad record never hides the others' events
+                self.errors.append(f"read back {notice_id}: {type(e).__name__}: {e}")
+                continue
             for name, r in receipts.items():
                 at = _when(r.at)
                 if r.status in (SENT, SCHEDULED) and (at is None or at >= horizon):

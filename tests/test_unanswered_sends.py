@@ -222,6 +222,70 @@ def test_each_report_of_the_hook_is_sent(words):
     assert [op for op, _ in todo.ops] == ["send"]
 
 
+def test_a_search_that_never_answers_stops_no_other_notice():
+    nf, todo, clock = _kit()
+    nf.send(Notice("n", "Call"))
+    todo.open = SILENCE
+    nf.retract("n")
+    failed = 0
+    for i in range(40):
+        clock[0] += 6 * 60 * MIN
+        nf.tick()
+        [got] = nf.send(Notice(f"other-{i}", "Something else"))
+        failed += got.status == "failed"
+    assert failed <= 2 and todo.looks == 2
+    [copy] = nf.ledger.receipts("n").values()
+    assert copy.status == "retracted" and "it stays" in copy.notes[0]
+    assert nf.retract("n") == []
+
+
+@pytest.mark.parametrize("ticking", [True, False])
+def test_reports_go_out_when_only_the_search_gets_no_answer(ticking):
+    nf, todo, clock = _kit()
+    report = {"hook_event_name": "Notification", "session_id": "s", "cwd": "/w/app", "notification_type": "permission_prompt", "message": "Allow Bash?"}  # fmt: skip
+    todo.silent, todo.open = 4, SILENCE
+    lost = 0
+    for _ in range(60):
+        clock[0] += 7 * 60 * MIN
+        if ticking:
+            nf.tick()
+        with tools.using(nf):
+            said = tools.hook(json.dumps(report))
+        lost += said["receipts"][-1]["status"] == "failed"
+    assert lost <= 12
+
+
+def test_a_ticked_copy_does_not_stand_for_a_new_send_after_a_withdrawal():
+    nf, todo, clock = _kit()
+    nf.send(Notice("n", "Call"))
+    todo.ticked = (T0, "old")
+    nf.retract("n")
+    clock[0] += MIN
+    nf.send(Notice("n", "Call"))
+    clock[0] += 60 * MIN
+    [got] = nf.send(Notice("n", "Call"))
+    assert got.status == "sent" and todo.ops[-1][0] == "send"
+
+
+def test_nor_for_the_same_words_on_another_day():
+    nf, todo, clock = _kit()
+    nf.send(Notice("n", "Call"))
+    todo.ticked = (T0, "old")
+    clock[0] += 25 * 60 * MIN
+    nf.send(Notice("n", "Call"))
+    assert todo.ops[-1][0] == "send"
+
+
+def test_a_deferred_copy_whose_channel_is_gone_is_withdrawn_once():
+    nf, todo, clock = _kit(features=FEATURES - {"schedule"})
+    nf.send(Notice("n", "Call", at=T0 + MIN))
+    clock[0] += 2 * MIN
+    nf.tick()
+    del nf._channels["todo"]
+    [got] = nf.retract("n")
+    assert got.status == "retracted" and nf.retract("n") == []
+
+
 def test_given_up_is_final():
     nf, todo, clock = _kit()
     nf.send(_call())
@@ -230,7 +294,7 @@ def test_given_up_is_final():
     for _ in range(40):
         clock[0] += timedelta(hours=1)
         nf.tick()
-    assert _status(nf).status == "retracted" and "given up" in _status(nf).notes[0]
+    assert _status(nf).status == "retracted" and "it stays" in _status(nf).notes[0]
     assert nf.retract("n1") == [] and nf.tick() == []
 
 

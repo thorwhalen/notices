@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 from notices import Notice
+from notices.model import FEATURES, Event
 from test_demote_edge_cases import START, _ask, _notifier
 
 HOUR = timedelta(hours=1)
@@ -150,3 +151,53 @@ def test_one_record_that_cannot_be_read_stops_no_poll():
     nf.ledger.store["n2"] = {**nf.ledger.store["n2"], "receipts": 5}
     nf.channel("phone").act("n1", "done")
     assert [e.subject for e in nf.poll()] == ["n1"]
+
+
+@pytest.mark.parametrize(
+    "damage", [{"receipts": 5}, {"notice": 5}, {"receipts": {"phone": 5}}]
+)
+def test_one_record_that_cannot_be_read_loses_no_other_reply(damage):
+    nf, clock = _notifier()
+    nf.send(_ask(1)), nf.send(_ask(2))
+    tokens = {i: nf.ledger.token(f"n{i}") for i in (1, 2)}
+    nf.ledger.store["n2"] = {**nf.ledger.store["n2"], **damage}
+    lines = [
+        Event(id=f"m{i}", source="inbox", type="done", subject=tokens[i], time="")
+        for i in (2, 1)
+    ]
+    nf.inbox.poll = lambda cursor: (lines, "further on")
+    assert [e.subject for e in nf.poll()] == ["n1"]
+    assert any(line.startswith("inbox: ") for line in nf.errors)
+
+
+def test_a_reply_is_read_back_whatever_else_its_record_says():
+    nf, clock = _notifier()
+    nf.send(_ask(1))
+    record = nf.ledger.store["n1"]
+    nf.ledger.store["n1"] = {**record, "notice": {**record["notice"], "at": "soon"}}
+    nf.channel("phone").act("n1", "done")
+    assert [e.subject for e in nf.poll()] == ["n1"]
+
+
+def test_a_record_whose_copies_cannot_be_read_is_reported_by_poll():
+    nf, clock = _notifier()
+    nf.send(_ask(1))
+    nf.ledger.store["n1"] = {**nf.ledger.store["n1"], "receipts": 5}
+    assert nf.poll() == [] and "read back n1" in nf.errors[0]
+
+
+def test_a_deferred_copy_that_was_never_there_ends_no_streak():
+    nf, clock = _notifier(features=FEATURES - {"schedule"})
+    phone = nf.channel("phone")
+    _two_unanswered(nf, clock)
+    nf.poll()
+
+    def no_answer(notice, **kw):
+        raise RuntimeError("timed out")
+
+    phone.send, phone.find = no_answer, lambda notice: None
+    nf.send(_ask(3, at=clock.now + HOUR), channels=["phone"])
+    clock.now += HOUR
+    nf.tick()
+    assert [r.status for r in nf.retract("n3")] == ["retracted"]
+    assert nf.route(_ask(4)) == ["list"]
