@@ -1,10 +1,11 @@
 """A send that got no answer may have arrived: withdrawing it, and a copy ticked meanwhile (#37)."""
 
+import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from notices import Notice, Notifier
+from notices import Notice, Notifier, tools
 from notices.channels import apple_calendar, apple_reminders
 from notices.channels.apple_calendar import AppleCalendarChannel
 from notices.channels.apple_reminders import AppleRemindersChannel
@@ -169,6 +170,76 @@ def test_the_time_kept_is_that_of_the_first_send_without_an_answer():
     assert _status(nf).raw["may_be_out_since"] == T0.isoformat()
     clock[0] = T0 + 60 * MIN
     assert "may_be_out_since" not in nf.send(_call())[0].raw
+
+
+def test_a_ticked_copy_does_not_stand_for_other_words():
+    nf, todo, clock = _kit()
+    nf.send(_call())
+    todo.ticked, clock[0] = (T0, "rec-9"), T0 + 6 * MIN
+    [got] = nf.send(Notice.reminder(id="n1", title="Call the bank again"))
+    assert got.handle != "rec-9" and [op for op, _ in todo.ops] == ["send"]
+
+
+def test_nor_for_another_time():
+    nf, todo, clock = _kit()
+    nf.send(_call(at=T0 + 60 * MIN))
+    todo.ticked, clock[0] = (T0, "rec-9"), T0 + timedelta(days=20)
+    [got] = nf.send(_call(at=T0 + timedelta(days=21)))
+    assert got.status == "scheduled" and got.handle != "rec-9"
+
+
+def test_nor_when_the_words_changed_while_the_channel_was_left_alone():
+    nf, todo, clock = _kit()
+    nf.send(_call())
+    clock[0] = T0 + MIN
+    new = Notice.reminder(id="n1", title="Call the bank again")
+    assert nf.send(new)[0].error.startswith("skipped")
+    todo.ticked, clock[0] = (T0, "rec-9"), T0 + 6 * MIN
+    assert nf.send(new)[0].handle != "rec-9"
+
+
+def test_a_deferred_copy_moved_to_tomorrow_still_comes():
+    nf, todo, clock = _kit(features=FEATURES - {"schedule"})
+    nf.send(_call(at=T0 + 10 * MIN))
+    clock[0] = T0 + 11 * MIN
+    nf.tick()
+    todo.ticked = (T0 + 11 * MIN, "rec-9")
+    nf.send(_call(at=T0 + timedelta(days=1)))
+    clock[0] = T0 + timedelta(days=1, minutes=1)
+    assert [r.status for r in nf.tick()] == ["sent"]
+    assert [op for op, _ in todo.ops] == ["send"]
+
+
+@pytest.mark.parametrize("words", ["Allow Bash?", "Allow Write?"])
+def test_each_report_of_the_hook_is_sent(words):
+    nf, todo, clock = _kit()
+    report = {"hook_event_name": "Notification", "session_id": "s", "cwd": "/w/app", "notification_type": "permission_prompt"}  # fmt: skip
+    with tools.using(nf):
+        tools.hook(json.dumps({**report, "message": "Allow Bash?"}))
+        todo.ticked, clock[0] = (T0, "rec-9"), T0 + timedelta(hours=5)
+        got = tools.hook(json.dumps({**report, "message": words}))
+    assert got["receipts"][0]["status"] == "sent"
+    assert [op for op, _ in todo.ops] == ["send"]
+
+
+def test_given_up_is_final():
+    nf, todo, clock = _kit()
+    nf.send(_call())
+    todo.open, clock[0] = RuntimeError("something else"), T0 + 6 * MIN
+    nf.retract("n1")
+    for _ in range(40):
+        clock[0] += timedelta(hours=1)
+        nf.tick()
+    assert _status(nf).status == "retracted" and "given up" in _status(nf).notes[0]
+    assert nf.retract("n1") == [] and nf.tick() == []
+
+
+def test_a_channel_that_is_gone_is_reported_once():
+    nf, todo, clock = _kit()
+    nf.send(_call())
+    nf._channels.clear()
+    assert [r.status for r in nf.retract("n1")] == ["orphaned"]
+    assert nf.retract("n1") == []
 
 
 # ------------------------------------------------------------------------ the scripts

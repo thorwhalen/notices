@@ -110,3 +110,43 @@ def test_one_record_that_cannot_be_read_stops_no_send(damage):
     assert [r.channel for r in got] == ["list"], (
         "judged on the records that can be read"
     )
+
+
+def test_a_copy_that_was_never_there_ends_no_streak():
+    nf, clock = _notifier()
+    phone = nf.channel("phone")
+    _two_unanswered(nf, clock)
+    nf.poll()
+    send, silence = phone.send, RuntimeError("timed out")
+
+    def no_answer(notice, **kw):
+        raise silence
+
+    phone.send = phone.find = no_answer
+    assert nf.send(_ask(3), channels=["phone"])[0].status == "failed"
+    assert nf.retract("n3")[0].status == "withdrawing"
+    assert nf.route(_ask(4)) == ["list"]
+    phone.send, phone.find = send, lambda notice: None
+    assert [r.status for r in nf.tick()] == ["retracted"]
+    assert nf.route(_ask(4)) == ["list"]
+
+
+def test_a_reply_of_an_earlier_poll_counts_when_it_is_acknowledged():
+    nf, clock = _notifier()
+    _two_unanswered(nf, clock)
+    for i in (1, 2):
+        nf.channel("phone").act(f"n{i}", "done")
+    replies = nf.poll(commit=False)
+    nf._pending = None  # another process acknowledges them
+    nf.ack(iter(replies))
+    clock.now += HOUR
+    nf.poll(commit=False)
+    assert nf.route(_ask(3)) == ["phone"]
+
+
+def test_one_record_that_cannot_be_read_stops_no_poll():
+    nf, clock = _notifier()
+    nf.send(_ask(1)), nf.send(_ask(2))
+    nf.ledger.store["n2"] = {**nf.ledger.store["n2"], "receipts": 5}
+    nf.channel("phone").act("n1", "done")
+    assert [e.subject for e in nf.poll()] == ["n1"]

@@ -74,6 +74,7 @@ from notices.model import (
 )
 from notices.demote import (
     DEMOTED,
+    NOT_SENT,
     REPLACED,
     REPLIABLE,
     TIER,
@@ -103,10 +104,12 @@ _SLOW = "access_slow"
 #: sent, since a reminder lost is worse than one shown twice.
 _UNSURE = "may_be_out"
 _MAX_SEARCHES = 2
-#: When the first of those sends was made, in ``Receipt.raw``: a copy the person ticked since
-#: is that one, while an older one is from an earlier life of the same notice id.
+#: What such a send said (its fingerprint) and when it was first made, in ``Receipt.raw``: a
+#: copy the person ticked since then is that one, and settles a new try that says the same.
+#: A copy that is older, or a try with other words or another time, is a different matter.
+_UNSURE_SAID = "may_be_out_said"
 _UNSURE_SINCE = "may_be_out_since"
-_UNSURE_MARKS = (_UNSURE, _UNSURE_SINCE)
+_UNSURE_MARKS = (_UNSURE, _UNSURE_SAID, _UNSURE_SINCE)
 #: How often a real channel is read back at most, however often ``poll`` runs: reading an
 #: Apple app back is one slow scripted call (tens of seconds on a big list), and a done tick
 #: on a to-do is not urgent to the minute. What a read-back reports is the app's state, so
@@ -139,6 +142,12 @@ _AMENDED = "amended"
 _CHANGE_FAILED = "change_failed"
 #: What a send or an update that worked ends, also when the plugin hands back the receipt it got.
 _DONE_WITH = (*_UNSURE_MARKS, _WORDS_BEHIND, _AMENDED, _CHANGE_FAILED)
+
+
+def _may_be_out(receipt: Receipt) -> bool:
+    """Whether a copy is, or may be, where the person sees it: it is live, or its send got no
+    answer."""
+    return receipt.live or _UNSURE in receipt.raw
 
 
 def _sure(receipt: Receipt) -> Receipt:
@@ -832,6 +841,8 @@ class Notifier:
         out, searches = None, unsure.get(_UNSURE)
         if searches is not None and op != "update" and searches < _MAX_SEARCHES:
             since = _when(unsure.get(_UNSURE_SINCE))
+            if unsure.get(_UNSURE_SAID) != base.fingerprint:
+                since = None  # one ticked is no answer to what is said now
             try:
                 out = channel.find(notice)
                 ticked = since and not out and channel._find_ticked(notice, since)
@@ -872,7 +883,10 @@ class Notifier:
             if op == "update" and live_prev:
                 return kept(f"update failed: {error}")
             if "timed out" in error:
-                raw = {_UNSURE_SINCE: started, **base.raw, _UNSURE: 0}
+                said = base.fingerprint
+                first = {_UNSURE_SAID: said, _UNSURE_SINCE: started}
+                again = _UNSURE_SINCE in unsure and unsure.get(_UNSURE_SAID) == said
+                raw = {**base.raw, **({} if again else first), _UNSURE: 0}
                 base = replace(base, raw=raw)
             return replace(base, status=FAILED, error=error, notes=tuple(notes))
         self._access_ok(channel)
@@ -1050,11 +1064,16 @@ class Notifier:
                 raise RuntimeError(held)
             handle = channel.find(self.ledger.notice(prev.notice_id))
         except Exception as e:
+            failed = {NOT_SENT: True} if prev.status == FAILED else {}
             prev = self._marked_withdrawn(prev, reason)
+            prev = replace(prev, raw={**prev.raw, **failed})
             return self._withdrawal_failed(channel, prev, e, held=held)
         self._access_ok(channel)
         prev = _sure(prev)
         if handle:
+            prev = replace(
+                prev, raw={k: v for k, v in prev.raw.items() if k != NOT_SENT}
+            )
             status = WITHDRAWING if prev.status == WITHDRAWING else SCHEDULED
             there = replace(prev, handle=handle, status=status)
             return self._try_retract(channel, there, reason=reason)
@@ -1064,7 +1083,7 @@ class Notifier:
             self._marked_withdrawn(prev, reason),
             status=RETRACTED,
             error=None,
-            notes=("withdrawn: no copy of it is there",),
+            notes=("withdrawn: no copy of it was found",),
         )
 
     def _marked_withdrawn(self, prev: Receipt, reason: str) -> Receipt:
@@ -1114,8 +1133,7 @@ class Notifier:
             only = None if channels is None else set(channels)
             out = []
             for name, prev in self.ledger.receipts(notice_id).items():
-                may_be_out = prev.live or _UNSURE in prev.raw
-                if not may_be_out or (only is not None and name not in only):
+                if not _may_be_out(prev) or (only is not None and name not in only):
                     continue
                 got = self._withdraw(name, prev, reason=reason)
                 if got.status != FAILED:
@@ -1141,7 +1159,7 @@ class Notifier:
             )
         if channel is None:
             return replace(
-                prev, status=ORPHANED, notes=("channel no longer configured",)
+                _sure(prev), status=ORPHANED, notes=("channel no longer configured",)
             )
         return self._try_retract(channel, prev, reason=reason)
 
@@ -1195,7 +1213,7 @@ class Notifier:
         """``copy`` as one that stays where it is, as on a channel that cannot withdraw."""
         why = f"given up: {copy.channel} cannot withdraw this copy, it stays ({copy.error})"
         self.errors.append(f"{copy.notice_id}: {why}")
-        return replace(copy, status=RETRACTED, error=None, notes=(why,))
+        return replace(_sure(copy), status=RETRACTED, error=None, notes=(why,))
 
     def _send_deferred(
         self, name: str, prev: Receipt, notice: Notice, now: datetime, token: str
@@ -1284,6 +1302,7 @@ class Notifier:
         so an event left out is returned by the next poll.
         """
         pending = self._pending or {}
+        events = None if events is None else list(events)
         keys = (
             [e.key for e in events]
             if events is not None
@@ -1293,7 +1312,9 @@ class Notifier:
             state = self.ledger.state()
             state["seen"] = list(state.get("seen", [])) + keys
             if self._demote is not None:
-                subjects = pending.get("answered", {})
+                # an event says itself what it answers, also one of an earlier poll
+                subjects = {e.key: e.subject for e in events or ()}
+                subjects = {**subjects, **pending.get("answered", {})}
                 answered = dict.fromkeys(
                     [
                         *state.get("answered", []),
@@ -1330,8 +1351,8 @@ class Notifier:
         """The events of the channels that are read back, and the channels that were read."""
         horizon = self.clock() - self.keep
         live_by_channel: dict[str, list[Receipt]] = {}
-        for notice_id in self.ledger.ids():
-            for name, r in self.ledger.receipts(notice_id).items():
+        for _, receipts in self._readable_records():
+            for name, r in receipts.items():
                 at = _when(r.at)
                 if r.status in (SENT, SCHEDULED) and (at is None or at >= horizon):
                     live_by_channel.setdefault(name, []).append(r)
