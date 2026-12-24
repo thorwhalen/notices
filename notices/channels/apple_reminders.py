@@ -14,6 +14,7 @@ Reminders"); :meth:`check` is the call that surfaces it.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Callable, Iterable
 
 from notices.channels import base
@@ -105,6 +106,10 @@ class AppleRemindersChannel(Channel):
 
     def find(self, notice: Notice) -> str | None:
         return self._osa(find_script(notice.id, list_name=self.list_name)) or None
+
+    def _find_ticked(self, notice: Notice, since: datetime) -> str | None:
+        script = find_script(notice.id, list_name=self.list_name, ticked_since=since)
+        return self._osa(script) or None
 
     def amend(self, receipt: Receipt, notice: Notice) -> Receipt:
         self._osa(amend_script(receipt.handle, notice))
@@ -219,15 +224,28 @@ def update_script(handle: str | None, notice: Notice, *, at=None) -> str:
     )
 
 
-def find_script(notice_id: str, *, list_name: str = DFLT_LIST) -> str:
-    """The id of the open reminder whose body ends with this notice's line, or nothing."""
+def find_script(
+    notice_id: str,
+    *,
+    list_name: str = DFLT_LIST,
+    ticked_since: datetime | None = None,
+) -> str:
+    """The id of the open reminder whose body ends with this notice's line, or nothing; with
+    ``ticked_since``, of the completed one made from that time on: an older one is from an
+    earlier sending of the same id."""
     line = quote(f"{ID_PREFIX}{notice_id}")
+    which = f"completed is false and body ends with {line}"
+    if ticked_since:
+        which = (
+            f"completed is true and body ends with {line} and creation date ≥ sinceD"
+        )
     return "\n".join(
         [
+            *([date_lines("sinceD", ticked_since)] if ticked_since else []),
             'tell application "Reminders"',
             f"  set ln to {quote(list_name)}",
             '  if not (exists list ln) then return ""',
-            f"  set found to id of (reminders of list ln whose completed is false and body ends with {line})",
+            f"  set found to id of (reminders of list ln whose {which})",
             '  if found is {} then return ""',
             "  return item 1 of found",
             "end tell",

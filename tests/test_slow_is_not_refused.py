@@ -14,7 +14,7 @@ import pytest
 from notices import Notice
 from notices.base import Notifier
 from notices.channels import _osascript
-from notices.channels import apple_reminders
+from notices.channels import apple_calendar, apple_reminders
 from notices.channels.apple_calendar import AppleCalendarChannel
 from notices.channels.apple_reminders import AppleRemindersChannel, find_script
 
@@ -125,10 +125,10 @@ def test_a_send_that_got_no_answer_is_looked_for_before_another_is_made():
 
 
 def test_a_send_that_never_arrived_is_made_again():
-    nf, todo, clock = _kit(True, SILENCE, "", "x-apple-reminder://2")
+    nf, todo, clock = _kit(True, SILENCE, "", "", "x-apple-reminder://2")
     _send(nf, "n1")
     clock[0] = T0 + 6 * MIN
-    assert _send(nf, "n1").handle == "x-apple-reminder://2" and todo.calls == 3
+    assert _send(nf, "n1").handle == "x-apple-reminder://2" and todo.calls == 4
 
 
 def test_the_search_is_for_the_whole_id_among_open_reminders():
@@ -174,9 +174,10 @@ def test_macos_is_asked_only_by_a_channel_that_runs_on_it_and_can_find_its_copy(
     fake = AppleRemindersChannel("x", run=lambda *a, **k: "")
     assert fake.access_granted() is None and asked == []
     assert AppleRemindersChannel("x").access_granted() is True and len(asked) == 1
-    assert AppleCalendarChannel("x").access_granted() is None, (
-        "it has no find: the long pause"
+    monkeypatch.setattr(
+        apple_calendar, "may_automate", lambda app: asked.append(app) or True
     )
+    assert AppleCalendarChannel("x").access_granted() is True and len(asked) == 2
 
 
 def test_a_search_that_keeps_failing_never_stops_the_reminder():

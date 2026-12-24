@@ -20,7 +20,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterator
 
-from notices.base import Notifier
+from notices.base import Notifier, _may_be_out, _sure
 from notices.claude_code import notice_from_hook
 from notices.channels import plugins as _plugins
 from notices.channels.base import is_real_send_allowed
@@ -258,7 +258,9 @@ def _free_id(nf: Notifier, id: str) -> str:
             continue
         n = int(found[1] or 1)
         try:
-            if any(r.live and r.status != WITHDRAWING for r in _copies(nf, known)):
+            if any(
+                _may_be_out(r) and r.status != WITHDRAWING for r in _copies(nf, known)
+            ):
                 nf.retract(known, reason=REPLACED)
             left = [r for r in _copies(nf, known) if r.status == WITHDRAWING]
         except (
@@ -286,7 +288,7 @@ def _sent_at(receipt: Receipt) -> datetime:
 def _give_up(nf: Notifier, id: str, copies: list[Receipt]) -> None:
     gone = {
         r.channel: replace(
-            r,
+            _sure(r),
             status=ORPHANED,
             notes=(f"given up: it could not be withdrawn ({r.error})",),
         )

@@ -50,6 +50,8 @@ REPLACED = "replaced"
 #: Set on a replaced copy that nobody can be said to have ignored: it was withdrawn before
 #: the time it was to arrive, or before a reply was looked for at the end of its window.
 UNSEEN = "unseen"
+#: Set on a withdrawn copy whose send failed and which was never found: nobody got it.
+NOT_SENT = "not_sent"
 UNDELIVERED = (DEFERRED, FAILED, HELD, ORPHANED)
 _SPAN = re.compile(r"^(\d+)\s*([mhdw])$")
 _UNIT = {"m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
@@ -117,10 +119,10 @@ def is_ignored(
 
     ``records`` are the ledger's notices and receipts, ``answered`` the ids that got a
     reply, ``read_at`` when replies were last looked for; ``looked_at`` says it for one
-    copy, where that differs (``None``: never).
+    copy instead (``None``: never).
     """
     sender = sender_of(notice)
-    if sender is None or read_at is None:
+    if sender is None or (read_at is None and looked_at is None):
         return False
     earlier = []
     for other, receipts in records:
@@ -128,13 +130,13 @@ def is_ignored(
             continue
         sent = [t for t in (_moment(r.at) for r in receipts.values() if r.at) if t]
         # a copy that never reached anyone is not one that went unanswered
-        reached = [r for r in receipts.values() if r.status not in UNDELIVERED]
+        copies = [r for r in receipts.values() if not r.raw.get(NOT_SENT)]
+        reached = [r for r in copies if r.status not in UNDELIVERED]
         held_back = any(r.raw.get(DEMOTED) for r in receipts.values())
         if not (sent and _can_reply(reached) and (_interrupts(reached) or held_back)):
             continue
         settled = other.id in answered or any(
-            r.status in (RETRACTED, WITHDRAWING) and not _replaced(r)
-            for r in receipts.values()
+            r.status in (RETRACTED, WITHDRAWING) and not _replaced(r) for r in copies
         )
         seen = [r for r in reached if not (_replaced(r) and r.raw.get(UNSEEN))]
         looked = [
