@@ -155,7 +155,13 @@ def test_one_record_that_cannot_be_read_stops_no_poll():
 
 
 @pytest.mark.parametrize(
-    "damage", [{"receipts": 5}, {"notice": 5}, {"receipts": {"phone": 5}}]
+    "damage",
+    [
+        {"receipts": 5},
+        {"notice": 5},
+        {"receipts": {"phone": 5}},
+        {"receipts": {"phone": {"notice_id": "n2", "channel": "phone", "status": []}}},
+    ],
 )
 def test_one_record_that_cannot_be_read_loses_no_other_reply(damage):
     nf, clock = _notifier()
@@ -228,7 +234,8 @@ def test_a_reply_to_a_copy_whose_send_failed_is_returned_once_it_is_sent():
     assert [e.subject for e in nf.poll(commit=False)] == ["n1"]
 
 
-def test_a_reply_that_could_not_be_applied_comes_back():
+@pytest.mark.parametrize("status", ["failed", "orphaned"])
+def test_a_reply_that_could_not_be_used_yet_comes_back(status):
     nf, clock = _notifier()
     nf.send(_ask(1))
     _inbox_says(nf, "n1")
@@ -236,7 +243,7 @@ def test_a_reply_that_could_not_be_applied_comes_back():
     live = nf.ledger.store["n1"]
     [copy] = nf.ledger.receipts("n1").values()
     nf.ledger.record(
-        nf.ledger.notice("n1"), {copy.channel: replace(copy, status="failed")}
+        nf.ledger.notice("n1"), {copy.channel: replace(copy, status=status)}
     )
     assert nf.poll(commit=False) == []
     nf.ledger.store["n1"] = live

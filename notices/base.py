@@ -1375,8 +1375,8 @@ class Notifier:
 
     def _verified(self, events: Iterable[Event]) -> tuple[list[Event], list[str], bool]:
         """The events that answer a live copy, the keys of those that never will, and whether
-        the ledger could say so of each. A line for a copy whose send failed is left out only
-        for now: the copy may be out all the same, or be sent again."""
+        the ledger could say so of each. Only withdrawn copies never will: one whose send
+        failed, or whose channel is gone, may be out all the same, or be sent again."""
         out, ignored, all_read = [], [], True
         for e in events:
             try:
@@ -1384,15 +1384,16 @@ class Notifier:
                 notice = self.ledger.notice(notice_id) if notice_id else None
                 offered = {a.kind for a in notice.actions} if notice else set()
                 copies = self.ledger.receipts(notice_id).values() if notice_id else ()
+                live = any(r.live for r in copies)
             except Exception as error:  # one bad record never stops the other lines
                 all_read = False
                 self.errors.append(f"inbox: {type(error).__name__}: {error}")
                 continue
-            if e.type not in offered or not any(r.live for r in copies):
+            if e.type not in offered or not live:
                 self.errors.append(
                     f"inbox: ignored an unverified line ({e.type}) from {e.source}"
                 )
-                if copies and all(r.status != FAILED for r in copies):
+                if copies and all(r.status == RETRACTED for r in copies):
                     ignored.append(e.key)
                 continue
             out.append(replace(e, subject=notice_id))
