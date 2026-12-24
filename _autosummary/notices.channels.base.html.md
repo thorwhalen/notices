@@ -37,9 +37,10 @@ and says so in `notes`).
 
 ### Exceptions
 
-| [`HttpError`](#notices.channels.base.HttpError)(message, \*, status)   | A 4xx or 5xx answer; `status` is the HTTP code, the message carries the body.   |
-|-----------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`Unsupported`](#notices.channels.base.Unsupported)                      | This channel cannot do this operation.                                          |
+| [`CopyGone`](#notices.channels.base.CopyGone)                       | The copy to change is not there any more: the person deleted it in the app.   |
+|---------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| [`HttpError`](#notices.channels.base.HttpError)(message, \*, status) | A 4xx or 5xx answer; `status` is the HTTP code, the message carries the body. |
+| [`Unsupported`](#notices.channels.base.Unsupported)                    | This channel cannot do this operation.                                        |
 
 ### *class* notices.channels.base.Channel(name=None, \*\*settings)
 
@@ -127,6 +128,14 @@ Change the copy `receipt` points at to say `notice`.
 
 * **Return type:**
   [`Receipt`](notices.model.html.md#notices.model.Receipt)
+
+### *exception* notices.channels.base.CopyGone
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+The copy to change is not there any more: the person deleted it in the app.
+
+Raised by [`Channel.update()`](#notices.channels.base.Channel.update); the notifier then sends the notice anew.
 
 ### *exception* notices.channels.base.HttpError(message, `*`, status)
 

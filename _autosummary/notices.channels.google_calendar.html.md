@@ -26,6 +26,11 @@ buttons; `readback` reports a deleted event as `dismissed`.
 The handle is the Google event id. The notice id is kept in the description
 (`notices:<id>`) and in `extendedProperties.private.notices_id`.
 
+### Module Attributes
+
+| [`CALENDAR`](#notices.channels.google_calendar.CALENDAR)   | Where a copy keeps the id of its calendar, in `Receipt.raw`.   |
+|-------------------------------------------------------------|----------------------------------------------------------------|
+
 ### Functions
 
 | [`authorize`](#notices.channels.google_calendar.authorize)(client_id, client_secret, \*[, ...])   | Run the installed-app OAuth flow once and return the refresh token.                 |
@@ -37,6 +42,10 @@ The handle is the Google event id. The notice id is kept in the description
 
 | [`GoogleCalendarChannel`](#notices.channels.google_calendar.GoogleCalendarChannel)([name])   | Creates, moves and deletes Google Calendar events; reads back deletions.   |
 |----------------------------------------------------------------------------------|----------------------------------------------------------------------------|
+
+### notices.channels.google_calendar.CALENDAR *= 'calendar'*
+
+Where a copy keeps the id of its calendar, in `Receipt.raw`.
 
 ### *class* notices.channels.google_calendar.GoogleCalendarChannel(name=None, \*\*settings)
 

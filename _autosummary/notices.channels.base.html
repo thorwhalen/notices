@@ -331,10 +331,13 @@ and says so in <code class="docutils literal notranslate"><span class="pre">note
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.base.HttpError" title="notices.channels.base.HttpError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HttpError</span></code></a>(message, *, status)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.base.CopyGone" title="notices.channels.base.CopyGone"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CopyGone</span></code></a></p></td>
+<td><p>The copy to change is not there any more: the person deleted it in the app.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.base.HttpError" title="notices.channels.base.HttpError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HttpError</span></code></a>(message, *, status)</p></td>
 <td><p>A 4xx or 5xx answer; <code class="docutils literal notranslate"><span class="pre">status</span></code> is the HTTP code, the message carries the body.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.base.Unsupported" title="notices.channels.base.Unsupported"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Unsupported</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.base.Unsupported" title="notices.channels.base.Unsupported"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Unsupported</span></code></a></p></td>
 <td><p>This channel cannot do this operation.</p></td>
 </tr>
 </tbody>
@@ -469,6 +472,14 @@ Asked only after a send that got no answer; a channel that cannot tell says <cod
 </dd></dl>
 
 <dl class="py exception">
+<dt class="sig sig-object py" id="notices.channels.base.CopyGone">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.channels.base.</span></span><span class="sig-name descname"><span class="pre">CopyGone</span></span><a class="reference internal" href="../_modules/notices/channels/base.html#CopyGone"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.base.CopyGone" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code></a></p>
+<p>The copy to change is not there any more: the person deleted it in the app.</p>
+<p>Raised by <a class="reference internal" href="#notices.channels.base.Channel.update" title="notices.channels.base.Channel.update"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Channel.update()</span></code></a>; the notifier then sends the notice anew.</p>
+</dd></dl>
+
+<dl class="py exception">
 <dt class="sig sig-object py" id="notices.channels.base.HttpError">
 <span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.channels.base.</span></span><span class="sig-name descname"><span class="pre">HttpError</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">status</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/base.html#HttpError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.base.HttpError" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code></a></p>
@@ -595,6 +606,7 @@ explicit opt-in for a test that fakes the transport and wants the real path.</p>
 <li><a class="reference internal" href="#notices.channels.base.Channel.update"><code class="docutils literal notranslate"><span class="pre">Channel.update()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#notices.channels.base.CopyGone"><code class="docutils literal notranslate"><span class="pre">CopyGone</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.base.HttpError"><code class="docutils literal notranslate"><span class="pre">HttpError</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.base.LinkMaker"><code class="docutils literal notranslate"><span class="pre">LinkMaker</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.base.Unsupported"><code class="docutils literal notranslate"><span class="pre">Unsupported</span></code></a></li>
@@ -612,7 +624,7 @@ explicit opt-in for a test that fakes the transport and wants the real path.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=b4d262a5"></script>
+</div><script src="../_static/documentation_options.js?v=1d9216c3"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

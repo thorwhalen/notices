@@ -8,6 +8,12 @@ and lasts `notice.duration_min` minutes, with one display alarm at the start. Th
 description ends with `notices:<notice id>`; the handle is the event `uid`. A calendar
 has no completion state, so there is no read-back in v1.
 
+### Module Attributes
+
+| [`CALENDAR`](#notices.channels.apple_calendar.CALENDAR)    | Where a copy keeps the name of its calendar, in `Receipt.raw`.   |
+|--------------------------------------------------------------|------------------------------------------------------------------|
+| [`NO_CALENDAR`](#notices.channels.apple_calendar.NO_CALENDAR) | The scripts' own error number for a calendar that is not there.  |
+
 ### Functions
 
 | `description_text`(notice)                                               |                                                                |
@@ -64,6 +70,14 @@ Change the copy `receipt` points at to say `notice`.
 
 * **Return type:**
   [`Receipt`](notices.model.html.md#notices.model.Receipt)
+
+### notices.channels.apple_calendar.CALENDAR *= 'calendar'*
+
+Where a copy keeps the name of its calendar, in `Receipt.raw`.
+
+### notices.channels.apple_calendar.NO_CALENDAR *= 9001*
+
+The scripts’ own error number for a calendar that is not there.
 
 ### notices.channels.apple_calendar.times(notice, `*`, at=None)
 

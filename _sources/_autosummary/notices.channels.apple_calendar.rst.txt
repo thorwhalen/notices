@@ -4,6 +4,13 @@ notices.channels.apple\_calendar
 .. automodule:: notices.channels.apple_calendar
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      CALENDAR
+      NO_CALENDAR
+   
    .. rubric:: Functions
 
    .. autosummary::

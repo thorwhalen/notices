@@ -288,6 +288,9 @@ the person on another channel, is not mentioned.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.digest.DIGEST_KIND" title="notices.channels.digest.DIGEST_KIND"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DIGEST_KIND</span></code></a></p></td>
 <td><p>What the summary notice is called and filed under (so routes and tiers can see it).</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.digest.TEXT_MAX" title="notices.channels.digest.TEXT_MAX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TEXT_MAX</span></code></a></p></td>
+<td><p>under what Slack, the channel with the longest messages, takes as plain text (40,000).</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -373,13 +376,26 @@ test run that did not say where (<code class="docutils literal notranslate"><spa
 
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.channels.digest.TEXT_MAX">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.digest.</span></span><span class="sig-name descname"><span class="pre">TEXT_MAX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">30000</span></span><a class="headerlink" href="#notices.channels.digest.TEXT_MAX" title="Link to this definition">¶</a></dt>
+<dd><p>under what Slack, the channel with the
+longest messages, takes as plain text (40,000).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The most characters of lines in one summary</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="notices.channels.digest.send_digest">
 <span class="sig-prename descclassname"><span class="pre">notices.channels.digest.</span></span><span class="sig-name descname"><span class="pre">send_digest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notifier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">to</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'digest'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/digest.html#send_digest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.digest.send_digest" title="Link to this definition">¶</a></dt>
 <dd><p>Send what <code class="docutils literal notranslate"><span class="pre">channel</span></code> collected as one notice on <code class="docutils literal notranslate"><span class="pre">to</span></code>; <code class="docutils literal notranslate"><span class="pre">[]</span></code> when nothing waits.</p>
 <p>The collected items are forgotten only once <code class="docutils literal notranslate"><span class="pre">to</span></code> has taken the summary: after a failure
-they are in the next one. A public relay is refused unless every collected notice was sent
-with <code class="docutils literal notranslate"><span class="pre">reveal=True</span></code>: each notice keeps its own choice.</p>
+they are in the next one, and so are those beyond <code class="docutils literal notranslate"><span class="pre">TEXT_MAX</span></code> characters. A public relay
+is refused unless every collected notice was sent with <code class="docutils literal notranslate"><span class="pre">reveal=True</span></code>: each notice keeps
+its own choice.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="notices.model.html#notices.model.Receipt" title="notices.model.Receipt"><code class="xref py py-class docutils literal notranslate"><span class="pre">Receipt</span></code></a>]</span></p>
@@ -449,6 +465,7 @@ with <code class="docutils literal notranslate"><span class="pre">reveal=True</s
 <li><a class="reference internal" href="#notices.channels.digest.DigestChannel.update"><code class="docutils literal notranslate"><span class="pre">DigestChannel.update()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#notices.channels.digest.TEXT_MAX"><code class="docutils literal notranslate"><span class="pre">TEXT_MAX</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.digest.send_digest"><code class="docutils literal notranslate"><span class="pre">send_digest()</span></code></a></li>
 </ul>
 </li>
@@ -461,7 +478,7 @@ with <code class="docutils literal notranslate"><span class="pre">reveal=True</s
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=b4d262a5"></script>
+</div><script src="../_static/documentation_options.js?v=1d9216c3"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

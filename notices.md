@@ -1,4 +1,4 @@
-> built 2026-12-23 17:56 UTC from eed03e4 (main) · notices 0.0.24. Details: build_info.json
+> built 2026-12-24 09:05 UTC from a038fc0 (main) · notices 0.0.25. Details: build_info.json
 
 # index.html.md
 
@@ -31,7 +31,7 @@ A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger
 - **Idempotent.** Sending the same notice again does nothing. Sending a changed one (same `id`) updates every copy in place where the channel can, and otherwise withdraws and re-sends.
 - **Scheduled where the channel can hold it**, and held back otherwise: `notices tick` (run it every minute) sends what is due.
 - **Reworded without a second alert** with `amend(notice)`: the title, text and links of the copies change where a channel can do that silently (Apple Reminders); times stay, and a channel that would alert again keeps its old words.
-- **Withdrawn everywhere** with `retract(id)`.
+- **Withdrawn everywhere** with `retract(id)`. A copy the person already deleted counts as withdrawn; a withdrawal that fails is tried again by `tick`; one that failed in 24 different hours is given up once the time of the copy has passed, and that is said once.
 - **Two-way.** Buttons publish to a private reply topic; `poll()` returns what the person did as events. Channels with their own state (Apple Reminders) are read back directly.
 - **Honest.** Every receipt says what was dropped (a channel without buttons, a public relay that only gets “a reminder is due”), and a failed channel is a `failed` receipt, not a crash.
 
@@ -1045,6 +1045,12 @@ and lasts `notice.duration_min` minutes, with one display alarm at the start. Th
 description ends with `notices:<notice id>`; the handle is the event `uid`. A calendar
 has no completion state, so there is no read-back in v1.
 
+### Module Attributes
+
+| [`CALENDAR`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.CALENDAR)    | Where a copy keeps the name of its calendar, in `Receipt.raw`.   |
+|--------------------------------------------------------------|------------------------------------------------------------------|
+| [`NO_CALENDAR`](_autosummary/notices.channels.apple_calendar.html.md#notices.channels.apple_calendar.NO_CALENDAR) | The scripts' own error number for a calendar that is not there.  |
+
 ### Functions
 
 | `description_text`(notice)                                               |                                                                |
@@ -1101,6 +1107,14 @@ Change the copy `receipt` points at to say `notice`.
 
 * **Return type:**
   [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
+
+### notices.channels.apple_calendar.CALENDAR *= 'calendar'*
+
+Where a copy keeps the name of its calendar, in `Receipt.raw`.
+
+### notices.channels.apple_calendar.NO_CALENDAR *= 9001*
+
+The scripts’ own error number for a calendar that is not there.
 
 ### notices.channels.apple_calendar.times(notice, `*`, at=None)
 
@@ -1317,9 +1331,10 @@ and says so in `notes`).
 
 ### Exceptions
 
-| [`HttpError`](_autosummary/notices.channels.base.html.md#notices.channels.base.HttpError)(message, \*, status)   | A 4xx or 5xx answer; `status` is the HTTP code, the message carries the body.   |
-|-----------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
-| [`Unsupported`](_autosummary/notices.channels.base.html.md#notices.channels.base.Unsupported)                      | This channel cannot do this operation.                                          |
+| [`CopyGone`](_autosummary/notices.channels.base.html.md#notices.channels.base.CopyGone)                       | The copy to change is not there any more: the person deleted it in the app.   |
+|---------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| [`HttpError`](_autosummary/notices.channels.base.html.md#notices.channels.base.HttpError)(message, \*, status) | A 4xx or 5xx answer; `status` is the HTTP code, the message carries the body. |
+| [`Unsupported`](_autosummary/notices.channels.base.html.md#notices.channels.base.Unsupported)                    | This channel cannot do this operation.                                        |
 
 ### *class* notices.channels.base.Channel(name=None, \*\*settings)
 
@@ -1408,6 +1423,14 @@ Change the copy `receipt` points at to say `notice`.
 * **Return type:**
   [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
 
+### *exception* notices.channels.base.CopyGone
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+The copy to change is not there any more: the person deleted it in the app.
+
+Raised by [`Channel.update()`](_autosummary/notices.channels.base.html.md#notices.channels.base.Channel.update); the notifier then sends the notice anew.
+
 ### *exception* notices.channels.base.HttpError(message, `*`, status)
 
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
@@ -1468,8 +1491,9 @@ the person on another channel, is not mentioned.
 
 ### Module Attributes
 
-| [`DIGEST_KIND`](_autosummary/notices.channels.digest.html.md#notices.channels.digest.DIGEST_KIND)   | What the summary notice is called and filed under (so routes and tiers can see it).   |
-|----------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`DIGEST_KIND`](_autosummary/notices.channels.digest.html.md#notices.channels.digest.DIGEST_KIND)   | What the summary notice is called and filed under (so routes and tiers can see it).    |
+|----------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`TEXT_MAX`](_autosummary/notices.channels.digest.html.md#notices.channels.digest.TEXT_MAX)      | under what Slack, the channel with the longest messages, takes as plain text (40,000). |
 
 ### Functions
 
@@ -1523,13 +1547,22 @@ Change the copy `receipt` points at to say `notice`.
 * **Return type:**
   [`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)
 
+### notices.channels.digest.TEXT_MAX *= 30000*
+
+under what Slack, the channel with the
+longest messages, takes as plain text (40,000).
+
+* **Type:**
+  The most characters of lines in one summary
+
 ### notices.channels.digest.send_digest(notifier, to, `*`, channel='digest')
 
 Send what `channel` collected as one notice on `to`; `[]` when nothing waits.
 
 The collected items are forgotten only once `to` has taken the summary: after a failure
-they are in the next one. A public relay is refused unless every collected notice was sent
-with `reveal=True`: each notice keeps its own choice.
+they are in the next one, and so are those beyond `TEXT_MAX` characters. A public relay
+is refused unless every collected notice was sent with `reveal=True`: each notice keeps
+its own choice.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](_autosummary/notices.model.html.md#notices.model.Receipt)]
@@ -1565,6 +1598,11 @@ buttons; `readback` reports a deleted event as `dismissed`.
 The handle is the Google event id. The notice id is kept in the description
 (`notices:<id>`) and in `extendedProperties.private.notices_id`.
 
+### Module Attributes
+
+| [`CALENDAR`](_autosummary/notices.channels.google_calendar.html.md#notices.channels.google_calendar.CALENDAR)   | Where a copy keeps the id of its calendar, in `Receipt.raw`.   |
+|-------------------------------------------------------------|----------------------------------------------------------------|
+
 ### Functions
 
 | [`authorize`](_autosummary/notices.channels.google_calendar.html.md#notices.channels.google_calendar.authorize)(client_id, client_secret, \*[, ...])   | Run the installed-app OAuth flow once and return the refresh token.                 |
@@ -1576,6 +1614,10 @@ The handle is the Google event id. The notice id is kept in the description
 
 | [`GoogleCalendarChannel`](_autosummary/notices.channels.google_calendar.html.md#notices.channels.google_calendar.GoogleCalendarChannel)([name])   | Creates, moves and deletes Google Calendar events; reads back deletions.   |
 |----------------------------------------------------------------------------------|----------------------------------------------------------------------------|
+
+### notices.channels.google_calendar.CALENDAR *= 'calendar'*
+
+Where a copy keeps the id of its calendar, in `Receipt.raw`.
 
 ### *class* notices.channels.google_calendar.GoogleCalendarChannel(name=None, \*\*settings)
 
@@ -1922,17 +1964,42 @@ facade records a failed receipt.
 
 A handle is `"<channel>:<ts>"` for a posted message and `"<channel>:sched:<id>"` for a
 message Slack is holding (`chat.scheduleMessage`, up to 120 days ahead). Scheduled
-messages carry no `metadata` because Slack does not post them if they do.
+messages carry no `metadata` because Slack does not post them if they do. Slack does not say
+which message a scheduled one became, so once posted it can be neither edited nor deleted:
+withdrawing it is noted as impossible, and a change is posted as a new message.
 
 ### Module Attributes
 
-| [`URGENCY_PREFIX`](_autosummary/notices.channels.slack.html.md#notices.channels.slack.URGENCY_PREFIX)   | Urgency levels that get a marker; none of them pings anyone.   |
-|-------------------------------------------------------------------|----------------------------------------------------------------|
+| [`URGENCY_PREFIX`](_autosummary/notices.channels.slack.html.md#notices.channels.slack.URGENCY_PREFIX)   | Urgency levels that get a marker; none of them pings anyone.                                                                |
+|-------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| [`MAX_SECTIONS`](_autosummary/notices.channels.slack.html.md#notices.channels.slack.MAX_SECTIONS)     | the text's sections plus the one row of buttons.                                                                            |
+| [`BLOCKS_TEXT_MAX`](_autosummary/notices.channels.slack.html.md#notices.channels.slack.BLOCKS_TEXT_MAX)  | Slack has refused blocks that together held about 13,000 (`msg_blocks_too_long`), a number its documentation does not give. |
+| [`PLAIN_TEXT_MAX`](_autosummary/notices.channels.slack.html.md#notices.channels.slack.PLAIN_TEXT_MAX)   | Slack cuts a plain text longer than this.                                                                                   |
 
 ### Classes
 
 | [`SlackChannel`](_autosummary/notices.channels.slack.html.md#notices.channels.slack.SlackChannel)([name])   | Posts, edits, schedules and withdraws Slack messages for one person.   |
 |-------------------------------------------------------------------------|------------------------------------------------------------------------|
+
+### notices.channels.slack.BLOCKS_TEXT_MAX *= 12000*
+
+Slack has refused blocks that together held about
+13,000 (`msg_blocks_too_long`), a number its documentation does not give. A longer text
+goes out as plain text, or is cut here when the message has buttons, which need blocks.
+
+* **Type:**
+  The most characters sent in blocks
+
+### notices.channels.slack.MAX_SECTIONS *= 49*
+
+the text’s sections plus the one row of buttons.
+
+* **Type:**
+  Slack allows 50 blocks in a message
+
+### notices.channels.slack.PLAIN_TEXT_MAX *= 40000*
+
+Slack cuts a plain text longer than this.
 
 ### *class* notices.channels.slack.SlackChannel(name=None, \*\*settings)
 
@@ -1990,22 +2057,10 @@ bot token for those). So a changed notice is posted again, and withdrawing one l
 message in Slack. The URL is itself the credential, so it is only ever sent to Slack’s
 webhook host and never appears in an error or a receipt.
 
-### Module Attributes
-
-| [`MAX_SECTIONS`](_autosummary/notices.channels.slack_webhook.html.md#notices.channels.slack_webhook.MAX_SECTIONS)   | the text's sections plus the one row of buttons.   |
-|-----------------------------------------------------------------|----------------------------------------------------|
-
 ### Classes
 
 | [`SlackWebhookChannel`](_autosummary/notices.channels.slack_webhook.html.md#notices.channels.slack_webhook.SlackWebhookChannel)([name])   | Posts notices to the channel an incoming webhook belongs to.   |
 |--------------------------------------------------------------------------------|----------------------------------------------------------------|
-
-### notices.channels.slack_webhook.MAX_SECTIONS *= 49*
-
-the text’s sections plus the one row of buttons.
-
-* **Type:**
-  Slack allows 50 blocks in a message
 
 ### *class* notices.channels.slack_webhook.SlackWebhookChannel(name=None, \*\*settings)
 
@@ -3359,7 +3414,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 17:56 UTC** from commit eed03e4 on branch main, for **notices 0.0.24** (from pyproject.toml).
+This documentation was built on **2026-12-24 09:05 UTC** from commit a038fc0 on branch main, for **notices 0.0.25** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3368,7 +3423,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | eed03e4032e2d48a8214928ce370ab94164186ea |
+| Commit              | a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -3379,9 +3434,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/notices                                                            |
-| Run          | 51400016421                                                                   |
+| Run          | 51551521293                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | eed03e4032e2d48a8214928ce370ab94164186ea (in the history of the built commit) |
+| Event commit | a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93 (in the history of the built commit) |
 
 ## Tools
 
@@ -3406,13 +3461,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.24, the same as the documented version.
+Latest release: 0.0.25, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/notices && cd notices
-git checkout eed03e4032e2d48a8214928ce370ab94164186ea
+git checkout a038fc0af2b5638cc16ac96cb2cc9d3d1a35af93
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

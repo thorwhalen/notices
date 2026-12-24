@@ -27,7 +27,7 @@ A `Notifier` sends it to the channels the routing rules pick, and keeps a ledger
 - **Idempotent.** Sending the same notice again does nothing. Sending a changed one (same `id`) updates every copy in place where the channel can, and otherwise withdraws and re-sends.
 - **Scheduled where the channel can hold it**, and held back otherwise: `notices tick` (run it every minute) sends what is due.
 - **Reworded without a second alert** with `amend(notice)`: the title, text and links of the copies change where a channel can do that silently (Apple Reminders); times stay, and a channel that would alert again keeps its old words.
-- **Withdrawn everywhere** with `retract(id)`.
+- **Withdrawn everywhere** with `retract(id)`. A copy the person already deleted counts as withdrawn; a withdrawal that fails is tried again by `tick`; one that failed in 24 different hours is given up once the time of the copy has passed, and that is said once.
 - **Two-way.** Buttons publish to a private reply topic; `poll()` returns what the person did as events. Channels with their own state (Apple Reminders) are read back directly.
 - **Honest.** Every receipt says what was dropped (a channel without buttons, a public relay that only gets “a reminder is due”), and a failed channel is a `failed` receipt, not a crash.
 

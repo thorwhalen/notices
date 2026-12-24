@@ -278,6 +278,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">html</span><span class="w"> </span><span class="kn">import</span> <span class="n">escape</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">MutableMapping</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">is_real_send_allowed</span><span class="p">,</span> <span class="n">no_links</span>
@@ -286,6 +287,9 @@
 
 <span class="c1">#: What the summary notice is called and filed under (so routes and tiers can see it).</span>
 <span class="n">DIGEST_KIND</span> <span class="o">=</span> <span class="s2">"digest"</span>
+<span class="c1">#: The most characters of lines in one summary: under what Slack, the channel with the</span>
+<span class="c1">#: longest messages, takes as plain text (40,000).</span>
+<span class="n">TEXT_MAX</span> <span class="o">=</span> <span class="mi">30_000</span>
 
 
 <div class="viewcode-block" id="DigestChannel">
@@ -371,14 +375,25 @@
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"- </span><span class="si">{</span><span class="n">item</span><span class="p">[</span><span class="s1">'title'</span><span class="p">]</span><span class="si">}{</span><span class="n">project</span><span class="si">}{</span><span class="n">url</span><span class="si">}</span><span class="s2">"</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_that_fit</span><span class="p">(</span><span class="n">items</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]],</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The oldest items whose lines fit in one message (one at least), and how many wait."""</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">items</span><span class="p">):</span>
+        <span class="n">size</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">escape</span><span class="p">(</span><span class="n">_line</span><span class="p">(</span><span class="n">item</span><span class="p">),</span> <span class="n">quote</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span>  <span class="c1"># as Slack counts it</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="ow">and</span> <span class="n">size</span> <span class="o">&gt;</span> <span class="n">TEXT_MAX</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">items</span><span class="p">[:</span><span class="n">n</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">-</span> <span class="n">n</span>
+    <span class="k">return</span> <span class="n">items</span><span class="p">,</span> <span class="mi">0</span>
+
+
 <div class="viewcode-block" id="send_digest">
 <a class="viewcode-back" href="../../../_autosummary/notices.channels.digest.html#notices.channels.digest.send_digest">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">send_digest</span><span class="p">(</span><span class="n">notifier</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">to</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"digest"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Receipt</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Send what ``channel`` collected as one notice on ``to``; ``[]`` when nothing waits.</span>
 
 <span class="sd">    The collected items are forgotten only once ``to`` has taken the summary: after a failure</span>
-<span class="sd">    they are in the next one. A public relay is refused unless every collected notice was sent</span>
-<span class="sd">    with ``reveal=True``: each notice keeps its own choice.</span>
+<span class="sd">    they are in the next one, and so are those beyond ``TEXT_MAX`` characters. A public relay</span>
+<span class="sd">    is refused unless every collected notice was sent with ``reveal=True``: each notice keeps</span>
+<span class="sd">    its own choice.</span>
 <span class="sd">    """</span>
     <span class="n">source</span><span class="p">,</span> <span class="n">target</span> <span class="o">=</span> <span class="n">notifier</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="n">notifier</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="n">to</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">DigestChannel</span><span class="p">):</span>
@@ -416,12 +431,16 @@
                 <span class="sa">f</span><span class="s2">"channel </span><span class="si">{</span><span class="n">to</span><span class="si">!r}</span><span class="s2"> is a public relay and </span><span class="si">{</span><span class="n">hidden</span><span class="si">}</span><span class="s2"> collected notice(s) were not "</span>
                 <span class="s2">"sent with reveal=True; send the digest to a private channel"</span>
             <span class="p">)</span>
+        <span class="n">items</span><span class="p">,</span> <span class="n">later</span> <span class="o">=</span> <span class="n">_that_fit</span><span class="p">(</span><span class="n">items</span><span class="p">)</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">_line</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">later</span><span class="p">:</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">later</span><span class="si">}</span><span class="s2"> more in the next digest)"</span><span class="p">)</span>
         <span class="n">now</span> <span class="o">=</span> <span class="n">notifier</span><span class="o">.</span><span class="n">clock</span><span class="p">()</span>
         <span class="n">summary</span> <span class="o">=</span> <span class="n">Notice</span><span class="p">(</span>
             <span class="c1"># Unique: a reused id would edit the previous summary instead of adding one.</span>
             <span class="nb">id</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">DIGEST_KIND</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">channel</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">now</span><span class="si">:</span><span class="s2">%Y%m%d%H%M%S</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
             <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span><span class="si">}</span><span class="s2"> update</span><span class="si">{</span><span class="s1">'s'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">''</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-            <span class="n">description</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_line</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">),</span>
+            <span class="n">description</span><span class="o">=</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span>
             <span class="n">kind</span><span class="o">=</span><span class="n">DIGEST_KIND</span><span class="p">,</span>
             <span class="n">urgency</span><span class="o">=</span><span class="s2">"low"</span><span class="p">,</span>
             <span class="n">reveal</span><span class="o">=</span><span class="n">public</span><span class="p">,</span>
@@ -460,7 +479,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=b4d262a5"></script>
+</div><script src="../../../_static/documentation_options.js?v=1d9216c3"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

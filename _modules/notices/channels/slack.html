@@ -288,24 +288,29 @@
 
 <span class="sd">A handle is ``"&lt;channel&gt;:&lt;ts&gt;"`` for a posted message and ``"&lt;channel&gt;:sched:&lt;id&gt;"`` for a</span>
 <span class="sd">message Slack is holding (``chat.scheduleMessage``, up to 120 days ahead). Scheduled</span>
-<span class="sd">messages carry no ``metadata`` because Slack does not post them if they do.</span>
+<span class="sd">messages carry no ``metadata`` because Slack does not post them if they do. Slack does not say</span>
+<span class="sd">which message a scheduled one became, so once posted it can be neither edited nor deleted:</span>
+<span class="sd">withdrawing it is noted as impossible, and a change is posted as a new message.</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">quote</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices</span><span class="w"> </span><span class="kn">import</span> <span class="n">secrets</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">LinkMaker</span><span class="p">,</span> <span class="n">http</span><span class="p">,</span> <span class="n">no_links</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">notices.channels.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">CopyGone</span><span class="p">,</span> <span class="n">LinkMaker</span><span class="p">,</span> <span class="n">http</span><span class="p">,</span> <span class="n">no_links</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">notices.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Capabilities</span><span class="p">,</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">Receipt</span>
 
 <span class="n">API</span> <span class="o">=</span> <span class="s2">"https://slack.com/api/"</span>
 <span class="n">DFLT_TOKEN_REF</span> <span class="o">=</span> <span class="s2">"env:SLACK_BOT_TOKEN"</span>
 <span class="n">HORIZON</span> <span class="o">=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
 <span class="n">MAX_ACTIONS</span> <span class="o">=</span> <span class="mi">5</span>
+<span class="n">SECTION_MAX</span> <span class="o">=</span> <span class="mi">3000</span>  <span class="c1"># Slack's limit for the text of one section block</span>
 <span class="n">BUTTON_LABEL_MAX</span> <span class="o">=</span> <span class="mi">75</span>  <span class="c1"># Slack's limit for plain_text button labels</span>
 <span class="n">SCHEDULED_TAG</span> <span class="o">=</span> <span class="s2">"sched"</span>
 <span class="n">METADATA_EVENT_TYPE</span> <span class="o">=</span> <span class="s2">"notices_notice"</span>
@@ -356,6 +361,69 @@
     <span class="k">return</span> <span class="n">channel</span><span class="p">,</span> <span class="n">rest</span><span class="p">,</span> <span class="kc">False</span>
 
 
+<span class="c1">#: Slack allows 50 blocks in a message: the text's sections plus the one row of buttons.</span>
+<span class="n">MAX_SECTIONS</span> <span class="o">=</span> <span class="mi">49</span>
+<span class="c1">#: The most characters sent in blocks: Slack has refused blocks that together held about</span>
+<span class="c1">#: 13,000 (``msg_blocks_too_long``), a number its documentation does not give. A longer text</span>
+<span class="c1">#: goes out as plain text, or is cut here when the message has buttons, which need blocks.</span>
+<span class="n">BLOCKS_TEXT_MAX</span> <span class="o">=</span> <span class="mi">12_000</span>
+<span class="c1">#: Slack cuts a plain text longer than this.</span>
+<span class="n">PLAIN_TEXT_MAX</span> <span class="o">=</span> <span class="mi">40_000</span>
+<span class="n">TEXT_CUT</span> <span class="o">=</span> <span class="s2">"text cut: longer than a Slack message holds"</span>
+<span class="n">_ENTITY_TAIL</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"&amp;[a-z]{0,4}$"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_sections</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``text`` (already escaped) in pieces of at most ``SECTION_MAX`` characters, cut at a</span>
+<span class="sd">    line end or a space where there is one, and never inside an ``&amp;amp;``-style entity.</span>
+
+<span class="sd">    &gt;&gt;&gt; [len(p) for p in _sections("a" * 2995 + " &amp;amp;" + "b" * 10)]</span>
+<span class="sd">    [2995, 16]</span>
+<span class="sd">    """</span>
+    <span class="n">pieces</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">SECTION_MAX</span><span class="p">:</span>
+        <span class="n">cut</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">SECTION_MAX</span><span class="p">),</span> <span class="n">text</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">SECTION_MAX</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">cut</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">cut</span> <span class="o">=</span> <span class="n">SECTION_MAX</span>
+            <span class="n">tail</span> <span class="o">=</span> <span class="n">_ENTITY_TAIL</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">text</span><span class="p">[:</span><span class="n">cut</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">tail</span><span class="p">:</span>
+                <span class="n">cut</span> <span class="o">=</span> <span class="n">tail</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+        <span class="n">pieces</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">[:</span><span class="n">cut</span><span class="p">])</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="n">cut</span><span class="p">:]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">piece</span> <span class="k">for</span> <span class="n">piece</span> <span class="ow">in</span> <span class="p">[</span><span class="o">*</span><span class="n">pieces</span><span class="p">,</span> <span class="n">text</span><span class="p">]</span> <span class="k">if</span> <span class="n">piece</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_text_blocks</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""``text`` as section blocks, and a note when it is longer than blocks may hold."""</span>
+    <span class="n">chunks</span><span class="p">,</span> <span class="n">notes</span><span class="p">,</span> <span class="n">total</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">_sections</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+        <span class="n">total</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">total</span> <span class="o">&gt;</span> <span class="n">BLOCKS_TEXT_MAX</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunks</span><span class="p">)</span> <span class="o">==</span> <span class="n">MAX_SECTIONS</span><span class="p">:</span>
+            <span class="n">notes</span> <span class="o">=</span> <span class="p">[</span><span class="n">TEXT_CUT</span><span class="p">]</span>
+            <span class="k">break</span>
+        <span class="n">chunks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"section"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"mrkdwn"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="n">chunk</span><span class="p">}}</span>
+        <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunks</span>
+    <span class="p">],</span> <span class="n">notes</span>
+
+
+<span class="c1">#: The answers that mean the message is not there (any more): a held one was posted already,</span>
+<span class="c1">#: is about to be (within a minute) or was cancelled; a posted one was deleted.</span>
+<span class="n">_GONE</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"invalid_scheduled_message_id"</span><span class="p">,</span> <span class="s2">"message_not_found"</span><span class="p">})</span>
+<span class="n">_ALREADY_POSTED</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"slack cannot withdraw a message it held once it is posted; if it was, it stays"</span>
+<span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_SlackError</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""An ``{"ok": false}`` answer; ``code`` is Slack's own word for it."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="sa">f</span><span class="s2">"slack </span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">code</span> <span class="o">=</span> <span class="n">code</span>
+
+
 <div class="viewcode-block" id="SlackChannel">
 <a class="viewcode-back" href="../../../_autosummary/notices.channels.slack.html#notices.channels.slack.SlackChannel">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SlackChannel</span><span class="p">(</span><span class="n">Channel</span><span class="p">):</span>
@@ -395,10 +463,17 @@
         <span class="p">)</span>
         <span class="n">result</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">body</span> <span class="ow">or</span> <span class="sa">b</span><span class="s2">"</span><span class="si">{}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ok"</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"slack </span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'error'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unknown error'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span>
+            <span class="k">raise</span> <span class="n">_SlackError</span><span class="p">(</span><span class="n">method</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"error"</span><span class="p">,</span> <span class="s2">"unknown error"</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">result</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_call_unless_gone</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">payload</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">""":meth:`_call`, or ``None`` when the message it is about is not there."""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call</span><span class="p">(</span><span class="n">method</span><span class="p">,</span> <span class="o">**</span><span class="n">payload</span><span class="p">)</span>
+        <span class="k">except</span> <span class="n">_SlackError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">code</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_GONE</span><span class="p">:</span>
+                <span class="k">raise</span>
+            <span class="k">return</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_target</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="n">to</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"to"</span><span class="p">)</span>
@@ -416,7 +491,19 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_render</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">links</span><span class="p">:</span> <span class="n">LinkMaker</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">"""``(fallback_text, blocks, notes)`` for a notice."""</span>
+<span class="w">        </span><span class="sd">"""``(fallback_text, blocks, notes)`` for a notice; no blocks when it is too long</span>
+<span class="sd">        for them, and the text then says it all."""</span>
+        <span class="n">title</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">buttons</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parts</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">links</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">buttons</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">BLOCKS_TEXT_MAX</span><span class="p">:</span>
+            <span class="n">cut</span> <span class="o">=</span> <span class="p">[</span><span class="n">TEXT_CUT</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">PLAIN_TEXT_MAX</span> <span class="k">else</span> <span class="p">[]</span>
+            <span class="k">return</span> <span class="n">text</span><span class="p">,</span> <span class="p">[],</span> <span class="n">notes</span> <span class="o">+</span> <span class="n">cut</span>
+        <span class="n">blocks</span><span class="p">,</span> <span class="n">cut</span> <span class="o">=</span> <span class="n">_text_blocks</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">title</span><span class="p">,</span> <span class="n">blocks</span> <span class="o">+</span> <span class="n">buttons</span><span class="p">,</span> <span class="n">notes</span> <span class="o">+</span> <span class="n">cut</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_parts</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">notice</span><span class="p">:</span> <span class="n">Notice</span><span class="p">,</span> <span class="n">links</span><span class="p">:</span> <span class="n">LinkMaker</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""``(title, text, button_blocks, notes)``: the notice in Slack's markup, uncut."""</span>
         <span class="n">prefix</span> <span class="o">=</span> <span class="n">URGENCY_PREFIX</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">urgency</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
         <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">*</span><span class="si">{</span><span class="n">_escape</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">title</span><span class="p">)</span><span class="si">}</span><span class="s2">*"</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">description</span><span class="p">:</span>
@@ -426,9 +513,7 @@
         <span class="n">link</span> <span class="o">=</span> <span class="n">_link</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">url</span><span class="p">)</span> <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">url</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">link</span><span class="p">:</span>
             <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"&lt;</span><span class="si">{</span><span class="n">link</span><span class="si">}</span><span class="s2">|Open&gt;"</span><span class="p">)</span>
-        <span class="n">blocks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"section"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"mrkdwn"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)}}</span>
-        <span class="p">]</span>
+        <span class="n">blocks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">buttons</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">action_buttons</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">links</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">MAX_ACTIONS</span><span class="p">)</span>
         <span class="n">web</span> <span class="o">=</span> <span class="p">[</span>
             <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">u</span><span class="p">)</span>
@@ -458,7 +543,7 @@
             <span class="p">)</span>
         <span class="k">if</span> <span class="n">notice</span><span class="o">.</span><span class="n">url</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">link</span><span class="p">:</span>
             <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"url left out: not an http(s) link"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}{</span><span class="n">_escape</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">title</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">blocks</span><span class="p">,</span> <span class="n">notes</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}{</span><span class="n">_escape</span><span class="p">(</span><span class="n">notice</span><span class="o">.</span><span class="n">title</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span> <span class="n">blocks</span><span class="p">,</span> <span class="n">notes</span>
 
     <span class="c1"># --- operations --------------------------------------------------------------------</span>
 <div class="viewcode-block" id="SlackChannel.send">
@@ -499,16 +584,21 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
         <span class="n">channel</span><span class="p">,</span> <span class="n">ident</span><span class="p">,</span> <span class="n">scheduled</span> <span class="o">=</span> <span class="n">_decode_handle</span><span class="p">(</span><span class="n">receipt</span><span class="o">.</span><span class="n">handle</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">scheduled</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_call</span><span class="p">(</span>
+            <span class="n">cancelled</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_unless_gone</span><span class="p">(</span>
                 <span class="s2">"chat.deleteScheduledMessage"</span><span class="p">,</span>
                 <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">,</span>
                 <span class="n">scheduled_message_id</span><span class="o">=</span><span class="n">ident</span><span class="p">,</span>
             <span class="p">)</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="n">links</span><span class="p">)</span>
+            <span class="n">new</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="n">at</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="n">links</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">cancelled</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">new</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">new</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="o">*</span><span class="n">new</span><span class="o">.</span><span class="n">notes</span><span class="p">,</span> <span class="n">_ALREADY_POSTED</span><span class="p">))</span>
+            <span class="k">return</span> <span class="n">new</span>
         <span class="n">text</span><span class="p">,</span> <span class="n">blocks</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_render</span><span class="p">(</span><span class="n">notice</span><span class="p">,</span> <span class="n">links</span><span class="p">)</span>
-        <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call</span><span class="p">(</span>
+        <span class="n">got</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_unless_gone</span><span class="p">(</span>
             <span class="s2">"chat.update"</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="n">ident</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">blocks</span><span class="o">=</span><span class="n">blocks</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="n">got</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">CopyGone</span><span class="p">(</span><span class="s2">"the message was deleted in Slack"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">receipt</span><span class="p">(</span>
             <span class="n">notice</span><span class="p">,</span>
             <span class="n">handle</span><span class="o">=</span><span class="n">receipt</span><span class="o">.</span><span class="n">handle</span><span class="p">,</span>
@@ -522,15 +612,17 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">retract</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">receipt</span><span class="p">:</span> <span class="n">Receipt</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"done"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Receipt</span><span class="p">:</span>
         <span class="n">channel</span><span class="p">,</span> <span class="n">ident</span><span class="p">,</span> <span class="n">scheduled</span> <span class="o">=</span> <span class="n">_decode_handle</span><span class="p">(</span><span class="n">receipt</span><span class="o">.</span><span class="n">handle</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">scheduled</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_call</span><span class="p">(</span>
+            <span class="n">cancelled</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_unless_gone</span><span class="p">(</span>
                 <span class="s2">"chat.deleteScheduledMessage"</span><span class="p">,</span>
                 <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">,</span>
                 <span class="n">scheduled_message_id</span><span class="o">=</span><span class="n">ident</span><span class="p">,</span>
             <span class="p">)</span>
+            <span class="k">if</span> <span class="n">cancelled</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">receipt</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">(</span><span class="n">_ALREADY_POSTED</span><span class="p">,))</span>
         <span class="k">elif</span> <span class="n">reason</span> <span class="o">==</span> <span class="s2">"done"</span><span class="p">:</span>
             <span class="n">title</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_title_of</span><span class="p">(</span><span class="n">receipt</span><span class="p">)</span>
             <span class="n">text</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">DONE_MARK</span><span class="si">}</span><span class="s2"> Done: ~</span><span class="si">{</span><span class="n">_escape</span><span class="p">(</span><span class="n">title</span><span class="p">)</span><span class="si">}</span><span class="s2">~"</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_call</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_call_unless_gone</span><span class="p">(</span>
                 <span class="s2">"chat.update"</span><span class="p">,</span>
                 <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">,</span>
                 <span class="n">ts</span><span class="o">=</span><span class="n">ident</span><span class="p">,</span>
@@ -538,7 +630,7 @@
                 <span class="n">blocks</span><span class="o">=</span><span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"section"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"mrkdwn"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="n">text</span><span class="p">}}],</span>
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_call</span><span class="p">(</span><span class="s2">"chat.delete"</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="n">ident</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_call_unless_gone</span><span class="p">(</span><span class="s2">"chat.delete"</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="n">ident</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">receipt</span></div>
 
 
@@ -586,7 +678,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=b4d262a5"></script>
+</div><script src="../../../_static/documentation_options.js?v=1d9216c3"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

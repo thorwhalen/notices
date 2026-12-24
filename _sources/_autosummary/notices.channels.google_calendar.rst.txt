@@ -4,6 +4,12 @@ notices.channels.google\_calendar
 .. automodule:: notices.channels.google_calendar
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      CALENDAR
+   
    .. rubric:: Functions
 
    .. autosummary::

@@ -23,17 +23,42 @@ facade records a failed receipt.
 
 A handle is `"<channel>:<ts>"` for a posted message and `"<channel>:sched:<id>"` for a
 message Slack is holding (`chat.scheduleMessage`, up to 120 days ahead). Scheduled
-messages carry no `metadata` because Slack does not post them if they do.
+messages carry no `metadata` because Slack does not post them if they do. Slack does not say
+which message a scheduled one became, so once posted it can be neither edited nor deleted:
+withdrawing it is noted as impossible, and a change is posted as a new message.
 
 ### Module Attributes
 
-| [`URGENCY_PREFIX`](#notices.channels.slack.URGENCY_PREFIX)   | Urgency levels that get a marker; none of them pings anyone.   |
-|-------------------------------------------------------------------|----------------------------------------------------------------|
+| [`URGENCY_PREFIX`](#notices.channels.slack.URGENCY_PREFIX)   | Urgency levels that get a marker; none of them pings anyone.                                                                |
+|-------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| [`MAX_SECTIONS`](#notices.channels.slack.MAX_SECTIONS)     | the text's sections plus the one row of buttons.                                                                            |
+| [`BLOCKS_TEXT_MAX`](#notices.channels.slack.BLOCKS_TEXT_MAX)  | Slack has refused blocks that together held about 13,000 (`msg_blocks_too_long`), a number its documentation does not give. |
+| [`PLAIN_TEXT_MAX`](#notices.channels.slack.PLAIN_TEXT_MAX)   | Slack cuts a plain text longer than this.                                                                                   |
 
 ### Classes
 
 | [`SlackChannel`](#notices.channels.slack.SlackChannel)([name])   | Posts, edits, schedules and withdraws Slack messages for one person.   |
 |-------------------------------------------------------------------------|------------------------------------------------------------------------|
+
+### notices.channels.slack.BLOCKS_TEXT_MAX *= 12000*
+
+Slack has refused blocks that together held about
+13,000 (`msg_blocks_too_long`), a number its documentation does not give. A longer text
+goes out as plain text, or is cut here when the message has buttons, which need blocks.
+
+* **Type:**
+  The most characters sent in blocks
+
+### notices.channels.slack.MAX_SECTIONS *= 49*
+
+the text’s sections plus the one row of buttons.
+
+* **Type:**
+  Slack allows 50 blocks in a message
+
+### notices.channels.slack.PLAIN_TEXT_MAX *= 40000*
+
+Slack cuts a plain text longer than this.
 
 ### *class* notices.channels.slack.SlackChannel(name=None, \*\*settings)
 

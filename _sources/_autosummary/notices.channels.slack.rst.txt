@@ -9,6 +9,9 @@ notices.channels.slack
    .. autosummary::
    
       URGENCY_PREFIX
+      MAX_SECTIONS
+      BLOCKS_TEXT_MAX
+      PLAIN_TEXT_MAX
    
    .. rubric:: Classes
 

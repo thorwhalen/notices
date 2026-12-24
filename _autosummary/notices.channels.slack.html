@@ -295,13 +295,24 @@ reply inbox), with no public endpoint and no Socket Mode. Slack answers HTTP 200
 facade records a failed receipt.</p>
 <p>A handle is <code class="docutils literal notranslate"><span class="pre">&quot;&lt;channel&gt;:&lt;ts&gt;&quot;</span></code> for a posted message and <code class="docutils literal notranslate"><span class="pre">&quot;&lt;channel&gt;:sched:&lt;id&gt;&quot;</span></code> for a
 message Slack is holding (<code class="docutils literal notranslate"><span class="pre">chat.scheduleMessage</span></code>, up to 120 days ahead). Scheduled
-messages carry no <code class="docutils literal notranslate"><span class="pre">metadata</span></code> because Slack does not post them if they do.</p>
+messages carry no <code class="docutils literal notranslate"><span class="pre">metadata</span></code> because Slack does not post them if they do. Slack does not say
+which message a scheduled one became, so once posted it can be neither edited nor deleted:
+withdrawing it is noted as impossible, and a change is posted as a new message.</p>
 <p class="rubric">Module Attributes</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.slack.URGENCY_PREFIX" title="notices.channels.slack.URGENCY_PREFIX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">URGENCY_PREFIX</span></code></a></p></td>
 <td><p>Urgency levels that get a marker; none of them pings anyone.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.slack.MAX_SECTIONS" title="notices.channels.slack.MAX_SECTIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_SECTIONS</span></code></a></p></td>
+<td><p>the text's sections plus the one row of buttons.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.slack.BLOCKS_TEXT_MAX" title="notices.channels.slack.BLOCKS_TEXT_MAX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BLOCKS_TEXT_MAX</span></code></a></p></td>
+<td><p>Slack has refused blocks that together held about 13,000 (<code class="docutils literal notranslate"><span class="pre">msg_blocks_too_long</span></code>), a number its documentation does not give.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.slack.PLAIN_TEXT_MAX" title="notices.channels.slack.PLAIN_TEXT_MAX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PLAIN_TEXT_MAX</span></code></a></p></td>
+<td><p>Slack cuts a plain text longer than this.</p></td>
 </tr>
 </tbody>
 </table>
@@ -316,6 +327,36 @@ messages carry no <code class="docutils literal notranslate"><span class="pre">m
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.channels.slack.BLOCKS_TEXT_MAX">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.slack.</span></span><span class="sig-name descname"><span class="pre">BLOCKS_TEXT_MAX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">12000</span></span><a class="headerlink" href="#notices.channels.slack.BLOCKS_TEXT_MAX" title="Link to this definition">¶</a></dt>
+<dd><p>Slack has refused blocks that together held about
+13,000 (<code class="docutils literal notranslate"><span class="pre">msg_blocks_too_long</span></code>), a number its documentation does not give. A longer text
+goes out as plain text, or is cut here when the message has buttons, which need blocks.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The most characters sent in blocks</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.channels.slack.MAX_SECTIONS">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.slack.</span></span><span class="sig-name descname"><span class="pre">MAX_SECTIONS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">49</span></span><a class="headerlink" href="#notices.channels.slack.MAX_SECTIONS" title="Link to this definition">¶</a></dt>
+<dd><p>the text’s sections plus the one row of buttons.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Slack allows 50 blocks in a message</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.channels.slack.PLAIN_TEXT_MAX">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.slack.</span></span><span class="sig-name descname"><span class="pre">PLAIN_TEXT_MAX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">40000</span></span><a class="headerlink" href="#notices.channels.slack.PLAIN_TEXT_MAX" title="Link to this definition">¶</a></dt>
+<dd><p>Slack cuts a plain text longer than this.</p>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="notices.channels.slack.SlackChannel">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">notices.channels.slack.</span></span><span class="sig-name descname"><span class="pre">SlackChannel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">settings</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/slack.html#SlackChannel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.slack.SlackChannel" title="Link to this definition">¶</a></dt>
@@ -429,6 +470,9 @@ messages carry no <code class="docutils literal notranslate"><span class="pre">m
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">notices.channels.slack</a><ul>
+<li><a class="reference internal" href="#notices.channels.slack.BLOCKS_TEXT_MAX"><code class="docutils literal notranslate"><span class="pre">BLOCKS_TEXT_MAX</span></code></a></li>
+<li><a class="reference internal" href="#notices.channels.slack.MAX_SECTIONS"><code class="docutils literal notranslate"><span class="pre">MAX_SECTIONS</span></code></a></li>
+<li><a class="reference internal" href="#notices.channels.slack.PLAIN_TEXT_MAX"><code class="docutils literal notranslate"><span class="pre">PLAIN_TEXT_MAX</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.slack.SlackChannel"><code class="docutils literal notranslate"><span class="pre">SlackChannel</span></code></a><ul>
 <li><a class="reference internal" href="#notices.channels.slack.SlackChannel.check"><code class="docutils literal notranslate"><span class="pre">SlackChannel.check()</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.slack.SlackChannel.retract"><code class="docutils literal notranslate"><span class="pre">SlackChannel.retract()</span></code></a></li>
@@ -448,7 +492,7 @@ messages carry no <code class="docutils literal notranslate"><span class="pre">m
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=b4d262a5"></script>
+</div><script src="../_static/documentation_options.js?v=1d9216c3"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

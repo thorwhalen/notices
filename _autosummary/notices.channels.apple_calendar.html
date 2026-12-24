@@ -281,6 +281,19 @@ created if missing): summary is the title, it starts at <code class="docutils li
 and lasts <code class="docutils literal notranslate"><span class="pre">notice.duration_min</span></code> minutes, with one display alarm at the start. The
 description ends with <code class="docutils literal notranslate"><span class="pre">notices:&lt;notice</span> <span class="pre">id&gt;</span></code>; the handle is the event <code class="docutils literal notranslate"><span class="pre">uid</span></code>. A calendar
 has no completion state, so there is no read-back in v1.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#notices.channels.apple_calendar.CALENDAR" title="notices.channels.apple_calendar.CALENDAR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CALENDAR</span></code></a></p></td>
+<td><p>Where a copy keeps the name of its calendar, in <code class="docutils literal notranslate"><span class="pre">Receipt.raw</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#notices.channels.apple_calendar.NO_CALENDAR" title="notices.channels.apple_calendar.NO_CALENDAR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NO_CALENDAR</span></code></a></p></td>
+<td><p>The scripts' own error number for a calendar that is not there.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
@@ -379,6 +392,18 @@ channel alone for a while instead of asking again on every call.</p>
 
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.channels.apple_calendar.CALENDAR">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.apple_calendar.</span></span><span class="sig-name descname"><span class="pre">CALENDAR</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'calendar'</span></span><a class="headerlink" href="#notices.channels.apple_calendar.CALENDAR" title="Link to this definition">¶</a></dt>
+<dd><p>Where a copy keeps the name of its calendar, in <code class="docutils literal notranslate"><span class="pre">Receipt.raw</span></code>.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="notices.channels.apple_calendar.NO_CALENDAR">
+<span class="sig-prename descclassname"><span class="pre">notices.channels.apple_calendar.</span></span><span class="sig-name descname"><span class="pre">NO_CALENDAR</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">9001</span></span><a class="headerlink" href="#notices.channels.apple_calendar.NO_CALENDAR" title="Link to this definition">¶</a></dt>
+<dd><p>The scripts’ own error number for a calendar that is not there.</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="notices.channels.apple_calendar.times">
 <span class="sig-prename descclassname"><span class="pre">notices.channels.apple_calendar.</span></span><span class="sig-name descname"><span class="pre">times</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">notice</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">at</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/notices/channels/apple_calendar.html#times"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#notices.channels.apple_calendar.times" title="Link to this definition">¶</a></dt>
@@ -449,6 +474,8 @@ channel alone for a while instead of asking again on every call.</p>
 <li><a class="reference internal" href="#notices.channels.apple_calendar.AppleCalendarChannel.update"><code class="docutils literal notranslate"><span class="pre">AppleCalendarChannel.update()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#notices.channels.apple_calendar.CALENDAR"><code class="docutils literal notranslate"><span class="pre">CALENDAR</span></code></a></li>
+<li><a class="reference internal" href="#notices.channels.apple_calendar.NO_CALENDAR"><code class="docutils literal notranslate"><span class="pre">NO_CALENDAR</span></code></a></li>
 <li><a class="reference internal" href="#notices.channels.apple_calendar.times"><code class="docutils literal notranslate"><span class="pre">times()</span></code></a></li>
 </ul>
 </li>
@@ -461,7 +488,7 @@ channel alone for a while instead of asking again on every call.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=b4d262a5"></script>
+</div><script src="../_static/documentation_options.js?v=1d9216c3"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -9,6 +9,7 @@ notices.channels.digest
    .. autosummary::
    
       DIGEST_KIND
+      TEXT_MAX
    
    .. rubric:: Functions
 

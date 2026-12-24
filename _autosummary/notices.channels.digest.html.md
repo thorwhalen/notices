@@ -10,8 +10,9 @@ the person on another channel, is not mentioned.
 
 ### Module Attributes
 
-| [`DIGEST_KIND`](#notices.channels.digest.DIGEST_KIND)   | What the summary notice is called and filed under (so routes and tiers can see it).   |
-|----------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`DIGEST_KIND`](#notices.channels.digest.DIGEST_KIND)   | What the summary notice is called and filed under (so routes and tiers can see it).    |
+|----------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`TEXT_MAX`](#notices.channels.digest.TEXT_MAX)      | under what Slack, the channel with the longest messages, takes as plain text (40,000). |
 
 ### Functions
 
@@ -65,13 +66,22 @@ Change the copy `receipt` points at to say `notice`.
 * **Return type:**
   [`Receipt`](notices.model.html.md#notices.model.Receipt)
 
+### notices.channels.digest.TEXT_MAX *= 30000*
+
+under what Slack, the channel with the
+longest messages, takes as plain text (40,000).
+
+* **Type:**
+  The most characters of lines in one summary
+
 ### notices.channels.digest.send_digest(notifier, to, `*`, channel='digest')
 
 Send what `channel` collected as one notice on `to`; `[]` when nothing waits.
 
 The collected items are forgotten only once `to` has taken the summary: after a failure
-they are in the next one. A public relay is refused unless every collected notice was sent
-with `reveal=True`: each notice keeps its own choice.
+they are in the next one, and so are those beyond `TEXT_MAX` characters. A public relay
+is refused unless every collected notice was sent with `reveal=True`: each notice keeps
+its own choice.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Receipt`](notices.model.html.md#notices.model.Receipt)]

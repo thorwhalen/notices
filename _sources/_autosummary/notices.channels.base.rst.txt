@@ -29,6 +29,7 @@ notices.channels.base
 
    .. autosummary::
    
+      CopyGone
       HttpError
       Unsupported
    
