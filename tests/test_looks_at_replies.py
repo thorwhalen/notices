@@ -1,5 +1,6 @@
 """An ignored sender is judged only on complete, acknowledged looks at the replies (#40)."""
 
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -196,6 +197,50 @@ def test_a_reply_ignored_once_does_not_answer_a_later_copy(damaged, commit):
     clock.now += HOUR
     nf.send(_ask(1))
     assert nf.poll(commit=commit) == [], "nobody answered the new copy"
+
+
+def _inbox_says(nf, notice_id):
+    line = Event(
+        id="m1",
+        source="inbox",
+        type="done",
+        subject=nf.ledger.token(notice_id),
+        time="",
+    )
+    nf.inbox.poll = lambda cursor: ([] if cursor else [line], "further on")
+
+
+def test_a_reply_to_a_copy_whose_send_failed_is_returned_once_it_is_sent():
+    nf, clock = _notifier()
+    phone = nf.channel("phone")
+    send = phone.send
+
+    def arrives_but_says_no(notice, **kw):
+        send(notice, **kw)
+        raise ConnectionError("reset")
+
+    phone.send = arrives_but_says_no
+    assert [r.status for r in nf.send(_ask(1))] == ["failed"]
+    _inbox_says(nf, "n1")
+    assert nf.poll(commit=False) == [], "no copy is known to be out"
+    phone.send = send
+    nf.send(_ask(1))
+    assert [e.subject for e in nf.poll(commit=False)] == ["n1"]
+
+
+def test_a_reply_that_could_not_be_applied_comes_back():
+    nf, clock = _notifier()
+    nf.send(_ask(1))
+    _inbox_says(nf, "n1")
+    assert [e.subject for e in nf.poll(commit=False)] == ["n1"]
+    live = nf.ledger.store["n1"]
+    [copy] = nf.ledger.receipts("n1").values()
+    nf.ledger.record(
+        nf.ledger.notice("n1"), {copy.channel: replace(copy, status="failed")}
+    )
+    assert nf.poll(commit=False) == []
+    nf.ledger.store["n1"] = live
+    assert [e.subject for e in nf.poll(commit=False)] == ["n1"]
 
 
 def test_a_reply_is_read_back_whatever_else_its_record_says():
