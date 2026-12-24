@@ -18,6 +18,7 @@ from notices.channels._osascript import (
     CHECK_TIMEOUT_S,
     date_lines,
     hint_for,
+    is_gone,
     on_macos,
     osascript,
     quote,
@@ -66,13 +67,23 @@ class AppleCalendarChannel(Channel):
     def update(
         self, receipt: Receipt, notice: Notice, *, at=None, links=no_links
     ) -> Receipt:
-        self._osa(
-            update_script(receipt.handle, notice, at=at, calendar=self.calendar_name)
+        script = update_script(
+            receipt.handle, notice, at=at, calendar=self.calendar_name
         )
+        try:
+            self._osa(script)
+        except RuntimeError as e:
+            if not is_gone(e):
+                raise
+            return self.send(notice, at=at, links=links)  # deleted: made again
         return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
-        self._osa(retract_script(receipt.handle, calendar=self.calendar_name))
+        try:
+            self._osa(retract_script(receipt.handle, calendar=self.calendar_name))
+        except RuntimeError as e:
+            if not is_gone(e):
+                raise
         return receipt
 
     def check(self) -> dict[str, Any]:

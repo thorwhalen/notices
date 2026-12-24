@@ -58,7 +58,7 @@ from typing import Any
 
 from notices.base import Notifier, UnknownChannel
 from notices.channels.base import is_real_send_allowed
-from notices.model import FAILED, HELD, SENT, Event, Link, Notice, Receipt
+from notices.model import DEFERRED, FAILED, HELD, SENT, Event, Link, Notice, Receipt
 
 __all__ = ["OpenloopsDelivery", "delivery"]
 
@@ -66,10 +66,22 @@ __all__ = ["OpenloopsDelivery", "delivery"]
 PAGE_LABEL = "Done or snooze"
 
 
+def _did_not_go_out(receipt: Receipt) -> bool:
+    """Whether this copy does not say what was just sent, and nothing here will retry it.
+
+    A failed update or replace keeps the old copy's receipt, status and all, with the error
+    beside it. A deferred copy can carry the error of an earlier try: ``tick`` sends it.
+    """
+    return receipt.status == FAILED or (
+        receipt.error is not None and receipt.status != DEFERRED
+    )
+
+
 def _failed(loop_id: str, receipts: Iterable[Any]) -> None:
-    """Raise openloops' ``DeliveryError`` when every copy failed, so its tick logs and retries."""
+    """Raise openloops' ``DeliveryError`` when no copy says what was sent, so its tick logs
+    and retries."""
     receipts = [r for r in receipts if hasattr(r, "status")]
-    if receipts and all(r.status == FAILED for r in receipts):
+    if receipts and all(map(_did_not_go_out, receipts)):
         why = "; ".join(f"{r.channel}: {r.error or 'failed'}" for r in receipts)
         try:
             from openloops.remind import DeliveryError

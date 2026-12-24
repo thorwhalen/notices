@@ -23,6 +23,7 @@ from notices.channels._osascript import (
     FIELD_SEP,
     date_lines,
     hint_for,
+    is_gone,
     may_automate,
     on_macos,
     osascript,
@@ -94,7 +95,12 @@ class AppleRemindersChannel(Channel):
     def update(
         self, receipt: Receipt, notice: Notice, *, at=None, links=no_links
     ) -> Receipt:
-        self._osa(update_script(receipt.handle, notice, at=at))
+        try:
+            self._osa(update_script(receipt.handle, notice, at=at))
+        except RuntimeError as e:
+            if not is_gone(e):
+                raise
+            return self.send(notice, at=at, links=links)  # deleted: made again
         return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
 
     def find(self, notice: Notice) -> str | None:
@@ -105,7 +111,12 @@ class AppleRemindersChannel(Channel):
         return receipt
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
-        self._osa(retract_script(receipt.handle, complete=reason in COMPLETING_REASONS))
+        script = retract_script(receipt.handle, complete=reason in COMPLETING_REASONS)
+        try:
+            self._osa(script)
+        except RuntimeError as e:
+            if not is_gone(e):
+                raise
         return receipt
 
     def poll(self, receipts: Iterable[Receipt]) -> Iterable[Event]:

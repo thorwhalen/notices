@@ -110,6 +110,10 @@ _MAX_SEARCHES = 2
 DFLT_READBACK_EVERY = timedelta(minutes=15)
 #: Where each channel's last read-back time is kept in the ledger's state.
 _READ_AT = "readback_at"
+#: Since when a withdrawal fails, in ``Receipt.raw``; and how many tries it gets at least,
+#: however long ago that was (a laptop that slept for days tried once).
+_FAILING_SINCE = "withdrawal_failing_since"
+_MIN_WITHDRAWALS = 30
 #: What a copy remembers for the judging of demotions when it is withdrawn.
 _MARKS = (TIER, DEMOTED, REPLIABLE, WITHDRAW_REASON, UNSEEN)
 
@@ -598,13 +602,16 @@ class Notifier:
             for step in steps:
                 name, prev = step["channel"], existing.get(step["channel"])
                 if step["op"] == "keep":
+                    right = prev
+                    if prev.error is not None and prev.status != DEFERRED:
+                        # the change that failed was taken back: this copy is right again
+                        right = replace(prev, error=None, attempts=0, notes=())
                     if (
-                        prev.fingerprint != step["fingerprint"]
-                        and is_real_send_allowed()
-                    ):
-                        prev = _marked(prev, step["fingerprint"])
-                        self.ledger.record(notice, {name: prev}, token=token)
-                    out.append(prev)
+                        right != prev or prev.fingerprint != step["fingerprint"]
+                    ) and is_real_send_allowed():
+                        right = _marked(right, step["fingerprint"])
+                        self.ledger.record(notice, {name: right}, token=token)
+                    out.append(right)
                     kept = True
                     continue
                 if step["op"] == "orphan":
@@ -950,11 +957,15 @@ class Notifier:
             if not held:
                 self._access_failed(channel, e)
             error = f"retract: {type(e).__name__}: {e}"
+            first = prev.status != WITHDRAWING or _FAILING_SINCE not in prev.raw
+            since = {_FAILING_SINCE: self.clock().isoformat()} if first else {}
+            tried = 0 if held else 1  # a channel left alone was not asked
             return replace(
                 prev,
                 status=WITHDRAWING,
                 error=error,
-                attempts=prev.attempts + 1,
+                raw={**prev.raw, **since},
+                attempts=(0 if first else prev.attempts) + tried,
                 notes=tuple(notes),
             )
         return replace(
@@ -1063,6 +1074,8 @@ class Notifier:
             if prev.status == WITHDRAWING:
                 reason = prev.raw.get(WITHDRAW_REASON, "done")
                 got = self._withdraw(name, prev, reason=reason)
+                if self._is_hopeless(got, now):
+                    got = self._given_up(got)
             elif prev.status == DEFERRED:
                 got = self._send_deferred(name, prev, notice, now, token)
             else:
@@ -1072,6 +1085,23 @@ class Notifier:
             self.ledger.record(notice, {name: got}, token=token)
             out.append(got)
         return out
+
+    def _is_hopeless(self, copy: Receipt, now: datetime) -> bool:
+        """Whether ``copy`` could not be withdrawn for longer than :attr:`give_up`, in at
+        least ``_MIN_WITHDRAWALS`` tries."""
+        since = _when(copy.raw.get(_FAILING_SINCE))
+        return (
+            copy.status == WITHDRAWING
+            and copy.attempts >= _MIN_WITHDRAWALS
+            and since is not None
+            and now - since > self.give_up
+        )
+
+    def _given_up(self, copy: Receipt) -> Receipt:
+        """``copy`` as one that stays where it is, as on a channel that cannot withdraw."""
+        why = f"given up: {copy.channel} cannot withdraw this copy, it stays ({copy.error})"
+        self.errors.append(f"{copy.notice_id}: {why}")
+        return replace(copy, status=RETRACTED, error=None, notes=(why,))
 
     def _send_deferred(
         self, name: str, prev: Receipt, notice: Notice, now: datetime, token: str

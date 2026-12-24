@@ -15,17 +15,22 @@ webhook host and never appears in an error or a receipt.
 from __future__ import annotations
 
 import json
-import re
 from typing import Any
 
 from notices import secrets
 from notices.channels.base import Channel, HttpError, LinkMaker, http, no_links
-from notices.channels.slack import MAX_ACTIONS, SlackChannel
+from notices.channels.slack import (  # the limits too: they were first defined here
+    MAX_ACTIONS,
+    MAX_SECTIONS,
+    SECTION_MAX,
+    SlackChannel,
+    _sections,
+    _text_blocks,
+)
 from notices.model import Capabilities, Notice, Receipt
 
 WEBHOOK_PREFIX = "https://hooks.slack.com/"
 DFLT_URL_REF = "env:SLACK_WEBHOOK_URL"
-SECTION_MAX = 3000  # Slack's limit for the text of one section block
 
 
 def _open_without_redirects(request, *, timeout):
@@ -39,31 +44,6 @@ def _open_without_redirects(request, *, timeout):
     return urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout)
 
 
-#: Slack allows 50 blocks in a message: the text's sections plus the one row of buttons.
-MAX_SECTIONS = 49
-_ENTITY_TAIL = re.compile(r"&[a-z]{0,4}$")
-
-
-def _sections(text: str) -> list[str]:
-    """``text`` (already escaped) in pieces of at most ``SECTION_MAX`` characters, cut at a
-    line end or a space where there is one, and never inside an ``&amp;``-style entity.
-
-    >>> [len(p) for p in _sections("a" * 2995 + " &amp;" + "b" * 10)]
-    [2995, 16]
-    """
-    pieces = []
-    while len(text) > SECTION_MAX:
-        cut = max(text.rfind("\n", 0, SECTION_MAX), text.rfind(" ", 0, SECTION_MAX))
-        if cut <= 0:
-            cut = SECTION_MAX
-            tail = _ENTITY_TAIL.search(text[:cut])
-            if tail:
-                cut = tail.start()
-        pieces.append(text[:cut])
-        text = text[cut:]
-    return pieces + [text] if text else pieces
-
-
 class SlackWebhookChannel(Channel):
     """Posts notices to the channel an incoming webhook belongs to."""
 
@@ -74,7 +54,7 @@ class SlackWebhookChannel(Channel):
         exposure="private",
         max_actions=MAX_ACTIONS,
     )
-    _render = SlackChannel._render  # one rendering for both Slack channels
+    _parts = SlackChannel._parts  # one rendering for both Slack channels
 
     def _url(self) -> str:
         url = secrets.resolve(
@@ -87,18 +67,12 @@ class SlackWebhookChannel(Channel):
         return url
 
     def _payload(self, notice: Notice, links: LinkMaker) -> tuple[dict, list[str]]:
-        _, (section, *buttons), notes = self._render(notice, links)
-        text = section["text"]["text"]
+        _, text, buttons, notes = self._parts(notice, links)
         payload: dict[str, Any] = {"text": text}  # a long message needs no blocks
         if buttons:
-            chunks = _sections(text)
-            if len(chunks) > MAX_SECTIONS:
-                chunks = chunks[:MAX_SECTIONS]
-                notes.append("text cut: longer than a Slack message holds")
-            payload["blocks"] = [
-                {"type": "section", "text": {"type": "mrkdwn", "text": chunk}}
-                for chunk in chunks
-            ] + buttons
+            blocks, cut = _text_blocks(text)
+            payload["blocks"] = blocks + buttons
+            notes += cut
         return payload, notes
 
     def send(self, notice: Notice, *, at=None, links: LinkMaker = no_links) -> Receipt:

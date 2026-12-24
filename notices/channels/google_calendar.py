@@ -186,7 +186,12 @@ class GoogleCalendarChannel(Channel):
         self, receipt: Receipt, notice: Notice, *, at=None, links: LinkMaker = no_links
     ) -> Receipt:
         body, notes = self._body(notice, at, links)
-        got = self._call("PATCH", self._events_url(receipt.handle), body)
+        try:
+            got = self._call("PATCH", self._events_url(receipt.handle), body)
+        except RuntimeError as e:
+            if not _is_gone(e):
+                raise
+            return self.send(notice, at=at, links=links)  # deleted: made again
         return self.receipt(notice, handle=receipt.handle, notes=notes, raw=got)
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:

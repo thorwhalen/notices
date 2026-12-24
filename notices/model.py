@@ -446,7 +446,7 @@ class Receipt:
     fingerprint: str | None = None
     notes: tuple[str, ...] = ()  # drops, coercions, warnings: never silent
     error: str | None = None
-    attempts: int = 0  # failed tries at sending a deferred copy
+    attempts: int = 0  # failed tries in a row at sending, changing or withdrawing it
     raw: Mapping[str, Any] = field(default_factory=dict)
 
     @property
