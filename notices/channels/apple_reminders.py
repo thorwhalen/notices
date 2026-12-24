@@ -29,7 +29,7 @@ from notices.channels._osascript import (
     osascript,
     quote,
 )
-from notices.channels.base import Channel, no_links
+from notices.channels.base import Channel, CopyGone, no_links
 from notices.model import Capabilities, Event, Notice, Receipt, now_utc
 
 #: The app this channel controls, as macOS names it.
@@ -100,7 +100,7 @@ class AppleRemindersChannel(Channel):
         except RuntimeError as e:
             if not is_gone(e):
                 raise
-            return self.send(notice, at=at, links=links)  # deleted: made again
+            raise CopyGone(str(e)) from e
         return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
 
     def find(self, notice: Notice) -> str | None:

@@ -77,12 +77,19 @@ def _did_not_go_out(receipt: Receipt) -> bool:
     )
 
 
+def _says_it(receipt: Receipt) -> bool:
+    """Whether this copy carries the notice: one that was withdrawn, or whose channel is
+    gone from the settings, tells nobody."""
+    return receipt.live or receipt.status == HELD
+
+
 def _failed(loop_id: str, receipts: Iterable[Any]) -> None:
     """Raise openloops' ``DeliveryError`` when no copy says what was sent, so its tick logs
     and retries."""
     receipts = [r for r in receipts if hasattr(r, "status")]
-    if receipts and all(map(_did_not_go_out, receipts)):
-        why = "; ".join(f"{r.channel}: {r.error or 'failed'}" for r in receipts)
+    failed = [r for r in receipts if _did_not_go_out(r)]
+    if failed and not any(_says_it(r) for r in receipts if r not in failed):
+        why = "; ".join(f"{r.channel}: {r.error or 'failed'}" for r in failed)
         try:
             from openloops.remind import DeliveryError
         except ImportError:  # pragma: no cover - only openloops calls this

@@ -23,12 +23,16 @@ from notices.channels._osascript import (
     osascript,
     quote,
 )
-from notices.channels.base import Channel, no_links
+from notices.channels.base import Channel, CopyGone, no_links
 from notices.model import Capabilities, Notice, Receipt, now_utc
 
 DFLT_CALENDAR = "notices"
 DFLT_DURATION_MIN = 15
 ID_PREFIX = "notices:"
+#: Where a copy keeps the name of its calendar, in ``Receipt.raw``.
+CALENDAR = "calendar"
+#: The scripts' own error number for a calendar that is not there.
+NO_CALENDAR = 9001
 
 
 class AppleCalendarChannel(Channel):
@@ -62,25 +66,33 @@ class AppleCalendarChannel(Channel):
 
     def send(self, notice: Notice, *, at=None, links=no_links) -> Receipt:
         handle = self._osa(send_script(notice, at=at, calendar=self.calendar_name))
-        return self.receipt(notice, handle=handle, notes=_notes(notice))
+        return self._receipt(notice, handle, self.calendar_name)
+
+    def _receipt(self, notice: Notice, handle: str | None, calendar: str) -> Receipt:
+        raw = {CALENDAR: calendar}
+        return self.receipt(notice, handle=handle, notes=_notes(notice), raw=raw)
+
+    def _calendar_of(self, receipt: Receipt) -> str:
+        """The calendar a copy was made in, whatever the setting says now."""
+        return receipt.raw.get(CALENDAR) or self.calendar_name
 
     def update(
         self, receipt: Receipt, notice: Notice, *, at=None, links=no_links
     ) -> Receipt:
-        script = update_script(
-            receipt.handle, notice, at=at, calendar=self.calendar_name
-        )
+        calendar = self._calendar_of(receipt)
+        script = update_script(receipt.handle, notice, at=at, calendar=calendar)
         try:
             self._osa(script)
         except RuntimeError as e:
             if not is_gone(e):
                 raise
-            return self.send(notice, at=at, links=links)  # deleted: made again
-        return self.receipt(notice, handle=receipt.handle, notes=_notes(notice))
+            raise CopyGone(str(e)) from e
+        return self._receipt(notice, receipt.handle, calendar)
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:
         try:
-            self._osa(retract_script(receipt.handle, calendar=self.calendar_name))
+            calendar = self._calendar_of(receipt)
+            self._osa(retract_script(receipt.handle, calendar=calendar))
         except RuntimeError as e:
             if not is_gone(e):
                 raise
@@ -142,7 +154,11 @@ def send_script(notice: Notice, *, at=None, calendar: str = DFLT_CALENDAR) -> st
 
 
 def _find_event(handle: str | None, calendar: str) -> list[str]:
+    """The lines that set ``e``. A calendar that is not there is an error of its own: the
+    event may be in it still, under another name."""
+    missing = f"Calendar has no calendar {quote(calendar)[1:-1]}"
     return [
+        f'  if not (exists calendar {quote(calendar)}) then error "{missing}" number {NO_CALENDAR}',
         f"  set e to first event of calendar {quote(calendar)} whose uid is {quote(handle)}",
     ]
 

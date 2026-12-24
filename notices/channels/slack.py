@@ -36,7 +36,7 @@ from typing import Any
 from urllib.parse import quote
 
 from notices import secrets
-from notices.channels.base import Channel, LinkMaker, http, no_links
+from notices.channels.base import Channel, CopyGone, LinkMaker, http, no_links
 from notices.model import Capabilities, Notice, Receipt
 
 API = "https://slack.com/api/"
@@ -96,9 +96,9 @@ def _decode_handle(handle: str) -> tuple[str, str, bool]:
 
 #: Slack allows 50 blocks in a message: the text's sections plus the one row of buttons.
 MAX_SECTIONS = 49
-#: Above this many characters in all, a message without buttons goes out as plain text: Slack
-#: has refused blocks that together held about 13,000 (``msg_blocks_too_long``), a number its
-#: documentation does not give.
+#: The most characters sent in blocks: Slack has refused blocks that together held about
+#: 13,000 (``msg_blocks_too_long``), a number its documentation does not give. A longer text
+#: goes out as plain text, or is cut here when the message has buttons, which need blocks.
 BLOCKS_TEXT_MAX = 12_000
 #: Slack cuts a plain text longer than this.
 PLAIN_TEXT_MAX = 40_000
@@ -123,16 +123,21 @@ def _sections(text: str) -> list[str]:
                 cut = tail.start()
         pieces.append(text[:cut])
         text = text[cut:]
-    return pieces + [text] if text else pieces
+    return [piece for piece in [*pieces, text] if piece.strip()]
 
 
 def _text_blocks(text: str) -> tuple[list[dict], list[str]]:
-    """``text`` as section blocks, and a note when it is longer than a message holds."""
-    chunks = _sections(text)
-    notes = [TEXT_CUT] if len(chunks) > MAX_SECTIONS else []
+    """``text`` as section blocks, and a note when it is longer than blocks may hold."""
+    chunks, notes, total = [], [], 0
+    for chunk in _sections(text):
+        total += len(chunk)
+        if total > BLOCKS_TEXT_MAX or len(chunks) == MAX_SECTIONS:
+            notes = [TEXT_CUT]
+            break
+        chunks.append(chunk)
     return [
         {"type": "section", "text": {"type": "mrkdwn", "text": chunk}}
-        for chunk in chunks[:MAX_SECTIONS]
+        for chunk in chunks
     ], notes
 
 
@@ -318,8 +323,8 @@ class SlackChannel(Channel):
         got = self._call_unless_gone(
             "chat.update", channel=channel, ts=ident, text=text, blocks=blocks
         )
-        if got is None:  # deleted in Slack: say it again
-            return self.send(notice, at=at, links=links)
+        if got is None:
+            raise CopyGone("the message was deleted in Slack")
         return self.receipt(
             notice,
             handle=receipt.handle,

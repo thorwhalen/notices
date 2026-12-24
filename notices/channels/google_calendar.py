@@ -38,7 +38,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any, Callable, Iterable
 
 from notices import secrets
-from notices.channels.base import Channel, LinkMaker, http, no_links
+from notices.channels.base import Channel, CopyGone, LinkMaker, http, no_links
 from notices.model import Capabilities, Event, Notice, Receipt, now_utc
 
 API = "https://www.googleapis.com/calendar/v3/calendars/"
@@ -191,7 +191,9 @@ class GoogleCalendarChannel(Channel):
         except RuntimeError as e:
             if not _is_gone(e):
                 raise
-            return self.send(notice, at=at, links=links)  # deleted: made again
+            raise CopyGone(str(e)) from e
+        if got.get("status") == "cancelled":  # a deleted event can still be changed
+            raise CopyGone("the event was deleted")
         return self.receipt(notice, handle=receipt.handle, notes=notes, raw=got)
 
     def retract(self, receipt: Receipt, *, reason: str = "done") -> Receipt:

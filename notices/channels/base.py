@@ -34,6 +34,12 @@ class Unsupported(NotImplementedError):
     """This channel cannot do this operation."""
 
 
+class CopyGone(RuntimeError):
+    """The copy to change is not there any more: the person deleted it in the app.
+
+    Raised by :meth:`Channel.update`; the notifier then sends the notice anew."""
+
+
 class HttpError(RuntimeError):
     """A 4xx or 5xx answer; ``status`` is the HTTP code, the message carries the body."""
 

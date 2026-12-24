@@ -40,12 +40,12 @@ import contextlib
 import functools
 import os
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterable, Iterator, Mapping, MutableMapping
 
 from notices import config as _config
 from notices.channels import Channel, Unsupported, make_channel
-from notices.channels.base import is_real_send_allowed
+from notices.channels.base import CopyGone, is_real_send_allowed
 from notices.inbox import NtfyInbox
 from notices.ledger import (
     MAX_SEEN,
@@ -110,10 +110,9 @@ _MAX_SEARCHES = 2
 DFLT_READBACK_EVERY = timedelta(minutes=15)
 #: Where each channel's last read-back time is kept in the ledger's state.
 _READ_AT = "readback_at"
-#: Since when a withdrawal fails, in ``Receipt.raw``; and how many tries it gets at least,
-#: however long ago that was (a laptop that slept for days tried once).
-_FAILING_SINCE = "withdrawal_failing_since"
-_MIN_WITHDRAWALS = 30
+#: In ``Receipt.raw``: in how many different hours a withdrawal was tried and failed, and
+#: the last of them.
+_FAILED_HOURS = "withdrawal_failed_hours"
 #: What a copy remembers for the judging of demotions when it is withdrawn.
 _MARKS = (TIER, DEMOTED, REPLIABLE, WITHDRAW_REASON, UNSEEN)
 
@@ -537,6 +536,8 @@ class Notifier:
                 prev is not None
                 and prev.live
                 and prev.status != WITHDRAWING
+                # after a change that failed, what the copy says now is not known
+                and (prev.error is None or prev.status == DEFERRED)
                 and (
                     prev.fingerprint == copy.fingerprint()
                     or self._legacy_match(channel, prev, notice)
@@ -550,11 +551,9 @@ class Notifier:
                     and mode != "defer"
                 )
                 op = "update" if can_update else "replace"
-                why = (
-                    "changed; the channel can edit in place"
-                    if can_update
-                    else "changed"
-                )
+                why = "changed" if prev.error is None else "an earlier change failed"
+                if can_update:
+                    why += "; the channel can edit in place"
             else:
                 op, why = (
                     mode,
@@ -603,13 +602,11 @@ class Notifier:
                 name, prev = step["channel"], existing.get(step["channel"])
                 if step["op"] == "keep":
                     right = prev
-                    if prev.error is not None and prev.status != DEFERRED:
-                        # the change that failed was taken back: this copy is right again
-                        right = replace(prev, error=None, attempts=0, notes=())
                     if (
-                        right != prev or prev.fingerprint != step["fingerprint"]
-                    ) and is_real_send_allowed():
-                        right = _marked(right, step["fingerprint"])
+                        prev.fingerprint != step["fingerprint"]
+                        and is_real_send_allowed()
+                    ):
+                        right = _marked(prev, step["fingerprint"])
                         self.ledger.record(notice, {name: right}, token=token)
                     out.append(right)
                     kept = True
@@ -805,7 +802,11 @@ class Notifier:
                 )
         try:
             if op == "update":
-                got = channel.update(prev, sendable, at=at, links=links)
+                try:
+                    got = channel.update(prev, sendable, at=at, links=links)
+                except CopyGone:  # nothing to keep: a failure now is one of a new send
+                    op = "send"
+                    got = channel.send(sendable, at=at, links=links)
             else:
                 if out:  # the send that got no answer did arrive
                     there = replace(base, handle=out)
@@ -957,14 +958,17 @@ class Notifier:
             if not held:
                 self._access_failed(channel, e)
             error = f"retract: {type(e).__name__}: {e}"
-            first = prev.status != WITHDRAWING or _FAILING_SINCE not in prev.raw
-            since = {_FAILING_SINCE: self.clock().isoformat()} if first else {}
+            first = prev.status != WITHDRAWING or _FAILED_HOURS not in prev.raw
+            hours, last = (0, "") if first else prev.raw[_FAILED_HOURS]
+            hour = f"{self.clock().astimezone(timezone.utc):%Y-%m-%dT%H}"
             tried = 0 if held else 1  # a channel left alone was not asked
+            if tried and hour != last:
+                hours, last = hours + 1, hour
             return replace(
                 prev,
                 status=WITHDRAWING,
                 error=error,
-                raw={**prev.raw, **since},
+                raw={**prev.raw, _FAILED_HOURS: [hours, last]},
                 attempts=(0 if first else prev.attempts) + tried,
                 notes=tuple(notes),
             )
@@ -1087,15 +1091,14 @@ class Notifier:
         return out
 
     def _is_hopeless(self, copy: Receipt, now: datetime) -> bool:
-        """Whether ``copy`` could not be withdrawn for longer than :attr:`give_up`, in at
-        least ``_MIN_WITHDRAWALS`` tries."""
-        since = _when(copy.raw.get(_FAILING_SINCE))
-        return (
-            copy.status == WITHDRAWING
-            and copy.attempts >= _MIN_WITHDRAWALS
-            and since is not None
-            and now - since > self.give_up
-        )
+        """Whether withdrawing ``copy`` failed in as many different hours as
+        :attr:`give_up` has: the hours a machine slept do not count. One that is still to
+        come is never given up."""
+        due = _when(copy.at)
+        if copy.status != WITHDRAWING or (due is not None and due > now):
+            return False
+        hours, _ = copy.raw.get(_FAILED_HOURS, (0, ""))
+        return hours * timedelta(hours=1) >= self.give_up
 
     def _given_up(self, copy: Receipt) -> Receipt:
         """``copy`` as one that stays where it is, as on a channel that cannot withdraw."""

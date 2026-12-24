@@ -81,16 +81,46 @@ def test_a_snooze_that_did_not_go_out_is_an_error_until_it_does():
     assert rec.outbox[-1]["at"] == T0 + 5 * HOUR
 
 
-def test_a_snooze_that_is_taken_back_leaves_no_error():
+def test_a_snooze_that_is_taken_back_is_said_again():
     nf, _, rec = _kit("rec")
     delivery = OpenloopsDelivery(nf)
     _snooze(delivery, T0 + HOUR)
     rec.down = True
     with pytest.raises(RuntimeError):
         _snooze(delivery, T0 + 5 * HOUR)
-    _snooze(delivery, T0 + HOUR)  # what the copy still says: nothing to send
+    with pytest.raises(RuntimeError):  # what the copy says now is not known
+        _snooze(delivery, T0 + HOUR)
+    rec.down = False
+    _snooze(delivery, T0 + HOUR)
     [receipt] = nf.ledger.receipts("loop-1").values()
     assert (receipt.status, receipt.error, receipt.attempts) == ("scheduled", None, 0)
+    assert rec.outbox[-1]["op"] == "update" and rec.outbox[-1]["at"] == T0 + HOUR
+    said = len(rec.outbox)
+    _snooze(delivery, T0 + HOUR)
+    assert len(rec.outbox) == said
+
+
+def test_a_message_slack_dropped_in_a_failed_snooze_is_scheduled_again():
+    refused = {"ok": False, "error": "ratelimited"}
+    slack, http = _slack(HELD, {"ok": True}, refused, NOT_HELD, {**HELD, "scheduled_message_id": "Q2"})  # fmt: skip
+    nf = _with(slack)
+    nf.send(Notice("n", "Call", at=T0 + HOUR))
+    [got] = nf.send(Notice("n", "Call", at=T0 + 5 * HOUR))
+    assert "ratelimited" in got.error
+    [got] = nf.send(Notice("n", "Call", at=T0 + HOUR))
+    assert (got.handle, got.error) == ("C1:sched:Q2", None)
+
+
+def test_a_copy_that_was_withdrawn_does_not_stand_for_the_one_that_failed():
+    nf, _, old, new = _kit("old", "new")
+    nf.settings["default"] = ["old"]
+    delivery = OpenloopsDelivery(nf)
+    _snooze(delivery, T0 + HOUR)
+    nf.settings["default"] = ["new"]
+    del nf._channels["old"]
+    new.down = True
+    with pytest.raises(RuntimeError, match="new: .*no network"):
+        _snooze(delivery, T0 + 5 * HOUR)
 
 
 def test_one_copy_that_says_it_is_enough():
@@ -148,6 +178,21 @@ def test_a_text_too_long_for_blocks_goes_out_whole_as_plain_text():
     assert any("cut" in note for note in got.notes)
 
 
+def test_a_text_too_long_for_blocks_is_cut_when_there_are_buttons_and_said():
+    slack, http = _slack()
+    got = slack.send(sample_notice(description="word " * 4000), links=fake_links)
+    *sections, actions = _sent(http)["blocks"]
+    assert actions["type"] == "actions"
+    assert sum(len(s["text"]["text"]) for s in sections) <= 12_000
+    assert any("cut" in note for note in got.notes)
+
+
+def test_no_section_is_blank():
+    slack, http = _slack()
+    slack.send(Notice("n", "t", description="a" + " " * 7000 + "b"))
+    assert all(b["text"]["text"].strip() for b in _sent(http)["blocks"])
+
+
 def test_both_slack_channels_say_the_same(monkeypatch):
     monkeypatch.setenv("SLACK_WEBHOOK_URL", "https://hooks.slack.com/services/T/B/x")
     slack, http = _slack()
@@ -174,6 +219,24 @@ def test_a_long_digest_is_delivered_and_forgotten():
     )
 
 
+def test_what_does_not_fit_in_a_digest_waits_for_the_next_one():
+    slack, http = _slack(POSTED, {**POSTED, "ts": "18.2"})
+    digest = DigestChannel("digest", store={})
+    nf = Notifier(
+        {"default": ["digest"]}, ledger={}, channels={"digest": digest, "slack": slack}
+    )
+    for i in range(700):
+        nf.send(Notice(f"n{i}", f"{i:03} " + "Something happened " * 4))
+    send_digest(nf, "slack")
+    waiting = len(digest.items())
+    assert 0 < waiting < 700
+    text = _sent(http)["text"]
+    assert text.count("\n- ") == 700 - waiting
+    assert f"({waiting} more in the next digest)" in text
+    send_digest(nf, "slack")
+    assert digest.items() == []
+
+
 # --- a copy that is gone -----------------------------------------------------------------
 HELD = {"ok": True, "scheduled_message_id": "Q1"}
 NOT_HELD = {"ok": False, "error": "invalid_scheduled_message_id"}
@@ -182,6 +245,9 @@ POSTED = {"ok": True, "ts": "17.1", "channel": "C1"}
 #: What osascript prints for a reminder, and for an event, that was deleted.
 NO_REMINDER = "osascript failed (1): 62:75: execution error: Reminders got an error: Can’t get reminder id \"x\". (-1728)"  # fmt: skip
 NO_EVENT = "osascript failed (1): 9:80: execution error: Calendar got an error: Can’t get event 1 of calendar \"notices\" whose uid = \"x\". Ungültiger Index. (-1719)"  # fmt: skip
+
+
+NO_CALENDAR = "osascript failed (1): 9:80: execution error: Calendar has no calendar notices (9001)"  # fmt: skip
 
 
 def _apple(cls, *answers):
@@ -274,6 +340,45 @@ def test_a_change_to_a_copy_the_person_deleted_makes_it_again(cls, gone):
     assert (got.status, got.handle, got.error) == ("sent", "y", None)
 
 
+def test_a_reminder_made_again_without_an_answer_is_looked_for():
+    late = RuntimeError("osascript timed out after 60s")
+    apple, scripts = _apple(
+        AppleRemindersChannel, "x", RuntimeError(NO_REMINDER), late, "y", "y"
+    )
+    clock = [T0]
+    nf = _with(apple, clock=clock)
+    nf.send(Notice("n", "Call"))
+    [got] = nf.send(Notice("n", "Call at noon"))
+    assert got.status == "failed" and "timed out" in got.error
+    clock[0] = T0 + 7 * HOUR  # after the pause
+    [got] = nf.send(Notice("n", "Call at noon"))
+    assert (got.status, got.handle, got.error) == ("sent", "y", None)
+    assert sum("make new reminder" in s for s in scripts) == 2
+
+
+def test_a_calendar_that_is_not_there_is_no_deleted_event():
+    apple, scripts = _apple(AppleCalendarChannel, "x", *[RuntimeError(NO_CALENDAR)] * 2)
+    nf = _with(apple)
+    nf.send(Notice("n", "Call"))
+    [got] = nf.send(Notice("n", "Call at noon"))
+    assert (got.status, got.handle) == ("sent", "x") and "no calendar" in got.error
+    [got] = nf.retract("n")
+    assert got.status == "withdrawing" and "no calendar" in got.error
+    assert all(
+        'if not (exists calendar "notices") then error' in s for s in scripts[1:]
+    )
+
+
+def test_an_event_is_changed_in_the_calendar_it_was_made_in():
+    apple, scripts = _apple(AppleCalendarChannel, "x", "x", "ok")
+    nf = _with(apple)
+    nf.send(Notice("n", "Call"))
+    apple.settings["calendar"] = "work"
+    nf.send(Notice("n", "Call at noon"))
+    nf.retract("n")
+    assert all('of calendar "notices" whose' in s for s in scripts[1:])
+
+
 @pytest.mark.parametrize("cls", [AppleRemindersChannel, AppleCalendarChannel])
 def test_another_failure_of_an_apple_app_is_still_one(cls):
     apple, _ = _apple(cls, "x", RuntimeError("execution error: no. (-10000)"))
@@ -283,7 +388,8 @@ def test_another_failure_of_an_apple_app_is_still_one(cls):
     assert got.status == "withdrawing" and "-10000" in got.error
 
 
-def test_a_change_to_a_google_event_that_was_deleted_makes_it_again():
+@pytest.mark.parametrize("answer", ["410", "cancelled"])
+def test_a_change_to_a_google_event_that_was_deleted_makes_it_again(answer):
     import urllib.error
 
     calls = []
@@ -307,6 +413,8 @@ def test_a_change_to_a_google_event_that_was_deleted_makes_it_again():
         calls.append(request.get_method())
         if "oauth2" in request.full_url or "token" in request.full_url:
             return Answer({"access_token": "t", "expires_in": 3600})
+        if request.get_method() == "PATCH" and answer == "cancelled":
+            return Answer({"id": "ev1", "status": "cancelled"})
         if request.get_method() == "PATCH":
             import io
 
@@ -343,13 +451,30 @@ def test_a_withdrawal_is_given_up_after_a_day_of_tries_and_said_once():
     assert last.raw["withdraw_reason"] == "done"
 
 
-def test_a_machine_that_slept_for_days_does_not_give_up_at_its_first_try():
+def test_the_hours_a_machine_slept_do_not_count():
     nf, clock, rec = _kit("rec")
     nf.send(Notice("n", "Call"))
     rec.down = True
     nf.retract("n")
+    for minute in range(1, 40):  # more tries than the hours it takes to give up
+        clock[0] = T0 + timedelta(minutes=minute)
+        nf.tick()
     clock[0] = T0 + timedelta(days=3)
     [got] = nf.tick()
+    assert got.status == "withdrawing" and nf.errors == []
+    rec.down = False
+    [got] = nf.tick()
+    assert got.status == "retracted" and rec.outbox[-1]["op"] == "retract"
+
+
+def test_a_copy_still_to_come_is_never_given_up():
+    nf, clock, rec = _kit("rec")
+    nf.send(Notice("n", "Call", at=T0 + timedelta(days=7)))
+    rec.down = True
+    nf.retract("n")
+    for hour in range(1, 6 * 24):
+        clock[0] = T0 + hour * HOUR
+        [got] = nf.tick()
     assert got.status == "withdrawing" and nf.errors == []
     rec.down = False
     [got] = nf.tick()
